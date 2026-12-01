@@ -185,6 +185,29 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/auth/register" && method === "POST") {
+    const body = await request.json().catch(() => null);
+    const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+    const display_name = typeof body?.display_name === "string" ? body.display_name.trim() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    const baseUrl = env.CF_WORKER_URL || DEFAULT_WORKER_URL;
+    const headers = { "Content-Type": "application/json" };
+    if (env.WORKER_API_KEY) headers["X-Worker-Key"] = env.WORKER_API_KEY;
+    const wRes = await fetch(`${baseUrl}/auth/register`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ username, display_name, password }),
+    });
+    const wData = await wRes.json().catch(() => ({}));
+    if (!wRes.ok || !wData.user) {
+      return jsonResponse({ error: wData.error || "Unable to create agent account" }, wRes.status || 400);
+    }
+    const token = await signSessionToken(wData.user, env);
+    return jsonResponse({ authenticated: true, user: wData.user }, 201, {
+      "Set-Cookie": buildCookieHeader(token, SESSION_TTL_SEC),
+    });
+  }
+
   if (reqPath === "/api/auth/logout" && method === "POST") {
     return jsonResponse({ ok: true }, 200, {
       "Set-Cookie": buildCookieHeader("", 0),
@@ -210,6 +233,70 @@ export async function onRequest({ request, env }) {
 
   if (reqPath === "/changelog" && method === "GET") {
     return jsonResponse([]);
+  }
+
+  if (reqPath === "/api/settings" && method === "GET") {
+    const authErr = await requireUserAuth(request, env);
+    if (authErr) return authErr;
+    return proxyWorker("/settings", env);
+  }
+
+  if (reqPath === "/api/settings/departments" && method === "POST") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/settings/departments", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
+  if (reqPath === "/api/logs" && method === "GET") {
+    const authErr = await requireUserAuth(request, env);
+    if (authErr) return authErr;
+    return proxyWorker("/logs", env);
+  }
+
+  if (reqPath === "/api/logs" && method === "POST") {
+    const user = await verifySessionToken(request, env);
+    if (!user) return jsonResponse({ error: "Sign in required" }, 401);
+    const body = await request.json().catch(() => null);
+    const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+    const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+    const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+    if (!case_text || !action_taken) {
+      return jsonResponse({ error: "Case and Action Taken are required" }, 400);
+    }
+    return proxyWorker("/logs", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        case_text,
+        action_taken,
+        department,
+        agent_username: user.username,
+        agent_name: user.display_name || user.username,
+      }),
+    });
+  }
+
+  if (reqPath === "/api/logs" && method === "PUT") {
+    const user = await verifySessionToken(request, env);
+    if (!user) return jsonResponse({ error: "Sign in required" }, 401);
+    const body = await request.json().catch(() => null);
+    const id = typeof body?.id === "string" ? body.id.trim() : "";
+    const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+    const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+    const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+    if (!id || !case_text || !action_taken) {
+      return jsonResponse({ error: "Log ID, Case, and Action Taken are required" }, 400);
+    }
+    return proxyWorker("/logs", env, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, case_text, action_taken, department }),
+    });
   }
 
   if (reqPath === "/kb" && method === "GET") {

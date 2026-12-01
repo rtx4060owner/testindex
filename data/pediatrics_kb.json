@@ -4,11 +4,32 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Critical Physical Exam (PE) Rule & Vaccine Exception",
-    "keywords": ["physical exam", "past due", "WCV", "referrals", "specialty", "vaccines", "shots", "flu", "RSV", "imaging", "refills"],
+    "keywords": [
+      "physical exam",
+      "past due",
+      "WCV",
+      "referrals",
+      "specialty",
+      "vaccines",
+      "shots",
+      "flu",
+      "RSV",
+      "imaging",
+      "refills"
+    ],
     "content": "Critical Physical Exam (PE) Rule: If the patient's Physical Exam is PAST DUE, they are NOT ENTITLED to referrals, specialty appointments, shots/vaccines, digital imaging, or routine medication refills, and schools may block attendance. Always verify the last Wellness Visit (WCV) date and past-due flag in ECW. Vaccine Exception: Flu and RSV vaccines can be administered by the nurse on the nurse schedule regardless of whether the patient's PE is up to date.",
     "rules": {
-      "pe_required_for": ["Referrals", "Specialty Appointments", "Routine Vaccines", "Digital Imaging", "Routine Refills"],
-      "exempt_vaccines": ["Flu", "RSV"]
+      "pe_required_for": [
+        "Referrals",
+        "Specialty Appointments",
+        "Routine Vaccines",
+        "Digital Imaging",
+        "Routine Refills"
+      ],
+      "exempt_vaccines": [
+        "Flu",
+        "RSV"
+      ]
     }
   },
   {
@@ -16,7 +37,19 @@
     "department": "Pediatrics",
     "category": "Directory & Locations",
     "entity": "Pediatrics Directory, Extensions & Schedule Grid",
-    "keywords": ["fax", "phone", "translation", "Propio", "LabCorp", "Sherri", "1800", "Spanish", "Jeannette Alcantara", "1710", "10-minute slots"],
+    "keywords": [
+      "fax",
+      "phone",
+      "translation",
+      "Propio",
+      "LabCorp",
+      "Sherri",
+      "1800",
+      "Spanish",
+      "Jeannette Alcantara",
+      "1710",
+      "10-minute slots"
+    ],
     "content": "Pediatrics Fax: 845-782-2145. Propio Translation Phone: 845-478-1090. LabCorp Stat Abnormal Line (Sherri): Ext. 1800 (Immediate phone call required for stat abnormal labs; do NOT send TE). Spanish Bilingual Support (Jeannette Alcantara): Ext. 1710. Standard Schedule Grid: All provider daily schedules are divided into 10-minute slots.",
     "rules": {
       "fax": "845-782-2145",
@@ -31,7 +64,18 @@
     "department": "Pediatrics",
     "category": "Directory & Locations",
     "entity": "Pediatrics Clinic Locations & Operational Hours",
-    "keywords": ["Forest", "FR", "49 Forest Rd", "Bakertown", "BKT", "48 Bakertown Rd", "Blooming Grove", "1200 Route 208", "BK prefix", "hours"],
+    "keywords": [
+      "Forest",
+      "FR",
+      "49 Forest Rd",
+      "Bakertown",
+      "BKT",
+      "48 Bakertown Rd",
+      "Blooming Grove",
+      "1200 Route 208",
+      "BK prefix",
+      "hours"
+    ],
     "content": "Forest (FR): 49 Forest Rd. (Shopping Center), where most specialists and equipment are based; Open All Days; standard lab names used in ECW. Bakertown (BKT): 48 Bakertown Rd. (Business Center); Closed Friday through Sunday; labs and nurses use 'BK' prefix (e.g., BK Peds Lab). Blooming Grove: 1200 Route 208, Blooming Grove; Closed Friday through Sunday; full Spanish-speaking nursing and lab staff; sole provider is Dr. Dina Faiden.",
     "rules": {
       "forest_rd": "Open All Days",
@@ -44,11 +88,27 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Adam Polinger, MD",
-    "keywords": ["Adam Polinger", "Director of Pediatrics", "Good Samaritan", "newborn", "NB PE", "Wednesday", "new patients", "Sally", "Alyssa", "Yiddish", "Hebrew"],
+    "keywords": [
+      "Adam Polinger",
+      "Director of Pediatrics",
+      "Good Samaritan",
+      "newborn",
+      "NB PE",
+      "Wednesday",
+      "new patients",
+      "Sally",
+      "Alyssa",
+      "Yiddish",
+      "Hebrew"
+    ],
     "content": "Credentials & Hospital: MD, Good Samaritan. Languages: English, Yiddish, Hebrew. Role: Director of Pediatrics. Newborn Physicals (NB PE): Wednesdays only in designated NB slots; do not squeeze newborns into regular slots, and escalate clinical concerns or hospital discharge urgency to Sally or Alyssa. PE Duration: 10 minutes if child is under 2 years. Booking Policy: Allows double and triple booking. New Patients / New to Community: Does NOT see new patients unless they are newborns, or unless a newly relocating family has prior approval from Sally; otherwise book with alternate providers.",
     "rules": {
       "credentials": "MD (Good Samaritan)",
-      "languages": ["English", "Yiddish", "Hebrew"],
+      "languages": [
+        "English",
+        "Yiddish",
+        "Hebrew"
+      ],
       "newborn_pe_day": "Wednesday",
       "new_patients": false,
       "double_triple_booking": true
@@ -59,11 +119,23 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Eliezer Frommer, MD",
-    "keywords": ["Eliezer Frommer", "Good Samaritan", "newborn", "NB PE", "Thursday", "double booking", "sick visits", "Yiddish"],
+    "keywords": [
+      "Eliezer Frommer",
+      "Good Samaritan",
+      "newborn",
+      "NB PE",
+      "Thursday",
+      "double booking",
+      "sick visits",
+      "Yiddish"
+    ],
     "content": "Credentials & Hospital: MD, Good Samaritan. Languages: English, Yiddish. Newborn Physicals (NB PE): Thursday mornings only. PE Duration: 10 minutes if child is under 1 year. Booking Policy: Double-booking allowed for sick visits only, with a maximum of 8 to 9 patients per hour.",
     "rules": {
       "credentials": "MD (Good Samaritan)",
-      "languages": ["English", "Yiddish"],
+      "languages": [
+        "English",
+        "Yiddish"
+      ],
       "newborn_pe_day": "Thursday AM",
       "double_booking": "Sick Visits Only",
       "max_per_hour": "8-9"
@@ -74,11 +146,22 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Lazar Khaimov, DO",
-    "keywords": ["Lazar Khaimov", "DO", "double PE", "triple booking", "Wednesday evening", "family physicals", "Yiddish"],
+    "keywords": [
+      "Lazar Khaimov",
+      "DO",
+      "double PE",
+      "triple booking",
+      "Wednesday evening",
+      "family physicals",
+      "Yiddish"
+    ],
     "content": "Credentials: DO. Languages: English, Yiddish. Booking Policy: Double PE booking allowed; double and triple sick-visit booking allowed. Wednesday Evening Family Physicals: Books 5 to 6 family members in sequence where the first 5 slots are PE and remaining slots are sick visits.",
     "rules": {
       "credentials": "DO",
-      "languages": ["English", "Yiddish"],
+      "languages": [
+        "English",
+        "Yiddish"
+      ],
       "double_pe": true,
       "wednesday_evening": "5-6 Family Sequence"
     }
@@ -88,11 +171,24 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Chana Heintz, MD",
-    "keywords": ["Chana Heintz", "stitches", "suture", "lactation", "adolescent boys", "double sick", "Yiddish", "Hebrew"],
+    "keywords": [
+      "Chana Heintz",
+      "stitches",
+      "suture",
+      "lactation",
+      "adolescent boys",
+      "double sick",
+      "Yiddish",
+      "Hebrew"
+    ],
     "content": "Credentials: MD. Languages: English, Yiddish, Hebrew. Stitches: The only pediatrician who applies stitches (suture removal can be with any provider as a 20-min OV). Lactation: Performs lactation appointments (30-min OV). Patient Demographics: Prefers NOT to see adolescent boys for physical exams. Booking Policy: Double sick visits allowed; no double PE.",
     "rules": {
       "credentials": "MD",
-      "languages": ["English", "Yiddish", "Hebrew"],
+      "languages": [
+        "English",
+        "Yiddish",
+        "Hebrew"
+      ],
       "applies_stitches": true,
       "lactation_30m": true,
       "adolescent_boys_pe": "Prefers Not"
@@ -103,11 +199,18 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Tamar Dachoh, MD",
-    "keywords": ["Tamar Dachoh", "lactation", "double appointments", "sibling sick"],
+    "keywords": [
+      "Tamar Dachoh",
+      "lactation",
+      "double appointments",
+      "sibling sick"
+    ],
     "content": "Credentials: MD. Languages: English. Lactation: Performs lactation appointments (30-min OV). Booking Policy: Double appointments permitted only as PE plus sibling sick, or two family-member sick visits.",
     "rules": {
       "credentials": "MD",
-      "languages": ["English"],
+      "languages": [
+        "English"
+      ],
       "lactation_30m": true,
       "double_booking": "Family/Sibling Only"
     }
@@ -117,11 +220,20 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Robin Aschkenasy, PA",
-    "keywords": ["Robin Aschkenasy", "PA", "lactation", "sibling sick", "Yiddish"],
+    "keywords": [
+      "Robin Aschkenasy",
+      "PA",
+      "lactation",
+      "sibling sick",
+      "Yiddish"
+    ],
     "content": "Credentials: PA. Languages: English, Yiddish. Lactation: Performs lactation appointments (30-min OV). Booking Policy: Double appointments permitted only as PE plus sibling sick, or two family-member sick visits.",
     "rules": {
       "credentials": "PA",
-      "languages": ["English", "Yiddish"],
+      "languages": [
+        "English",
+        "Yiddish"
+      ],
       "lactation_30m": true,
       "double_booking": "Family/Sibling Only"
     }
@@ -131,11 +243,22 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Lily Namanworth, CPNP-PC",
-    "keywords": ["Lily Namanworth", "CPNP", "NP", "Spanish", "adolescent boys", "Yiddish"],
+    "keywords": [
+      "Lily Namanworth",
+      "CPNP",
+      "NP",
+      "Spanish",
+      "adolescent boys",
+      "Yiddish"
+    ],
     "content": "Credentials: CPNP-PC. Languages: English, Spanish, Yiddish. Patient Demographics: Speaks Spanish; prefers NOT to see adolescent boys for physical exams. Booking Policy: Double appointments permitted only as PE plus sibling sick, or two family-member sick visits.",
     "rules": {
       "credentials": "CPNP-PC",
-      "languages": ["English", "Spanish", "Yiddish"],
+      "languages": [
+        "English",
+        "Spanish",
+        "Yiddish"
+      ],
       "adolescent_boys_pe": "Prefers Not",
       "double_booking": "Family/Sibling Only"
     }
@@ -145,11 +268,20 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Lori Lambert, NP",
-    "keywords": ["Lori Lambert", "NP", "30 patients", "daily maximum", "double PE", "non-Jewish"],
+    "keywords": [
+      "Lori Lambert",
+      "NP",
+      "30 patients",
+      "daily maximum",
+      "double PE",
+      "non-Jewish"
+    ],
     "content": "Credentials: NP. Languages: English. Daily Maximum: Maximum of 30 patients per day. Template Rule: Day always begins with a double PE. Only non-Jewish provider.",
     "rules": {
       "credentials": "NP",
-      "languages": ["English"],
+      "languages": [
+        "English"
+      ],
       "daily_max": 30,
       "starts_with_double_pe": true
     }
@@ -159,12 +291,23 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Dina Faiden, MD (Formerly Donna Dick)",
-    "keywords": ["Dina Faiden", "Donna Dick", "Blooming Grove", "1200 Route 208", "Spanish", "30 minutes", "sibling"],
+    "keywords": [
+      "Dina Faiden",
+      "Donna Dick",
+      "Blooming Grove",
+      "1200 Route 208",
+      "Spanish",
+      "30 minutes",
+      "sibling"
+    ],
     "content": "Credentials: MD (Formerly Donna Dick). Languages: English, Spanish. Location: Sole provider based at 1200 Route 208, Blooming Grove. Spanish-Speaking Patients: Primary provider for Spanish-speaking patients; for all Spanish new patient physicals, book 30 minutes (extra 10 min for thorough medical history intake). Booking Policy: Double sick visits for siblings only; no double PE.",
     "rules": {
       "credentials": "MD",
       "location": "Blooming Grove (1200 Route 208)",
-      "languages": ["English", "Spanish"],
+      "languages": [
+        "English",
+        "Spanish"
+      ],
       "spanish_np_pe_min": 30,
       "double_pe": false
     }
@@ -174,7 +317,16 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Rubin S. Cooper (Pediatric Cardiology)",
-    "keywords": ["Rubin Cooper", "Cardiology", "1st Thursday", "49 Forest Rd", "UHC", "United Healthcare", "MVP", "Medicaid"],
+    "keywords": [
+      "Rubin Cooper",
+      "Cardiology",
+      "1st Thursday",
+      "49 Forest Rd",
+      "UHC",
+      "United Healthcare",
+      "MVP",
+      "Medicaid"
+    ],
     "content": "Specialty: Pediatric Cardiology. Schedule & Location: 1st Thursday of the month at 49 Forest Rd. (FR). Duration: 30 minutes. Insurance & Special Rules: Does NOT accept United Healthcare (UHC). MVP accepted ONLY with secondary Medicaid. Active referral required and PE must be up to date.",
     "rules": {
       "specialty": "Cardiology",
@@ -189,7 +341,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Sankaran Krishnan (Pediatric Pulmonology)",
-    "keywords": ["Sankaran Krishnan", "Pulmonology", "Tuesday", "Hayley Newton", "40 min", "30 min"],
+    "keywords": [
+      "Sankaran Krishnan",
+      "Pulmonology",
+      "Tuesday",
+      "Hayley Newton",
+      "40 min",
+      "30 min"
+    ],
     "content": "Specialty: Pediatric Pulmonology. Schedule: One Tuesday per month. Duration: 40 min New Patient, 30 min Follow-up. Rules: All requests routed via TE to Hayley Newton. PE must be up to date and active referral required.",
     "rules": {
       "specialty": "Pulmonology",
@@ -204,7 +363,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. John Welter (Pediatric Pulmonology)",
-    "keywords": ["John Welter", "Pulmonology", "2nd Tuesday", "Hayley Newton", "60 min", "40 min"],
+    "keywords": [
+      "John Welter",
+      "Pulmonology",
+      "2nd Tuesday",
+      "Hayley Newton",
+      "60 min",
+      "40 min"
+    ],
     "content": "Specialty: Pediatric Pulmonology. Schedule: 2nd Tuesday of the month. Duration: 60 min New Patient, 40 min Follow-up. Rules: All requests routed via TE to Hayley Newton. PE must be up to date and active referral required.",
     "rules": {
       "specialty": "Pulmonology",
@@ -219,7 +385,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Jillian Hochfelder (Pediatric Allergy)",
-    "keywords": ["Jillian Hochfelder", "Allergy", "Food Challenge", "first hour", "Allyssa", "double booking"],
+    "keywords": [
+      "Jillian Hochfelder",
+      "Allergy",
+      "Food Challenge",
+      "first hour",
+      "Allyssa",
+      "double booking"
+    ],
     "content": "Specialty: Pediatric Allergy. Schedule: Monthly. Duration: 30 min New & Follow-up. Rules: First hour of day reserved strictly for Food Challenge. No double booking unless requested by MD and approved by Allyssa. Active referral and up-to-date PE required.",
     "rules": {
       "specialty": "Allergy",
@@ -234,7 +407,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Subhadra Siegel (Pediatric Allergy)",
-    "keywords": ["Subhadra Siegel", "Allergy", "Food Challenge", "first hour", "Allyssa", "double booking"],
+    "keywords": [
+      "Subhadra Siegel",
+      "Allergy",
+      "Food Challenge",
+      "first hour",
+      "Allyssa",
+      "double booking"
+    ],
     "content": "Specialty: Pediatric Allergy. Schedule: Monthly. Duration: 30 min New & Follow-up. Rules: First hour of day reserved strictly for Food Challenge. No double booking unless requested by MD and approved by Allyssa. Active referral and up-to-date PE required.",
     "rules": {
       "specialty": "Allergy",
@@ -249,7 +429,15 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Beth Gottlieb (Pediatric Rheumatology)",
-    "keywords": ["Beth Gottlieb", "Rheumatology", "1st Tuesday", "UHC", "United Healthcare", "40 min", "20 min"],
+    "keywords": [
+      "Beth Gottlieb",
+      "Rheumatology",
+      "1st Tuesday",
+      "UHC",
+      "United Healthcare",
+      "40 min",
+      "20 min"
+    ],
     "content": "Specialty: Pediatric Rheumatology. Schedule: 1st Tuesday of the month. Duration: 40 min New Patient, 20 min Follow-up. Rules: Does NOT accept United Healthcare (UHC). Follow-ups prioritized over new patients. Active referral and up-to-date PE required.",
     "rules": {
       "specialty": "Rheumatology",
@@ -264,7 +452,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Lianne DeSerres (Pediatric ENT)",
-    "keywords": ["Lianne DeSerres", "ENT", "1st Tuesday", "sibling double-booking", "outside referrals", "20 min"],
+    "keywords": [
+      "Lianne DeSerres",
+      "ENT",
+      "1st Tuesday",
+      "sibling double-booking",
+      "outside referrals",
+      "20 min"
+    ],
     "content": "Specialty: Pediatric ENT. Schedule: 1st Tuesday of the month. Duration: 20 min New & Follow-up. Rules: Sibling double-booking allowed (only specialty permitted). Outside-patient referrals require doctor approval. Active referral and up-to-date PE required.",
     "rules": {
       "specialty": "ENT",
@@ -278,7 +473,14 @@
     "department": "Pediatrics",
     "category": "Specialist Provider",
     "entity": "Dr. Tali Lando (Pediatric ENT)",
-    "keywords": ["Tali Lando", "ENT", "3rd Wednesday", "sibling double-booking", "outside referrals", "20 min"],
+    "keywords": [
+      "Tali Lando",
+      "ENT",
+      "3rd Wednesday",
+      "sibling double-booking",
+      "outside referrals",
+      "20 min"
+    ],
     "content": "Specialty: Pediatric ENT. Schedule: 3rd Wednesday of the month. Duration: 20 min New & Follow-up. Rules: Sibling double-booking allowed (only specialty permitted). Outside-patient referrals require doctor approval. Active referral and up-to-date PE required.",
     "rules": {
       "specialty": "ENT",
@@ -292,11 +494,26 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Physical Exam (PE) Frequency & Billing Milestones",
-    "keywords": ["PE frequency", "milestones", "newborn", "6 weeks", "2 months", "3 months", "Head Start", "30 months", "annually", "managed care", "Dini"],
-    "content": "Never calculate eligibility based on a general number of PEs per year; insurance coverage strictly follows milestone checkpoints: Birth to 6 weeks: Newborn Physical Exam (NB PE) at 3-5 days and 1 month. 6 weeks to 6 months: Every 2 months (2, 4, 6 months). 6 months to 2 years (24 months): Every 3 months (9, 12, 15, 18, 24 months). 2.5 years (30 months): As needed for Head Start program requirements. Age 3 through 21: Annually (once per year). Managed Care Early Exception: May repeat early if patient had a birthday, last PE was >= 6 months ago, and child has managed-care insurance.",
+    "keywords": [
+      "PE frequency",
+      "milestones",
+      "newborn",
+      "7 weeks",
+      "2 months",
+      "3 months",
+      "Head Start",
+      "30 months",
+      "annually",
+      "managed care",
+      "4-year",
+      "11-year",
+      "birthday",
+      "Dini"
+    ],
+    "content": "Never calculate eligibility based on a general number of PEs per year; insurance coverage strictly follows milestone checkpoints: Birth to 7 weeks: Newborn Physical Exam (NB PE) at 3-5 days and 1 month (at 7w+, book regular PE). 7 weeks to 6 months: Every 2 months (2, 4, 6 months). 6 months to 2 years (24 months): Every 3 months (9, 12, 15, 18, 24 months). 2.5 years (30 months): As needed for Head Start program requirements. Age 3 through 21: Annually (once per year). Managed Care Early Exception: May repeat early if patient had a birthday, last PE was >= 6 months ago, and child has managed-care insurance — EXCEPT for 4-year and 11-year physicals (Strict Birthday Rule: NEVER schedule 4-year or 11-year PEs even 1 day before the exact birthday).",
     "rules": {
       "age_3_to_21": "Annually",
-      "managed_care_exception": ">= 6 mos + Birthday"
+      "managed_care_exception": ">= 6 mos + Birthday (overridden by 4-yr & 11-yr strict birthday rule)"
     }
   },
   {
@@ -304,7 +521,18 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Parental & Adult Attendance Policies",
-    "keywords": ["attendance", "parent", "adult sibling", "18+", "12 years", "consent", "immunization", "30-minute observation", "infant", "baby"],
+    "keywords": [
+      "attendance",
+      "parent",
+      "adult sibling",
+      "18+",
+      "12 years",
+      "consent",
+      "immunization",
+      "30-minute observation",
+      "infant",
+      "baby"
+    ],
     "content": "Immunization Appointments: Parent or Adult Sibling (18+) REQUIRED with NO EXCEPTIONS; some vaccines require a mandatory 30-minute post-injection observation period. Sick / Acute Visits: Children 12 years and older may attend alone ONLY if parent gives verbal consent during the scheduling call (must document 'Consent- [Parent First Name]' in ECW comment box, and child must be able to communicate independently); children under 12 must be accompanied by a parent or adult sibling (18+). Infants & Babies: Strict prohibition—a 12-year-old sibling is NEVER permitted to bring an infant or baby; must be accompanied by a parent or adult sibling aged 18 or older.",
     "rules": {
       "vaccines_min_age": "18+ / Parent Required",
@@ -317,7 +545,14 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Same-Day Primary Provider Restriction & Acute Care Referral",
-    "keywords": ["same-day PCP", "two primary care", "same day", "second doctor", "triage nurse", "Acute Care"],
+    "keywords": [
+      "same-day PCP",
+      "two primary care",
+      "same day",
+      "second doctor",
+      "triage nurse",
+      "Acute Care"
+    ],
     "content": "Same-Day PCP Rule: A patient CANNOT see two primary care providers on the same day because insurance only reimburses one primary care visit per calendar day. If a patient seen earlier today calls wanting to be seen again by a different doctor: DO NOT book another pediatric primary care visit; instead transfer the call to a triage nurse to assess clinical urgency, OR schedule an appointment with Acute Care (which bills under urgent/acute care and is covered).",
     "rules": {
       "two_pcps_same_day": false,
@@ -329,7 +564,15 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Schedule Blocks, Arrival Times & Pre-Op Documentation",
-    "keywords": ["DNB block", "holding block", "initials", "arrival time", "pre-op", "Physical UTD", "walk-ins"],
+    "keywords": [
+      "DNB block",
+      "holding block",
+      "initials",
+      "arrival time",
+      "pre-op",
+      "Physical UTD",
+      "walk-ins"
+    ],
     "content": "Removing Associated Blocks: When an appointment is moved or canceled, always delete the associated block (especially DNB blocks). Holding Appointment Slots: If placing a temporary block while assisting a caller or building a chart, you MUST add a note stating the reason along with your initials, or it will be deleted immediately. Stipulating Arrival Times: Always document the arrival time instructed to the patient in the ECW comment box. Pre-Op Reason Documentation: Include surgery date, surgery type, surgeon/hospital name, AND explicitly note 'Physical UTD' once verified. Walk-In Policy: Accepted for SICK VISITS ONLY; never accept walk-ins for physical exams, pre-ops, or specialty visits.",
     "rules": {
       "walk_ins": "Sick Visits Only",
@@ -342,7 +585,16 @@
     "department": "Pediatrics",
     "category": "Special Operational Policies",
     "entity": "New Patient Chart Verification & Phone Etiquette",
-    "keywords": ["new patient chart", "duplicate", "DOB", "two phone numbers", "guarantor", "pharmacy", "3 rings", "etiquette"],
+    "keywords": [
+      "new patient chart",
+      "duplicate",
+      "DOB",
+      "two phone numbers",
+      "guarantor",
+      "pharmacy",
+      "3 rings",
+      "etiquette"
+    ],
     "content": "Before creating a chart or adding a sibling to an existing family account: Confirm exact spelling of first/last name and full Date of Birth (DOB); verify current residential address and input at least two contact phone numbers; verify Responsible Party / Guarantor and active insurance; confirm primary local pharmacy. Phone Etiquette Standard: Answer within 3 rings with 'Thank you for calling Aizer Health, this is [Name], how can I help you?' and verify patient name and DOB before accessing ECW charts.",
     "rules": {
       "min_phone_numbers": 2,
@@ -350,16 +602,107 @@
     }
   },
   {
-    "id": "peds_visit_types_specs",
+    "id": "peds_visit_nb_pe",
     "department": "Pediatrics",
     "category": "Visit Types",
-    "entity": "Pediatrics Visit Types & ECW Codes",
-    "keywords": ["NB PE", "PE", "PE+SHOTS", "SAME DAY", "OV", "PRE OP", "PED HOS FU", "Lactation", "Tongue Tie", "5 weeks", "HEMO", "WIC"],
-    "content": "Newborn Physical (NB PE): Pre-bookable within first 6 weeks of birth; write 'NB PE, #Lab ID number, delivery hospital' in ECW. Physical Exam (PE / PE+SHOTS / PE+fever): Pre-bookable routine preventive exam following age frequencies. Same-Day Sick Visit (SAME DAY): NOT pre-bookable (Same-Day Only); write all symptoms in reason (e.g., FEVER + Cough); walk-ins accepted here only. Office Visit (OV): Pre-bookable follow-up by converting a same-day sick slot; used for Tongue Tie, WIC (reason HEMO), and Lactation. Pre-Operation Visit (PRE OP): Pre-bookable by converting same-day sick slot; document surgery type, date, surgeon, hospital, and Physical UTD. Hospital Follow-Up (PED HOS FU): Pre-bookable by converting same-day sick slot for hospital/ER discharge follow-up. Lactation Support (OV 30 min): Pre-bookable 30-min slot only with Dr. Chana Heintz, Dr. Tamar Dachoh, or Robin Aschkenasy. Tongue Tie Evaluation (OV or SAME DAY): Must be <= 5 weeks from delivery for in-house procedure; if > 5 weeks old, provider only evaluates and refers out.",
+    "entity": "Newborn Physical (NB PE) — How to Book",
+    "keywords": ["NB PE", "newborn", "7 weeks", "Polinger", "Frommer", "Faiden", "Lab ID", "delivery hospital", "how to book"],
+    "content": "Step 1 — Confirm baby is under 7 weeks old (eCW newborn status ends at 7 weeks; at 7+ weeks, book a regular PE). Step 2 — Verify chart status; if new, check if parent/family has an existing eCW chart (add newborn to family account or create new family chart with exact name, DOB, address, 2 phone numbers, guarantor, insurance, and pharmacy). Step 3 — Select provider slot; Dr. Polinger = 5 min per newborn (Wednesdays only; escalate urgent hospital discharges to Sally/Alyssa), Dr. Frommer = 20 min (Thursdays AM), Dr. Dina Faiden (Blooming Grove) or other PCPs = change regular PE to Newborn Physical and adjust duration. Step 4 — Document in eCW reason/comment box: 'NB PE, #Lab ID number, delivery hospital' plus the instructed arrival time. Step 5 — Remind caller that a parent or adult sibling (18+) must accompany the infant (12-year-old sibling NEVER permitted).",
     "rules": {
-      "same_day_prebookable": false,
-      "lactation_duration_min": 30,
-      "tongue_tie_max_weeks": 5
+      "ecw_code": "NB PE",
+      "pre_bookable": "Yes (<= 7 wks)",
+      "duration": "Polinger 5m Wed / Frommer 20m Thu / Others NB PE"
+    }
+  },
+  {
+    "id": "peds_visit_pe",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Physical Exam (PE / PE+SHOTS / PE+fever) — How to Book",
+    "keywords": ["PE", "PE+SHOTS", "PE+fever", "physical exam", "4-year", "11-year", "birthday", "siblings", "orange slots", "how to book"],
+    "content": "Step 1 — Check last Wellness Visit (WCV) date and milestone eligibility in eCW (0–7w NB PE, 7w–6m every 2m, 6m–2y every 3m, 2.5y Head Start, 3–21y annually; Managed Care early exception >= 6m + birthday). Step 2 — Enforce Strict 4-Year & 11-Year Birthday Rule; NEVER schedule 4-year or 11-year physicals even 1 day before the exact birthday (overrides Managed Care early exception). Step 3 — Check family/sibling rules; 4+ siblings allowed for standard providers EXCEPT Dr. Polinger and Dr. Frommer (strict max 3 siblings), and any no-show or <24h late cancel revokes 4+ flexibility (strictly 1–3 per template). Step 4 — Select an approved PE slot on the 10-min grid (NEVER put physicals in Dr. Polinger's orange non-templated slots; Dr. Dina Faiden Spanish new-patient PE = 30 min; check adolescent boy preferences for Dr. Heintz / Lily Namanworth). Step 5 — Note combination reasons clearly (e.g., PE+SHOTS, PE+fever), check eCW Billing Alerts for extra-time/chronic flags, verify age 21+ rule (unmarried may stay; married transition to Adult Medicine), and document arrival time in eCW comments.",
+    "rules": {
+      "ecw_code": "PE / PE+SHOTS / PE+fever",
+      "pre_bookable": true,
+      "duration": "10 min grid (Faiden Spanish NP = 30m)"
+    }
+  },
+  {
+    "id": "peds_visit_same_day",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Same-Day Sick Visit (SAME DAY) — How to Book",
+    "keywords": ["SAME DAY", "sick visit", "walk-in", "ADDED", "sibling sick", "consent", "how to book"],
+    "content": "Step 1 — Verify patient has NOT already seen another Pediatrics PCP today (insurance reimburses only 1 PCP visit per calendar day; if already seen, do NOT book — transfer to Triage Nurse or book Acute Care). Step 2 — Book only in same-day sick slots (NOT pre-bookable; walk-ins accepted for sick visits only). Step 3 — List all symptoms in the appointment reason (e.g., FEVER + Cough); for sibling sick add-ons, write ADDED in capital letters in the notes. Step 4 — Verify attendance/consent; children under 12 or infants require parent/18+ adult, while teens 12+ may attend alone ONLY with parent verbal consent documented as 'Consent- [Parent First Name]'. Step 5 — Document instructed arrival time in eCW comment box.",
+    "rules": {
+      "ecw_code": "SAME DAY",
+      "pre_bookable": "No (Same-Day Only)",
+      "walk_ins": "Accepted here only"
+    }
+  },
+  {
+    "id": "peds_visit_ov",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Office Visit / Follow-Up (OV) — How to Book",
+    "keywords": ["OV", "office visit", "follow-up", "suture removal", "WIC", "HEMO", "how to book"],
+    "content": "Step 1 — Confirm MD follow-up note is documented in the prior report (or confirm WIC / suture removal / Tongue Tie / PCP Lactation need). Step 2 — Verify patient has NOT already seen another Pediatrics PCP today. Step 3 — Convert an open same-day sick slot to OV (not templated; set 20 min for suture removal, or reason HEMO for WIC form visits). Step 4 — Verify parent or adult sibling (18+) attendance for children under 12 and document instructed arrival time in eCW comments.",
+    "rules": {
+      "ecw_code": "OV",
+      "pre_bookable": true,
+      "slot_type": "Convert Same-Day Sick Slot (Suture removal = 20m)"
+    }
+  },
+  {
+    "id": "peds_visit_pre_op",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Pre-Operation Visit (PRE OP) — How to Book",
+    "keywords": ["PRE OP", "pre-op", "surgery", "Physical UTD", "how to book"],
+    "content": "Step 1 — Verify Physical Exam (PE) is up to date in eCW (if PAST DUE, schedule PE first before Pre-Op). Step 2 — Convert an open same-day sick slot to PRE OP (not templated). Step 3 — Document in eCW reason/comments the surgery date, surgery type, surgeon/hospital name, AND explicitly note 'Physical UTD'. Step 4 — Confirm parent or adult (18+) attendance for minors and document instructed arrival time in eCW comments.",
+    "rules": {
+      "ecw_code": "PRE OP",
+      "pre_bookable": true,
+      "pe_required": "Yes (Up-to-Date)"
+    }
+  },
+  {
+    "id": "peds_visit_hos_fu",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Hospital / ER Follow-Up (PED HOS FU) — How to Book",
+    "keywords": ["PED HOS FU", "hospital follow-up", "ER follow-up", "20 minutes", "DNB", "how to book"],
+    "content": "Step 1 — Do NOT delay urgent hospital/ER discharge follow-ups for an overdue Physical Exam. Step 2 — Book a 20-minute slot in same-day sick slots (for Dr. Polinger, add DNB blocks as needed and escalate urgent newborn hospital discharges to Sally/Alyssa). Step 3 — Verify parent or adult (18+) attendance and document hospital/ER discharge details plus instructed arrival time in eCW comments.",
+    "rules": {
+      "ecw_code": "PED HOS FU",
+      "pre_bookable": true,
+      "duration": "20 minutes"
+    }
+  },
+  {
+    "id": "peds_visit_lactation",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Lactation Support (Maria Riley / PCP) — How to Book",
+    "keywords": ["lactation", "Maria Riley", "prenatal", "postpartum", "Tuesday", "1-hour", "15-minute", "intake form", "how to book"],
+    "content": "Step 1 — Never delay urgent lactation support for an overdue PE. Step 2 — Route first to Maria Riley (1-hour slots on Tuesdays, 9:00 AM–4:30 PM, starting Dec 1st); only book 30-min OV with Robin Aschkenasy, Dr. Chana Heintz, or Dr. Tamar Dachoh if the patient insists. Step 3 — Identify visit type as Prenatal Consult (expecting mothers) or Postpartum Consult (baby MUST accompany mother; instruct mother NOT to feed baby right before — ideally 2–3 hours prior to visit). Step 4 — Inform caller of the strict 15-minute late policy (arrivals >15 min late must reschedule) and note that front desk provides the Lactation Intake Form.",
+    "rules": {
+      "ecw_code": "Lactation / OV",
+      "pre_bookable": true,
+      "duration": "1 hour (Maria Riley) / 30 min (PCP)"
+    }
+  },
+  {
+    "id": "peds_visit_tongue_tie",
+    "department": "Pediatrics",
+    "category": "Visit Types",
+    "entity": "Tongue Tie Evaluation (OV or SAME DAY) — How to Book",
+    "keywords": ["tongue tie", "5 weeks", "OV", "SAME DAY", "how to book"],
+    "content": "Step 1 — Check baby's exact age from delivery. Step 2 — If <= 5 weeks old, book OV (convert same-day sick slot) or SAME DAY for in-house evaluation and procedure. Step 3 — If > 5 weeks old, inform caller the provider can only evaluate and refer out to an outside specialist (no in-house procedure). Step 4 — Confirm parent or adult (18+) accompanies the infant and document instructed arrival time in eCW comments.",
+    "rules": {
+      "ecw_code": "OV or SAME DAY",
+      "pre_bookable": "Yes (if <= 5 wks)",
+      "in_house_limit": "<= 5 weeks from delivery"
     }
   },
   {
@@ -367,7 +710,17 @@
     "department": "Pediatrics",
     "category": "Telephone Encounter (TE) Routing",
     "entity": "Pediatrics TE Routing & Staff Directory",
-    "keywords": ["Marisa Kraft", "Hayley Newton", "Anisa Azeez", "Sally Carilli", "PEDS Encounters", "Black Lock", "HIGH PRIORITY", "Early Intervention", "warm transfer"],
+    "keywords": [
+      "Marisa Kraft",
+      "Hayley Newton",
+      "Anisa Azeez",
+      "Sally Carilli",
+      "PEDS Encounters",
+      "Black Lock",
+      "HIGH PRIORITY",
+      "Early Intervention",
+      "warm transfer"
+    ],
     "content": "Shots / Immunizations / Vaccines & Digital Imaging Requests: Route TE to PEDS Marisa Kraft (PE required; Flu/RSV on nurse schedule exempt). ENT & Nutritionist Referrals: Route TE to Hayley Newton (PE required). General Specialist Referrals: Route TE to Anisa Azeez (Referral Specialist; PE required). Controlled Substance Follow-Up & Weight Check Requests: Route TE to Sally Carilli (PE required; controlled substances booked in approved slots only). Medication Refill Requests: Route to PEDS Encounters queue (PE required; tag HIGH PRIORITY if completely out). Lab Results Inquiries: Route to PEDS Encounters queue (if Black Lock exists, do NOT discuss results). Medical Questions & Early Intervention (EI): Route to PEDS Encounters / PEDS Telephone Encounter queue. Specialty Care Transfers (Vision, Speech, PT, OT, Podiatry): NO TE required—warm transfer caller directly to the appropriate departmental queue.",
     "rules": {
       "vaccines_imaging": "PEDS Marisa Kraft",
@@ -382,7 +735,20 @@
     "department": "Pediatrics",
     "category": "Nurse & Lab Services",
     "entity": "Clinical Forms, Stat Abnormal Labs & Pediatric Forms Drop-Off",
-    "keywords": ["NYS Medication", "stat abnormal", "LabCorp", "bilirubin", "Ext 1800", "Sherri", "WIC", "Alexa Puccini", "Early Head Start", "48 hours", "west side", "HIPAA"],
+    "keywords": [
+      "NYS Medication",
+      "stat abnormal",
+      "LabCorp",
+      "bilirubin",
+      "Ext 1800",
+      "Sherri",
+      "WIC",
+      "Alexa Puccini",
+      "Early Head Start",
+      "48 hours",
+      "west side",
+      "HIPAA"
+    ],
     "content": "Stat Abnormal Lab Results (e.g., LabCorp Bilirubin): DO NOT CREATE A TE—immediately call Sherri in the Lab at Ext. 1800. NYS Medication Authorization Form: Create TE and route to Nursing Team. WIC Form Request: Book OV with reason HEMO or send TE to Peds Telephone Encounter queue. Pediatric Forms Drop-Off: Verify chart/PE/immunizations before advising drop-off; parent must fill out parent sections first; 48-hour turnaround; nurse calls for pickup; walk form directly to designated bin on the west side of the nursing station (never leave unattended). Pediatric PE Forms Routing: Forward standard Pediatric PE forms to Alexa Puccini or Peds TE Inbox; EXCEPTION: Alexa does NOT handle Early Head Start forms (route to Peds TE Inbox / nursing workflow); NEVER send form requests directly to an individual nurse.",
     "rules": {
       "stat_lab_action": "Call Ext. 1800 (No TE)",
@@ -396,7 +762,14 @@
     "department": "Pediatrics",
     "category": "Referrals & Prior Authorizations",
     "entity": "Referral Request Workflow & Podiatry Referral Rule",
-    "keywords": ["referral request", "podiatry referral", "chart check", "discussed with doctor", "schedule physical", "schedule OV"],
+    "keywords": [
+      "referral request",
+      "podiatry referral",
+      "chart check",
+      "discussed with doctor",
+      "schedule physical",
+      "schedule OV"
+    ],
     "content": "Always check the patient's chart first before scheduling an appointment for a referral request. If referral was already discussed and documented by the doctor: follow provider's existing plan (no additional appointment needed). If never discussed and patient is due for a physical (or due for next age-based physical): schedule a physical. If up to date on physical and not due yet: schedule a regular Office Visit (OV). Podiatry Referral Rule: Do NOT automatically assume a podiatrist referral is needed when a parent requests one; the child's pediatrician must evaluate the foot concern first.",
     "rules": {
       "podiatry_direct_referral": false,
@@ -408,7 +781,19 @@
     "department": "Pediatrics",
     "category": "Core Scheduling Rules",
     "entity": "Insurance Billing Policies, Non-Accepted Plans & $100 Self-Pay",
-    "keywords": ["MVP", "CHP", "Child Health Plus", "Anthem", "JLJ", "HealthFirst", "Medicaid secondary", "self-pay", "$100", "flat rate", "send-out labs"],
+    "keywords": [
+      "MVP",
+      "CHP",
+      "Child Health Plus",
+      "Anthem",
+      "JLJ",
+      "HealthFirst",
+      "Medicaid secondary",
+      "self-pay",
+      "$100",
+      "flat rate",
+      "send-out labs"
+    ],
     "content": "MVP Commercial & CHP (Child Health Plus): NOT ACCEPTED as standalone coverage; accepted ONLY if patient has active Medicaid as secondary. Anthem Blue Cross (Prefix JLJ): NOT ACCEPTED for member IDs starting with 'JLJ' unless patient has active Medicaid as secondary. HealthFirst: Standalone commercial plans NOT ACCEPTED unless paired with active Medicaid or managed care. Self-Pay Flat Rate: Without eligible secondary coverage, provider visits are billed at a $100 flat rate (must be communicated upfront before booking); in-house testing is included in the $100 flat rate, while send-out labs / external testing are billed separately by the external lab.",
     "rules": {
       "mvp_chp": "Medicaid Secondary Only",
@@ -422,11 +807,240 @@
     "department": "Pediatrics",
     "category": "Nurse & Lab Services",
     "entity": "Controlled Substances Reference List & OTC Policy",
-    "keywords": ["controlled substances", "Adderall", "Concerta", "Methylphenidate", "Guanfacine", "Strattera", "Intuniv", "Ritalin", "Vyvanse", "Focalin", "Xanax", "Alprazolam", "Tylenol", "Motrin", "OTC"],
+    "keywords": [
+      "controlled substances",
+      "Adderall",
+      "Concerta",
+      "Methylphenidate",
+      "Guanfacine",
+      "Strattera",
+      "Intuniv",
+      "Ritalin",
+      "Vyvanse",
+      "Focalin",
+      "Xanax",
+      "Alprazolam",
+      "Tylenol",
+      "Motrin",
+      "OTC"
+    ],
     "content": "Controlled Substances (Routed to Sally Carilli, scheduled in approved time slots only): Adderall, Amphetamine, Concerta, Methylphenidate, Guanfacine, Strattera, Intuniv, Ritalin, Vyvanse, Focalin, Xanax, Alprazolam. OTC / Analgesics Policy: Tylenol and Motrin are only dispensed in-clinic prior to checkout (covered by insurance); once checkout is complete, patients must purchase them over-the-counter (OTC).",
     "rules": {
       "routed_to": "Sally Carilli",
       "tylenol_motrin": "Pre-Checkout Only"
+    }
+  },
+  {
+    "id": "peds_specialist_call_handling",
+    "department": "Pediatrics",
+    "category": "Specialty & Referrals",
+    "entity": "Specialist Call Handling & Hayley Live Transfer",
+    "keywords": [
+      "specialist",
+      "Hayley",
+      "telephone encounter",
+      "TE",
+      "outside office",
+      "urgent",
+      "Aizer specialist",
+      "external facility"
+    ],
+    "content": "Never assign or route Telephone Encounters (TEs) directly to pediatric specialists — they visit only once per month and do not monitor TEs in eCW. For Aizer specialist appointment bookings, transfer the caller live to Hayley. For urgent/immediate specialist help or appointments at external facilities, direct the patient to contact the specialist's outside office directly.",
+    "rules": {
+      "te_routing": "Never assign/route TEs to specialists",
+      "aizer_booking": "Transfer live to Hayley",
+      "urgent_or_external": "Direct to specialist's outside office"
+    }
+  },
+  {
+    "id": "peds_sibling_physicals_policy",
+    "department": "Pediatrics",
+    "category": "Physicals & Family Scheduling",
+    "entity": "Family & Sibling Physicals (4+ Rule) & Sick Add-Ons",
+    "keywords": [
+      "sibling",
+      "siblings",
+      "4+",
+      "family physicals",
+      "Polinger",
+      "Frommer",
+      "no-show",
+      "late cancel",
+      "ADDED"
+    ],
+    "content": "4 or more siblings may be scheduled together for physicals with standard pediatric providers, EXCEPT Dr. Adam Polinger and Dr. Frommer (strict maximum of 3 siblings). Any no-show or <24-hour late cancellation revokes 4+ flexibility for that family (restricted strictly to 1–3 siblings per template). For sibling sick add-ons, write ADDED in capital letters in the appointment notes.",
+    "rules": {
+      "standard_max": "4+ siblings allowed",
+      "polinger_frommer_max": "Strict max 3 siblings",
+      "no_show_penalty": "Revokes 4+ flexibility (strictly 1-3 per template)",
+      "sick_addon_note": "Write ADDED in capital letters"
+    }
+  },
+  {
+    "id": "peds_scheduling_capacities_birthdays",
+    "department": "Pediatrics",
+    "category": "Scheduling Rules & Capacities",
+    "entity": "7-Week Newborn Cutoff, 4-Yr/11-Yr Birthday Rule, Capacities & HIPAA",
+    "keywords": [
+      "7 weeks",
+      "newborn",
+      "Polinger",
+      "Frommer",
+      "4-year",
+      "11-year",
+      "birthday",
+      "orange",
+      "non-templated",
+      "Robin Aschkenasy",
+      "Dina Faiden",
+      "Dachoh",
+      "Heintz",
+      "Lily",
+      "21+",
+      "unmarried",
+      "married",
+      "HIPAA",
+      "voicemail",
+      "Janette",
+      "Spanish",
+      "immunization",
+      "lab",
+      "30-minute",
+      "hospital follow-up",
+      "20 minutes"
+    ],
+    "content": "7-Week Newborn Cutoff: eCW newborn status ends at 7 weeks (at 7w+, book regular PE). Newborn scheduling: Dr. Polinger = 5 min per newborn (Wednesdays); Dr. Frommer = 20 min (Thursdays); all other providers: change regular PE to Newborn Physical and adjust duration. Strict 4-Year & 11-Year Birthday Rule: Overrides Managed Care early-PE exception — NEVER schedule 4-year or 11-year physicals even 1 day before the exact birthday. Hospital Follow-Ups are 20 minutes (placed in same-day sick slots; add DNB blocks for Dr. Polinger; never delay urgent hospital FU or lactation for overdue PE). Provider Capacities: Robin Aschkenasy (1/line), Dina Faiden (1/line; 30m Spanish NP PE), Dachoh / Heintz / Lily (2/line). NEVER put physicals in Dr. Polinger's orange non-templated slots. Age 21+: Unmarried 21+ may stay in Pediatrics; married patients must transition to Adult Medicine. Immunizations & Labs: Route immunization and lab requests to the nursing team/queue (never direct-book shots/labs); Allergy/RSV/Flu/Antibiotic injections require a 30-min monitoring window and do NOT require an up-to-date PE. HIPAA Voicemails: State only (1) Office location, (2) Provider name, (3) Date & time. Spanish nurse calls: Warm-transfer to Janette.",
+    "rules": {
+      "newborn_cutoff": "7 weeks (7w+ book regular PE)",
+      "polinger_nb": "5 min per newborn (Wednesdays)",
+      "frommer_nb": "20 min (Thursdays)",
+      "strict_birthday_rule": "Never schedule 4-yr or 11-yr PE even 1 day early",
+      "hospital_fu_duration": "20 minutes",
+      "orange_slots": "Never put physicals in Dr. Polinger's orange non-templated slots",
+      "age_21_plus": "Unmarried may stay; married transition to Adult Medicine",
+      "shots_labs": "Route to nursing team/queue; 30-min monitoring window",
+      "hipaa_voicemail": "Location, provider name, date & time only",
+      "spanish_nurse_transfer": "Warm-transfer to Janette"
+    }
+  },
+  {
+    "id": "peds_lactation_maria_riley",
+    "department": "Pediatrics",
+    "category": "Specialty & Lactation",
+    "entity": "Maria Riley Lactation Consultant (Tuesdays 1-Hour Slots)",
+    "keywords": [
+      "Maria Riley",
+      "lactation",
+      "breastfeeding",
+      "prenatal",
+      "postpartum",
+      "Tuesday",
+      "1-hour",
+      "15-minute",
+      "late policy",
+      "intake form",
+      "Robin Aschkenasy",
+      "Chana Heintz",
+      "Tamar Dachoh"
+    ],
+    "content": "Maria Riley is the pediatric lactation specialist: 1-hour slots on Tuesdays, 9:00 AM–4:30 PM (starting Dec 1st). Route lactation appointments to Maria Riley first; if the patient insists on Robin Aschkenasy, Dr. Chana Heintz, or Dr. Tamar Dachoh, that is still allowed. Visit types: Prenatal Consult (expecting mothers) vs Postpartum Consult (baby MUST accompany mother; do NOT feed baby right before — ideally 2–3 hours prior to visit). Strict 15-minute late policy: patients arriving >15 minutes late must reschedule. Front desk must provide the Lactation Intake Form. Never delay urgent lactation for an overdue PE.",
+    "rules": {
+      "provider": "Maria Riley (first-line); Robin Aschkenasy / Heintz / Dachoh if patient insists",
+      "schedule": "Tuesdays 9:00 AM - 4:30 PM (1-hour slots, starting Dec 1st)",
+      "postpartum_prep": "Baby must accompany; do not feed right before (ideally 2-3 hrs prior)",
+      "late_policy": "15-minute late policy (must reschedule)",
+      "intake_form": "Lactation Intake Form at front desk"
+    }
+  },
+  {
+    "id": "peds_provider_npis_and_khaimov_wed",
+    "department": "Pediatrics",
+    "category": "Primary Care Provider",
+    "entity": "Provider NPIs, Stitch Durations & Dr. Khaimov Wed Family Physicals",
+    "keywords": ["NPI", "Polinger", "Frommer", "Khaimov", "Heintz", "Dachoh", "Aschkenasy", "Namanworth", "Lambert", "Faiden", "Wednesday evening", "48 hours", "stitches"],
+    "content": "Provider NPIs: Dr. Adam Polinger (1417162868), Dr. Eliezer Frommer (1659565075), Dr. Lazar Khaimov (1760877047), Dr. Chana Heintz (1366002180), Dr. Tamar Dachoh (1093393662), Robin Aschkenasy (1487632089), Lily Namanworth (1487367066), Lori Lambert (1710999651), Dr. Dina Faiden (1134344781). Stitches: Dr. Chana Heintz is the only pediatrician who applies stitches (20-min OV); suture removal can be with any provider (10-min OV). Dr. Khaimov Wednesday Evening Family Physicals: Entire family must arrive at the time of the first scheduled appointment (no exceptions); 4 children = 40 min blocked, 6 children = 1 full hour; cancellations must be >= 48 hours in advance; no-shows/late cancels must be documented in Reason for Visit and Alert screen and revoke future group rebooking.",
+    "rules": {
+      "khaimov_wed_cancel": ">= 48 hours advance notice",
+      "khaimov_wed_arrival": "All children arrive at 1st slot time",
+      "stitches": "20-min OV (Heintz only) / Removal 10-min OV (Any)"
+    }
+  },
+  {
+    "id": "peds_morning_walkin_schedule",
+    "department": "Pediatrics",
+    "category": "Core Scheduling Rules",
+    "entity": "Morning Sick-Only Slots & Walk-In Track Schedule (9:30 AM–12:00 PM)",
+    "keywords": ["morning slots", "walk-in", "9:30", "12:00", "Monday", "Tuesday", "Wednesday", "Thursday", "Lily Namanworth", "Robin Aschkenasy", "Khaimov", "Dachoh", "immunocompromised"],
+    "content": "Morning Slots: Slots before physical templates begin are reserved strictly for sick visits (to accommodate families before school). No pre-booked appointments except newborns needing to be seen before the sick-visit population arrives and immunocompromised children. Walk-In Track Hours: 9:30 AM – 12:00 PM (first come, first served), for acute visits only (never physicals, immunizations, or follow-ups). Walk-In Provider Schedule: Monday = Lily Namanworth, Tuesday = Robin Aschkenasy, Wednesday = Dr. Khaimov, Thursday = Dr. Dachoh.",
+    "rules": {
+      "walk_in_hours": "9:30 AM - 12:00 PM (Acute Only)",
+      "mon_tue_wed_thu": "Namanworth / Aschkenasy / Khaimov / Dachoh"
+    }
+  },
+  {
+    "id": "peds_new_patient_classification_pe_wait",
+    "department": "Pediatrics",
+    "category": "Core Scheduling Rules",
+    "entity": "New vs. Existing Patients, 3-Year 18+ Rule & Commercial PE Wait-Time",
+    "keywords": ["new patient", "NP", "NB", "Good Samaritan", "GS", "Lab ID#5", "cross-department", "3 years", "18+", "commercial", "1 year", "follow-up"],
+    "content": "Age & Transition: If a patient has not been seen in 3 years and is now 18+, they must schedule with Internal Medicine instead. New vs Existing: First visit ever at Aizer = New Patient (add 'NP' to reason & check New Patient box); cross-department patients seen in another Aizer dept = Existing Patient. Newborns delivered at Good Samaritan (GS) are already Existing Patients (add 'NB', 'GS' or delivery hospital, and 9-digit 'Lab ID#5' from discharge papers in Reason; parent must accompany). Commercial/Private Insurance PE Wait-Time: Must wait 1 full calendar year + 1 day from last PE (e.g., 5/1/2025 -> 5/2/2026). Follow-Ups: Check if PE is due — if due, book 'PE + [follow-up reason]'; if PE UTD, book OV only.",
+    "rules": {
+      "not_seen_3yrs_18plus": "Transfer to Internal Medicine",
+      "commercial_pe_wait": "1 full calendar year + 1 day",
+      "newborn_lab_id": "9-digit Lab ID#5 in Reason"
+    }
+  },
+  {
+    "id": "peds_infant_fever_scn_oncall_doryeshorim",
+    "department": "Pediatrics",
+    "category": "Special Operational Policies",
+    "entity": "Infant Fever ER Protocol, SCN Program, On-Call & Dor Yeshorim",
+    "keywords": ["fever", "100.5", "6 weeks", "ER", "Columbia", "Montefiore", "SCN", "on-call", "800-507-9590", "Dor Yeshorim", "718-384-6060"],
+    "content": "Infant Fever Protocol (<= 6 weeks): Rectal temperature >= 100.5°F -> ER immediately (if asked which hospital, recommend Columbia or Montefiore; explain office lacks specialty equipment for safe newborn evaluation). SCN Program (NYS Medicaid Social-Needs Support): Housing, food, and transportation support; patient must be seen in person, PE must be up to date, and qualifying diagnosis documented. After-Hours On-Call Provider: 800-507-9590, press 0, follow IVR prompts (check monthly On-Call schedule; warm-transfer if patient calls us directly). Dor Yeshorim Genetic Test: No longer available at Aizer (private non-Aizer service); provide Brooklyn number 718-384-6060.",
+    "rules": {
+      "infant_fever_er": "<= 6 wks & >= 100.5F -> ER Immediately",
+      "on_call": "800-507-9590 (Press 0)",
+      "dor_yeshorim": "718-384-6060 (Not at Aizer)"
+    }
+  },
+  {
+    "id": "peds_nursing_coverage_directory",
+    "department": "Pediatrics",
+    "category": "Directory & Locations",
+    "entity": "Nursing Coverage Hours, Extensions & Emergency/Pharmacy Numbers",
+    "keywords": ["Marisa Krafft", "1711", "Jeanette Alcantara", "1710", "Alexa Puccini", "1730", "Lizette Domingues", "1754", "1909", "1910", "1911", "Poison Control", "Hatzolah", "KJ Pharmacy", "Health Mart", "warm transfer"],
+    "content": "Staff Extensions: 1909 Hayley Newton (Pediatrics Specialty Requests), 1910 Alyssa or Sally (General Support via Teams), 1911 Anisa Azeez (Referrals). Nursing Coverage & Extensions (warm transfers always required; no cold transfers except to direct queue): Marisa Krafft (Ext. 1711 · Mon–Thu 12PM–8PM, Sun 9AM–5PM), Jeanette Alcantara (Ext. 1710 · Mon–Thu 9AM–5PM, Fri 9AM–2PM), Alexa Puccini (Ext. 1730 · Mon–Thu 10AM–6PM, every other Sun 9AM–5PM), Lizette Domingues (Ext. 1754 · Tue & Fri 9AM–5PM). Important Numbers: Poison Control 800-222-1222, Hatzolah 845-782-1212, KJ Pharmacy 845-783-3399, Health Mart Pharmacy 845-774-1464.",
+    "rules": {
+      "specialty_ext": "1909 (Hayley)",
+      "support_ext": "1910 (Alyssa/Sally)",
+      "referrals_ext": "1911 (Anisa)",
+      "transfer_rule": "Warm transfer required"
+    }
+  },
+  {
+    "id": "peds_records_faxes_emails_2020",
+    "department": "Pediatrics",
+    "category": "Referrals & Prior Authorizations",
+    "entity": "Medical Records (Action Workflow), 2020 Form, Faxes & Emails",
+    "keywords": ["Arwa Adel", "Action", "medicalrecords@aizerhealth.org", "AZ-Pediatrics@aizerhealth.org", "feedback@aizerhealth.org", "proof of address", "2020 form", "fax", "WIC", "UTA", "Headstart"],
+    "content": "Patient Records (Arwa Adel): Do NOT send via TE — create a New Action in the patient's chart (Subject: reason or 'Medical Records Request', assign to Arwa Adel, status 'Not Started', click three dots next to clock icon for details/fax/email). Proof of Address & Social Security Letters: Email medicalrecords@aizerhealth.org (Proof of Address takes up to 1 week; collect parent full name on tax filings, last year's address, children's names/DOBs, email, phone). 2020 Form (Medicaid Transportation outside local area): Requires appt date, location address, specialist name & NPI, specialty, and reason before travel. Emails: feedback@aizerhealth.org (patient feedback), medicalrecords@aizerhealth.org (records/letters), AZ-Pediatrics@aizerhealth.org (patients sending forms). Faxes: Peds Aizer 845-782-2145, UTA School 845-783-5853, PH 845-782-3242, Hamaspik 845-503-0999, Vyoel Mosha 845-230-7679, Cornerstone WIC 845-568-5479, Brewster WIC 845-207-5443, Williamsburg WIC 718-624-5455, Headstart 845-783-2475, Early Headstart 845-622-3600.",
+    "rules": {
+      "arwa_adel": "Submit via Chart Action (NOT TE)",
+      "records_email": "medicalrecords@aizerhealth.org",
+      "forms_email": "AZ-Pediatrics@aizerhealth.org"
+    }
+  },
+  {
+    "id": "peds_labs_xrays_results_rx_insurance_psac",
+    "department": "Pediatrics",
+    "category": "Nurse & Lab Services",
+    "entity": "Labs, X-Rays, Rx Refills, Insurance Symbols, Sliding Scale & PSAC",
+    "keywords": ["Hub", "Lab", "X-Ray", "My Resource", "Rx Logs", "PED Nurse Queue", "Fidelis", "Medicaid", "JLJ", "sliding scale", "PSAC", "Break the Glass"],
+    "content": "Peds Lab (Blood Work/Cultures): Hub -> Lab; PE does NOT need to be UTD; reason 'B/W (test type)' at FR or BKT. X-Rays: My Resource -> X-Ray; requires doctor visit + order first (basic imaging only, no bone scans/ultrasounds; note 'in waiting room' if order exists). Lab Results: Hub -> Lab -> Lab Results; if out, transfer to Pediatrics Nursing Inquiries or TE -> PEDS TE queue. Rx Refills: Hub -> Logs -> Rx Logs (Provider = ALL) -> TE to PED Nurse Queue, reason 'Rx refill + all out' if out. Insurance Formats & Symbols: Fidelis (starts with 7, 9 digits), Medicaid (letter + 7 digits + letter), Healthfirst/Health Plus (JLJ — needs Medicaid secondary), UHC (verify online, prior auth often needed), Cigna (Aizer providers/employees only). Symbols: ? Not verified, Y Green = Fully eligible Fidelis, Y Yellow = Eligible w/ PCP mismatch, Red X = Inactive, Red ! = Error. Sliding Fee Scale: $25 first visit (form valid 1 yr), $100/visit thereafter. PSAC Charts ('Break the Glass'): Restricted employee/sensitive charts require entering a legitimate reason in the pop-up (logged and audited).",
+    "rules": {
+      "sliding_scale": "$25 1st visit / $100 thereafter",
+      "psac_charts": "Break the Glass reason required",
+      "xrays": "Basic imaging only (Order required)"
     }
   }
 ]

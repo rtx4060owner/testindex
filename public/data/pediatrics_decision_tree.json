@@ -1,19 +1,19 @@
 {
   "department": "Pediatrics",
   "title": "Pediatrics Appointment Decision Cockpit",
-  "subtitle": "Start with Visit Type, then verify PE status, age/attendance, insurance, and location.",
+  "subtitle": "Start with Visit Type, then verify PE status, age/attendance, and location.",
   "filters": [
     {
       "id": "visit",
       "label": "1. Visit Type",
       "options": [
         { "id": "pe", "label": "Physical Exam (PE / PE+SHOTS)" },
-        { "id": "nb_pe", "label": "Newborn Physical (NB PE <= 6 wks)" },
+        { "id": "nb_pe", "label": "Newborn Physical (NB PE <= 7 wks)" },
         { "id": "same_day", "label": "Same-Day Sick (SAME DAY)" },
         { "id": "ov", "label": "Office Visit / Follow-Up (OV)" },
         { "id": "pre_op", "label": "Pre-Op Visit (PRE OP)" },
         { "id": "hos_fu", "label": "Hospital / ER Follow-Up (PED HOS FU)" },
-        { "id": "lactation", "label": "Lactation (OV 30m)" },
+        { "id": "lactation", "label": "Lactation (Maria Riley 1h / PCP 30m)" },
         { "id": "tongue_tie", "label": "Tongue Tie Eval (<= 5 wks)" },
         { "id": "vaccines", "label": "Vaccines / Shots" },
         { "id": "specialty", "label": "Pediatric Specialist" },
@@ -54,18 +54,8 @@
       ]
     },
     {
-      "id": "insurance",
-      "label": "4. Insurance Plan",
-      "options": [
-        { "id": "medicaid_managed", "label": "Medicaid / Managed Care" },
-        { "id": "conditional", "label": "MVP / CHP / HealthFirst / Anthem (JLJ)" },
-        { "id": "uhc", "label": "United Healthcare (UHC)" },
-        { "id": "self_pay", "label": "Self-Pay ($100 Flat Rate)" }
-      ]
-    },
-    {
       "id": "location_pcp",
-      "label": "5. Location",
+      "label": "4. Location",
       "options": [
         { "id": "clear_fr", "label": "Forest Rd (FR)" },
         { "id": "clear_bkt", "label": "Bakertown (BKT)" },
@@ -103,13 +93,6 @@
         { "id": "controlled_wt", "label": "Controlled Substance / Weight Check" },
         { "id": "forms", "label": "PE / Medication / WIC / Early Head Start Form" },
         { "id": "stat_lab", "label": "Stat Abnormal Lab (e.g. LabCorp Bilirubin)" }
-      ]
-    },
-    "conditional": {
-      "label": "Does the patient have active Medicaid as secondary coverage?",
-      "options": [
-        { "id": "has_medicaid", "label": "Yes — Active Medicaid Secondary" },
-        { "id": "no_medicaid", "label": "No Secondary Medicaid" }
       ]
     },
     "tongue_tie": {

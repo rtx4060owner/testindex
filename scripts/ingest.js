@@ -1,16 +1,16 @@
 import fs from "fs";
 import path from "path";
 
-const WORKER_URL = process.env.WORKER_URL;
-const INGEST_SECRET = process.env.INGEST_SECRET;
+const WORKER_URL = (process.env.WORKER_URL || process.env.CF_WORKER_URL || "https://aizer-health-kb.aizer-im-kb.workers.dev").replace(/\/+$/, "");
+const INGEST_SECRET = process.env.INGEST_SECRET || process.env.WORKER_API_KEY;
 
 if (!WORKER_URL || !INGEST_SECRET) {
-  console.error("Missing WORKER_URL or INGEST_SECRET environment variables.");
+  console.error("Missing WORKER_URL or INGEST_SECRET / WORKER_API_KEY environment variables.");
   process.exit(1);
 }
 
 const DATA_DIR = "./data";
-const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith(".json") && f !== "kb_data.json");
+const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith("_kb.json") && f !== "kb_data.json");
 const targetFiles = files.length > 0 ? files : ["kb_data.json"];
 
 let allChunks = [];

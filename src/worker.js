@@ -59,6 +59,25 @@ async function ensureUsersTable(env) {
   ).run();
 }
 
+async function ensureCaseLogsTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS case_logs (id TEXT PRIMARY KEY, case_text TEXT NOT NULL, action_taken TEXT NOT NULL, department TEXT NOT NULL DEFAULT 'General', agent_username TEXT NOT NULL, agent_name TEXT NOT NULL, created_at TEXT NOT NULL)"
+  ).run();
+  try {
+    await env.DB.prepare(
+      "ALTER TABLE case_logs ADD COLUMN department TEXT NOT NULL DEFAULT 'General'"
+    ).run();
+  } catch {
+    // Column already exists
+  }
+}
+
+async function ensureSettingsTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  ).run();
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -238,6 +257,127 @@ export default {
       if (!username) return json({ error: "username is required" }, 400);
       await env.DB.prepare("DELETE FROM users WHERE username = ?").bind(username).run();
       return json({ status: "deleted", username });
+    }
+
+    // 9b. Public Agent Self-Registration (creates role='agent' only, never overwrites existing)
+    if (url.pathname === "/auth/register" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureUsersTable(env);
+      const body = await request.json().catch(() => null);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const displayName = typeof body?.display_name === "string" && body.display_name.trim()
+        ? body.display_name.trim().slice(0, 80)
+        : username;
+      const password = typeof body?.password === "string" ? body.password : "";
+
+      if (!username || username === "admin" || username.length > 80 || !/^[a-z0-9._@-]+$/.test(username)) {
+        return json({ error: "Valid username (letters, numbers, . _ @ -) is required" }, 400);
+      }
+      if (!password || password.length < 4) {
+        return json({ error: "Password must be at least 4 characters" }, 400);
+      }
+
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+      if (existing) {
+        return json({ error: "Username already exists" }, 409);
+      }
+
+      const id = `usr_${crypto.randomUUID().slice(0, 8)}`;
+      const passwordHash = await hashPassword(password);
+      const createdAt = new Date().toISOString();
+      await env.DB.prepare(
+        "INSERT INTO users (id, username, display_name, role, password_hash, created_at) VALUES (?, ?, ?, 'agent', ?, ?)"
+      ).bind(id, username, displayName, passwordHash, createdAt).run();
+
+      return json({ user: { username, display_name: displayName, role: "agent" } }, 201);
+    }
+
+    // 10. Permanent Case Logs (Append/Edit Only — No Delete)
+    if (url.pathname === "/logs" && request.method === "GET") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureCaseLogsTable(env);
+      const { results } = await env.DB.prepare(
+        "SELECT id, case_text, action_taken, department, agent_username, agent_name, created_at FROM case_logs ORDER BY created_at DESC LIMIT 500"
+      ).all();
+      return json({ logs: results || [] });
+    }
+
+    if (url.pathname === "/logs" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureCaseLogsTable(env);
+      const body = await request.json().catch(() => null);
+      const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+      const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+      const agent_username = typeof body?.agent_username === "string" ? body.agent_username.trim().slice(0, 64) : "agent";
+      const agent_name = typeof body?.agent_name === "string" ? body.agent_name.trim().slice(0, 100) : agent_username;
+      if (!case_text || !action_taken) {
+        return json({ error: "Both case and action taken are required" }, 400);
+      }
+      const log = {
+        id: crypto.randomUUID(),
+        case_text,
+        action_taken,
+        department,
+        agent_username: agent_username || "agent",
+        agent_name: agent_name || agent_username || "Agent",
+        created_at: new Date().toISOString(),
+      };
+      await env.DB.prepare(
+        "INSERT INTO case_logs (id, case_text, action_taken, department, agent_username, agent_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(log.id, log.case_text, log.action_taken, log.department, log.agent_username, log.agent_name, log.created_at).run();
+      return json({ log }, 201);
+    }
+
+    if (url.pathname === "/logs" && request.method === "PUT") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureCaseLogsTable(env);
+      const body = await request.json().catch(() => null);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+      const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+      if (!id || !case_text || !action_taken) {
+        return json({ error: "id, case, and action taken are required" }, 400);
+      }
+      const res = await env.DB.prepare(
+        "UPDATE case_logs SET case_text = ?, action_taken = ?, department = ? WHERE id = ?"
+      ).bind(case_text, action_taken, department, id).run();
+      if ((res.meta?.changes ?? 0) === 0) {
+        return json({ error: "Log not found" }, 404);
+      }
+      const updated = await env.DB.prepare(
+        "SELECT id, case_text, action_taken, department, agent_username, agent_name, created_at FROM case_logs WHERE id = ?"
+      ).bind(id).first();
+      return json({ log: updated });
+    }
+
+    // 11. App Settings (Disabled Departments)
+    if (url.pathname === "/settings" && request.method === "GET") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureSettingsTable(env);
+      const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'disabled_departments'").first();
+      let disabled_departments = [];
+      if (row?.value) {
+        try {
+          const parsed = JSON.parse(row.value);
+          if (Array.isArray(parsed)) disabled_departments = parsed;
+        } catch {}
+      }
+      return json({ disabled_departments });
+    }
+
+    if (url.pathname === "/settings/departments" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureSettingsTable(env);
+      const body = await request.json().catch(() => null);
+      const raw = Array.isArray(body?.disabled_departments) ? body.disabled_departments : [];
+      const disabled_departments = [...new Set(raw.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 64)))];
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES ('disabled_departments', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+      ).bind(JSON.stringify(disabled_departments), now).run();
+      return json({ disabled_departments });
     }
 
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });

@@ -424,6 +424,30 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (reqPath === "/api/auth/register" && req.method === "POST") {
+      if (!AUTH_ENABLED) throw new HttpError(503, "Login is not enabled");
+      const body = await readJsonBody(req);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const display_name = typeof body?.display_name === "string" ? body.display_name.trim() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      const headers = { "Content-Type": "application/json" };
+      if (WORKER_API_KEY) headers["X-Worker-Key"] = WORKER_API_KEY;
+      const wRes = await fetch(`${CF_WORKER_URL}/auth/register`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ username, display_name, password }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const wData = await wRes.json().catch(() => ({}));
+      if (!wRes.ok || !wData.user) {
+        throw new HttpError(wRes.status || 400, wData.error || "Unable to create agent account");
+      }
+      const token = signSessionToken(wData.user);
+      return sendJson(res, 201, { authenticated: true, user: wData.user }, req, {
+        "Set-Cookie": buildSessionCookieHeader(token, req, SESSION_TTL_SEC),
+      });
+    }
+
     if (reqPath === "/api/auth/users" && req.method === "GET") {
       requireAdmin(req);
       return sendJson(res, 200, await fetchWorkerJson("/auth/users"), req);
@@ -436,6 +460,68 @@ const server = http.createServer(async (req, res) => {
         method: req.method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/logs" && req.method === "GET") {
+      requireUserAuth(req);
+      return sendJson(res, 200, await fetchWorkerJson("/logs"), req);
+    }
+
+    if (reqPath === "/api/settings" && req.method === "GET") {
+      requireUserAuth(req);
+      return sendJson(res, 200, await fetchWorkerJson("/settings"), req);
+    }
+
+    if (reqPath === "/api/settings/departments" && req.method === "POST") {
+      requireAdmin(req);
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/settings/departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/logs" && req.method === "POST") {
+      const user = requireUserAuth(req);
+      const body = await readJsonBody(req);
+      const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+      const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+      if (!case_text || !action_taken) {
+        throw new HttpError(400, "Case and Action Taken are required");
+      }
+      const data = await fetchWorkerJson("/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          case_text,
+          action_taken,
+          department,
+          agent_username: user.username,
+          agent_name: user.display_name || user.username,
+        }),
+      });
+      return sendJson(res, 201, data, req);
+    }
+
+    if (reqPath === "/api/logs" && req.method === "PUT") {
+      requireUserAuth(req);
+      const body = await readJsonBody(req);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      const case_text = typeof body?.case_text === "string" ? body.case_text.trim().slice(0, 2000) : "";
+      const action_taken = typeof body?.action_taken === "string" ? body.action_taken.trim().slice(0, 2000) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "General";
+      if (!id || !case_text || !action_taken) {
+        throw new HttpError(400, "Log ID, Case, and Action Taken are required");
+      }
+      const data = await fetchWorkerJson("/logs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, case_text, action_taken, department }),
       });
       return sendJson(res, 200, data, req);
     }
@@ -472,6 +558,30 @@ const server = http.createServer(async (req, res) => {
       };
       const token = signSessionToken(user);
       return sendJson(res, 200, { authenticated: true, user }, req, {
+        "Set-Cookie": buildSessionCookieHeader(token, req, SESSION_TTL_SEC),
+      });
+    }
+
+    if (reqPath === "/api/auth/register" && req.method === "POST") {
+      if (!AUTH_ENABLED) throw new HttpError(503, "Login is not enabled");
+      const body = await readJsonBody(req);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const display_name = typeof body?.display_name === "string" ? body.display_name.trim() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      const headers = { "Content-Type": "application/json" };
+      if (WORKER_API_KEY) headers["X-Worker-Key"] = WORKER_API_KEY;
+      const wRes = await fetch(`${CF_WORKER_URL}/auth/register`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ username, display_name, password }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const wData = await wRes.json().catch(() => ({}));
+      if (!wRes.ok || !wData.user) {
+        throw new HttpError(wRes.status || 400, wData.error || "Unable to create agent account");
+      }
+      const token = signSessionToken(wData.user);
+      return sendJson(res, 201, { authenticated: true, user: wData.user }, req, {
         "Set-Cookie": buildSessionCookieHeader(token, req, SESSION_TTL_SEC),
       });
     }

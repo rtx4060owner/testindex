@@ -65,6 +65,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
+      overflow: visible;
     }
 
     .cloud-layer {
@@ -190,14 +191,18 @@
               A</div>
           </button>
 
-          <div id="authUserBar" class="hidden relative shrink-0">
+          <div id="authUserBar" class="hidden relative shrink-0 flex items-center gap-2">
             <button id="authAvatarBtn" type="button" onclick="toggleAuthMenu(event)" title="Account"
               class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center overflow-hidden transition focus:outline-none">
               <img id="authUserPic" src="" alt="Account" class="hidden w-full h-full object-cover" />
               <span id="authUserInitial" class="text-sm font-bold text-white uppercase"></span>
             </button>
+            <button type="button" onclick="signOutUser()" title="Logout"
+              class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/85 border border-white/25 text-white text-xs font-semibold transition cursor-pointer">
+              Logout
+            </button>
             <div id="authUserMenu"
-              class="hidden absolute left-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-2.5 z-50">
+              class="hidden absolute left-0 top-full mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-2.5 z-50">
               <div class="px-1">
                 <div id="authUserName" class="text-xs font-bold text-slate-900 truncate"></div>
                 <div id="authUserEmail" class="text-[11px] text-slate-500 truncate"></div>
@@ -205,7 +210,7 @@
               <div class="border-t border-slate-100 pt-2">
                 <button type="button" onclick="signOutUser()"
                   class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
-                  Sign out
+                  Logout
                 </button>
               </div>
             </div>
@@ -242,6 +247,14 @@
                 d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
             </svg>
             <span>Decision Tree</span>
+          </button>
+          <button id="nav-logs" onclick="switchSection('logs')"
+            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/90 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Logs</span>
           </button>
           <button id="nav-admin" onclick="switchSection('admin')"
             class="nav-item flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[15px] font-medium text-white/75 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
@@ -468,10 +481,8 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 flex-wrap">
           <div class="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <button type="button" id="treeDeptBtn-vision" onclick="switchTreeDept('vision')"
-              class="px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition">Vision</button>
             <button type="button" id="treeDeptBtn-pediatrics" onclick="switchTreeDept('pediatrics')"
-              class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition">Pediatrics</button>
+              class="px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition">Pediatrics</button>
           </div>
           <h1 class="text-xl font-bold text-slate-900 tracking-tight">Appointment Decision Cockpit</h1>
         </div>
@@ -824,6 +835,76 @@
       </div>
     </div>
 
+    <!-- SECTION: CASE LOGS -->
+    <section id="section-logs" class="content-section hidden max-w-5xl mx-auto space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Case Logs</h1>
+        <button type="button" onclick="loadCaseLogs()"
+          class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition shadow-sm">
+          Refresh Logs
+        </button>
+      </div>
+
+      <form onsubmit="submitCaseLog(event)" class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+        <div>
+          <label for="logDeptInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Department</label>
+          <select id="logDeptInput"
+            class="h-10 w-full sm:w-64 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
+            <option value="General">General</option>
+            <option value="Internal Medicine">Internal Medicine</option>
+            <option value="Acute Care">Acute Care</option>
+            <option value="Behavioral Health">Behavioral Health</option>
+            <option value="Pediatrics">Pediatrics</option>
+            <option value="Podiatry">Podiatry</option>
+            <option value="Vision">Vision</option>
+            <option value="Women's Health">Women's Health</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="logCaseInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Case</label>
+            <textarea id="logCaseInput" rows="3" required placeholder="Describe the caller's case or issue..."
+              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30"></textarea>
+          </div>
+          <div>
+            <label for="logActionInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Action Taken</label>
+            <textarea id="logActionInput" rows="3" required placeholder="Describe the action taken / booked / routed..."
+              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30"></textarea>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="logFormStatus" class="text-xs font-medium"></div>
+          <button id="logSaveBtn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition shadow-sm cursor-pointer">
+            Save
+          </button>
+        </div>
+      </form>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Saved Logs</h2>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="logsDeptFilter" onchange="renderCaseLogs()"
+              class="h-9 px-3 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
+              <option value="ALL">All Departments</option>
+              <option value="General">General</option>
+              <option value="Internal Medicine">Internal Medicine</option>
+              <option value="Acute Care">Acute Care</option>
+              <option value="Behavioral Health">Behavioral Health</option>
+              <option value="Pediatrics">Pediatrics</option>
+              <option value="Podiatry">Podiatry</option>
+              <option value="Vision">Vision</option>
+              <option value="Women's Health">Women's Health</option>
+            </select>
+            <input id="logsSearchInput" type="search" oninput="renderCaseLogs()" placeholder="Filter logs by case, action, or agent..."
+              class="h-9 flex-1 sm:w-64 px-3 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+          </div>
+        </div>
+        <div id="logsListContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
     <!-- SECTION 5: ADMIN PANEL -->
     <section id="section-admin" class="content-section hidden max-w-5xl mx-auto space-y-6">
       <div id="adminLockScreen"
@@ -923,6 +1004,18 @@
           <div id="adminUsersList" class="space-y-1.5 text-xs text-slate-500"></div>
         </div>
 
+        <!-- Department Visibility Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Department Visibility</h2>
+              <p class="text-xs text-slate-500">Toggle departments on or off across the Knowledge Base and Ask Jewel.</p>
+            </div>
+            <span id="adminDeptStatus" class="text-xs font-medium text-slate-500"></span>
+          </div>
+          <div id="adminDeptToggles" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+
         <!-- Inline Editor Form -->
         <div id="adminEditorForm" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
           <div class="flex items-center justify-between">
@@ -1016,6 +1109,22 @@
     let selectedJewelDept = 'internal_medicine';
     let currentRuleCategory = 'ALL';
     let currentProviderLocation = 'ALL';
+    let disabledDepartments = new Set();
+
+    function getActiveDepartments() {
+      return DEPARTMENTS.filter(d => !disabledDepartments.has(d.id));
+    }
+
+    async function loadDepartmentSettings() {
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (Array.isArray(data.disabled_departments)) {
+          disabledDepartments = new Set(data.disabled_departments);
+        }
+      } catch {}
+    }
 
     const ICON_SVGS = {
       stethoscope: `<path d="M5 3v5a5 5 0 0 0 10 0V3"/><path d="M10 13v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/>`,
@@ -1102,9 +1211,37 @@
       `;
     }
 
+    let currentAuthUser = null;
+    let pendingEditCardId = null;
+
+    function isAdminUser() {
+      return currentAuthUser?.role === 'admin' || Boolean(sessionStorage.getItem('aizer_admin_key'));
+    }
+
+    function editCardFromTab(id) {
+      if (!id) return;
+      switchSection('admin');
+      if (getAdminToken()) {
+        openAdminEditor(id);
+      } else {
+        pendingEditCardId = id;
+        document.getElementById('adminPasskeyInput')?.focus();
+      }
+    }
+
     function renderGuidelineCard(item, badgeText = item.category, showDeptBadge = false) {
       const bullets = extractBulletLines(item.content);
       const chips = renderStructuredChips(item.rules);
+      const editBtn = item.id && isAdminUser()
+        ? `<button type="button" data-edit-id="${escapeHtml(item.id)}"
+            onclick="event.stopPropagation(); editCardFromTab(this.dataset.editId)"
+            title="Edit this card" aria-label="Edit ${escapeHtml(item.entity)}"
+            class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#E8F2FC] hover:border-[#1565C0] text-slate-500 hover:text-[#1565C0] flex items-center justify-center transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L7.5 18.79l-4 1 1-4L16.862 3.487z"/>
+            </svg>
+          </button>`
+        : '';
       return `
         <article class="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-slate-300 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
@@ -1112,6 +1249,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
               ${showDeptBadge && item.department ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">${escapeHtml(item.department)}</span>` : ''}
               ${badgeText ? `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(badgeText)}</span>` : ''}
+              ${editBtn}
             </div>
           </div>
           ${chips}
@@ -1135,7 +1273,13 @@
 
     function renderHomeDepartments() {
       const rail = document.getElementById('homeDepartmentsRail');
-      rail.innerHTML = DEPARTMENTS.map(dept => {
+      const activeDepts = getActiveDepartments();
+      if (activeDepts.length && !activeDepts.some(d => d.id === selectedKbDept)) {
+        selectedKbDept = activeDepts[0].id;
+        const heading = document.getElementById('kbHeading');
+        if (heading) heading.innerText = `${activeDepts[0].title} Knowledge Base`;
+      }
+      rail.innerHTML = activeDepts.map(dept => {
         const isSelected = dept.id === selectedKbDept;
         const cardBorder = isSelected ? 'border-2 border-[#1565C0]' : 'border border-slate-200 hover:border-slate-300';
         const stateClass = isSelected ? 'dept-card--active' : 'dept-card--inactive';
@@ -1157,7 +1301,11 @@
 
     function renderJewelDeptSelector() {
       const container = document.getElementById('jewelDeptSelector');
-      container.innerHTML = DEPARTMENTS.map(dept => {
+      const activeDepts = getActiveDepartments();
+      if (activeDepts.length && !activeDepts.some(d => d.id === selectedJewelDept)) {
+        selectedJewelDept = activeDepts[0].id;
+      }
+      container.innerHTML = activeDepts.map(dept => {
         const isSelected = dept.id === selectedJewelDept;
         const cls = isSelected
           ? 'border-b-2 border-white text-white font-semibold'
@@ -1180,6 +1328,7 @@
     }
 
     async function loadKB() {
+      await loadDepartmentSettings();
       renderHomeDepartments();
       renderJewelDeptSelector();
       try {
@@ -1213,6 +1362,7 @@
       document.getElementById(`section-${section}`).classList.remove('hidden');
       if (section === 'admin') renderAdminList();
       if (section === 'tree') initDecisionTree();
+      if (section === 'logs') loadCaseLogs();
     }
 
     function switchKbTab(tab) {
@@ -1483,14 +1633,16 @@
     // --- SINGLE-SCREEN LIVE DECISION COCKPIT ---
     let treeConfig = null;
     const DEFAULT_SELECTIONS = {
-      age: null,
-      history: null,
-      noshow: null,
-      insurance: null,
       visit: null,
-      complaint: null,
-      conditional: null,
-      two_yr_cov: null
+      nb_child_chart: null,
+      nb_parent_chart: null,
+      pe_status: null,
+      age_attendance: null,
+      location_pcp: null,
+      vaccines: null,
+      specialty: null,
+      te_form: null,
+      tongue_tie: null
     };
     let cockpitState = { ...DEFAULT_SELECTIONS };
     let selectedCockpitDoctor = null;
@@ -1500,38 +1652,29 @@
       renderDecisionCockpit();
     }
 
-    function findVisionDoctorRecord(matchKey) {
+    function findCockpitDoctorRecord(matchKey) {
       if (!matchKey || !Array.isArray(kbRecords)) return null;
       const needle = matchKey.toLowerCase();
       return kbRecords.find(item =>
-        item.department === 'Vision' &&
-        item.category === 'Providers' &&
+        item.department === 'Pediatrics' &&
         (item.entity || '').toLowerCase().includes(needle)
       ) || kbRecords.find(item =>
         (item.entity || '').toLowerCase().includes(needle)
       ) || null;
     }
 
-    let treeDept = 'vision';
+    let treeDept = 'pediatrics';
     const treeConfigCache = {};
 
     async function switchTreeDept(dept) {
-      if (dept !== 'vision' && dept !== 'pediatrics') return;
+      if (dept !== 'pediatrics') return;
       treeDept = dept;
       treeConfig = null;
       cockpitState = { ...DEFAULT_SELECTIONS };
       selectedCockpitDoctor = null;
-      const vBtn = document.getElementById('treeDeptBtn-vision');
       const pBtn = document.getElementById('treeDeptBtn-pediatrics');
-      if (vBtn) {
-        vBtn.className = dept === 'vision'
-          ? 'px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition'
-          : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition';
-      }
       if (pBtn) {
-        pBtn.className = dept === 'pediatrics'
-          ? 'px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition'
-          : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition';
+        pBtn.className = 'px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition';
       }
       const container = document.getElementById('treeCockpitContainer');
       if (container) container.innerHTML = '';
@@ -1540,9 +1683,7 @@
 
     async function initDecisionTree() {
       const container = document.getElementById('treeCockpitContainer');
-      const jsonPath = treeDept === 'pediatrics'
-        ? '/data/pediatrics_decision_tree.json'
-        : '/data/vision_decision_tree.json';
+      const jsonPath = '/data/pediatrics_decision_tree.json';
       if (treeConfigCache[treeDept]) {
         treeConfig = treeConfigCache[treeDept];
       } else {
@@ -1670,8 +1811,8 @@
     async function openStepHelp(groupId) {
       const group = treeConfig?.filters?.find(g => g.id === groupId);
       const cleanLabel = group ? group.label.replace(/^\d+\.\s*/, '') : 'Step Info';
-      currentSimId = treeDept === 'pediatrics' ? `peds_${groupId || 'default'}` : (groupId || 'default');
-      currentSimTitle = `${treeDept === 'pediatrics' ? 'Pediatrics' : 'Vision'}: ${cleanLabel}`;
+      currentSimId = `peds_${groupId || 'default'}`;
+      currentSimTitle = `Pediatrics: ${cleanLabel}`;
       simPlayIndex = 0;
       simPlayHistory = [];
       lastRenderedPlayIndex = -1;
@@ -2983,201 +3124,36 @@
       }
     });
 
-    function evaluateVisionCockpit(s) {
-      // 1. Immediate Hard Stops (No-Show, Under 3, Excluded Services, Optical Only)
-      if (s.noshow === 'blocked') {
-        return {
-          status: 'STOP',
-          tag: 'DO NOT BOOK · NO-SHOW SANCTION',
-          title: 'Booking Blocked — Mandatory 90-Day Waiting Period',
-          summary: 'Patient missed a Vision appointment within the last 90 days.',
-          checklist: [
-            'Count 90 full days from the missed appointment date and inform the patient when they become eligible.',
-            'Verify patient is logged on the No-Show List (tab on the Vision Waitlist).'
-          ],
-          ecwNote: 'Vision Scheduling: Caller requested visit within 90-day no-show waiting period. Declined per policy.'
-        };
-      }
-
-      if (s.visit === 'excluded') {
-        return {
-          status: 'STOP',
-          tag: 'DO NOT BOOK · OUT OF SCOPE',
-          title: 'Service Not Provided In-House (Optometry Only)',
-          summary: 'We do NOT provide Contact Lenses, Vision Therapy, or Ophthalmology / Surgery in-house.',
-          checklist: [
-            'Contact Lenses: Not fitted, evaluated, or dispensed in-house.',
-            'Vision Therapy: Refer/recommend Ahava Medical or Rambam Health Care Campus.',
-            'Ophthalmology / Surgery: Must be referred out (if established patient, send TE to treating Vision doctor).'
-          ],
-          ecwNote: 'Vision Inquiry: Requested non-covered service (Contact Lenses / Vision Therapy / Surgery). Advised Optometry-only scope.'
-        };
-      }
-
-      if (s.visit === 'optical') {
-        return {
-          status: 'DIRECT',
-          tag: 'NO DOCTOR SLOT · OPTICAL DISPENSARY',
-          title: 'Refer Directly to Optical Dispensary',
-          summary: 'Eyeglasses, frames, and prism lenses are dispensed directly if patient has a valid Rx.',
-          checklist: [
-            'Aizer Optical (Bakertown on-site): 845-517-1902',
-            'Ctrue Optical: 845-367-6090',
-            'Hoffmans Optical: 845-250-1155'
-          ],
-          ecwNote: 'Vision Inquiry: Eyeglasses/frames/prism dispensing. Provided Optical directory numbers.'
-        };
-      }
-
-      if (s.age === 'under3') {
-        return {
-          status: 'STOP',
-          tag: 'DO NOT BOOK · AGE RESTRICTION',
-          title: 'Minimum Patient Age is 3 Years Old',
-          summary: 'None of our optometrists see infants or toddlers under 3 years of age.',
-          checklist: [
-            'Inform caller that Aizer Vision sees patients aged 3+ only.',
-            'Advise consulting Pediatrician or external Pediatric Ophthalmology.'
-          ],
-          ecwNote: 'Vision Inquiry: Patient under age 3. Advised minimum age is 3+.'
-        };
-      }
-
-      // 2. DMV Shortcut (< 1 Year since last exam)
-      if (s.visit === 'dmv' && (s.history === 'under1yr')) {
-        return {
-          status: 'DIRECT',
-          tag: 'NO VISIT NEEDED · ROUTE TE TO DOCTOR',
-          title: 'Send Telephone Encounter (TE) to Examining Doctor',
-          summary: 'Last comprehensive Vision exam was within the past 12 months—no new visit required.',
-          checklist: [
-            'Verify exam date in eCW is within the past 12 months.',
-            'Collect patient Driver’s License details (ID #, expiration).',
-            'Route TE directly to the examining doctor to sign the DMV renewal form.'
-          ],
-          ecwNote: 'DMV Renewal Request: Verified exam within 12 months. Collected DL details & routed TE to examining doctor.'
-        };
-      }
-
-      // 3. Visit Type & Clinical Triage Resolution
-      let visitTitle = '';
-      const rulesList = [];
-
-      if (s.visit === 'annual') {
-        visitTitle = s.history === 'new' ? 'New Patient Comprehensive Exam' : 'Routine Annual Eye Exam';
-        if (s.history === 'under1yr') {
-          rulesList.push('Doctor Switch Rule: Switching Vision providers for an Annual Exam is ONLY allowed if >= 1 full year has passed since last visit with a different doctor.');
-        }
-      } else if (s.visit === 'dm') {
-        visitTitle = 'Diabetic (DM) Annual Eye Exam';
-        rulesList.push('Reserved for patients diagnosed with Diabetes Mellitus for annual retinal evaluation.');
-      } else if (s.visit === 'followup') {
-        visitTitle = 'Follow-Up Appointment (30 Minutes)';
-        rulesList.push('Continuity Rule: MUST be booked with the SAME doctor the patient saw previously.');
-      } else if (s.visit === 'vf') {
-        visitTitle = 'Visual Field (VF) Diagnostic Exam (45 Minutes)';
-        rulesList.push('VF Hold Rule: Book in designated 45-min VF slots. Avoid booking VF and annual exams simultaneously unless VF remains unfilled 1 week prior.');
-      } else if (s.visit === 'dmv') {
-        visitTitle = 'Comprehensive Eye Exam — Reason: DMV FORM';
-        rulesList.push('DMV Rule: Set appointment reason strictly to "DMV FORM" (covered by UHC & Fidelis after 1 year under DMV exception).');
-      } else if (s.visit === 'complaint') {
-        if (s.complaint === 'emergency') {
-          visitTitle = 'Emergency Eye Exam (30 Minutes) — Any Available Doctor';
-          rulesList.push('Emergency Timing Rule: Do NOT book within 1 hour of appointment time unless patient confirms they are already close by.');
-        } else {
-          if (s.history === 'over2yrs') {
-            visitTitle = 'Add to Vision Waitlist (Eye Pain Alone + Last Exam > 2 Years Ago)';
-            rulesList.push('Eye pain alone without emergency symptoms is NOT an emergency. Since last exam was > 2 years ago, add to Waitlist (document symptoms, duration & last exam location).');
-          } else {
-            visitTitle = 'Standard Annual Eye Exam (Eye Pain Alone — Not Emergency)';
-            rulesList.push('Eye pain alone without emergency red flags is scheduled as a standard Annual Exam.');
-          }
-        }
-      }
-
-      // 4. Doctor Eligibility by Age & Visit
-      let doctorText = '';
-      if (s.age === '3to5') {
-        doctorText = 'Dr. Solomon Klein, Dr. Sarah Akilov, or Dr. Joel Goldberg ONLY (Dr. Berger, Dr. Herbik, and Dr. Sheth do NOT see under age 6).';
-      } else {
-        doctorText = 'All 6 Vision Doctors eligible (Dr. Klein*, Dr. Akilov, Dr. Goldberg, Dr. Berger, Dr. Herbik, Dr. Sheth).';
-      }
-      if (s.visit === 'annual' || (s.visit === 'complaint' && s.complaint === 'pain_alone')) {
-        doctorText += ' *Dr. Solomon Klein Annual Exams are Waitlist Only.';
-      }
-
-      // 5. Insurance & Billing Resolution
-      let billingText = '';
-      if (s.insurance === 'annual_cov') {
-        billingText = 'Covered Once Per Year (Medicaid / Medicare / Molina). Verify active eligibility.';
-      } else if (s.insurance === 'two_yr_cov') {
-        if (s.visit === 'dmv') {
-          billingText = 'Covered under DMV Exception (Fidelis / UHC cover after 1 year when reason is DMV FORM).';
-        } else if (s.two_yr_cov === 'eligible_2yr') {
-          billingText = 'Covered (2-year interval met). Fidelis: verify on Versant & paste code in eCW General Notes. UHC: verify in eCW Encounters.';
-        } else if (s.two_yr_cov === 'diopter_change') {
-          billingText = 'Covered (< 2 years exception met via >= 0.50 diopter Rx change). Document in eCW General Notes.';
-        } else {
-          billingText = '$100 Self-Pay + ABN Form required (Fidelis/UHC seen within 2 years without >= 0.50 diopter change). Document ABN in eCW General Notes.';
-        }
-      } else if (s.insurance === 'conditional') {
-        if (s.conditional === 'has_medicaid') {
-          billingText = 'Accepted via Active Medicaid Secondary (or Medicare secondary for Hamaspik). Verify both active.';
-        } else {
-          billingText = '$100 Self-Pay + ABN Form required (MVP, Oxford, Healthfirst, Hamaspik & United Refuah are NOT accepted standalone without active Medicaid secondary).';
-        }
-      } else {
-        billingText = '$100 Flat Self-Pay + ABN Form in eCW General Notes (unless Cigna member verifies out-of-network benefits directly with Cigna).';
-      }
-
-      const checklist = [
-        `Eligible Providers: ${doctorText}`,
-        `Insurance & Billing: ${billingText}`,
-        ...rulesList,
-        ...(s.history === 'new' ? ['New Patient Chart: Create eCW chart first before booking or adding to waitlist.'] : []),
-        'Reminders: Never double-book without Kevin Berent approval. Medicaid transportation requires 72h notice (TE to Doaa El Tahir or Kevin).'
-      ];
-
-      return {
-        status: 'BOOK',
-        tag: 'ELIGIBLE TO SCHEDULE',
-        title: visitTitle,
-        summary: `Age: ${s.age === '3to5' ? '3–5 yrs' : '6+ yrs'} · History: ${s.history} · Insurance verified`,
-        checklist,
-        ecwNote: `Vision Scheduling: ${visitTitle} | Age: ${s.age === '3to5' ? '3-5' : '6+'} | Billing: ${billingText}`
-      };
-    }
-
     function getPediatricsActiveSteps(s) {
       const v = s.visit;
       if (!v) return ['visit'];
       if (v === 'nb_pe') {
         if (s.nb_child_chart === 'no') {
-          return ['visit', 'nb_child_chart', 'nb_parent_chart', 'insurance', 'location_pcp'];
+          return ['visit', 'nb_child_chart', 'nb_parent_chart', 'location_pcp'];
         }
-        return ['visit', 'nb_child_chart', 'insurance', 'location_pcp'];
+        return ['visit', 'nb_child_chart', 'location_pcp'];
       }
       if (v === 'lactation' || v === 'tongue_tie') {
-        return ['visit', 'insurance', 'location_pcp'];
+        return ['visit', 'location_pcp'];
       }
       if (v === 'pe' || v === 'same_day' || v === 'ov' || v === 'hos_fu') {
-        return ['visit', 'age_attendance', 'insurance', 'location_pcp'];
+        return ['visit', 'age_attendance', 'location_pcp'];
       }
       if (v === 'pre_op') {
-        return ['visit', 'pe_status', 'age_attendance', 'insurance', 'location_pcp'];
+        return ['visit', 'pe_status', 'age_attendance', 'location_pcp'];
       }
       if (v === 'vaccines') {
-        if (s.vaccines === 'flu_rsv') return ['visit', 'age_attendance', 'insurance'];
-        return ['visit', 'pe_status', 'age_attendance', 'insurance', 'location_pcp'];
+        if (s.vaccines === 'flu_rsv') return ['visit', 'age_attendance'];
+        return ['visit', 'pe_status', 'age_attendance', 'location_pcp'];
       }
       if (v === 'specialty') {
-        return ['visit', 'pe_status', 'insurance'];
+        return ['visit', 'pe_status'];
       }
       if (v === 'te_form') {
         if (s.te_form === 'stat_lab' || s.te_form === 'forms') return ['visit'];
         return ['visit', 'pe_status'];
       }
-      return ['visit', 'pe_status', 'age_attendance', 'insurance', 'location_pcp'];
+      return ['visit', 'pe_status', 'age_attendance', 'location_pcp'];
     }
 
     function getPediatricsProviders(s) {
@@ -3191,15 +3167,16 @@
           return [{ init: 'D', name: 'Dr. Dina Faiden (Blooming Grove)', match: 'Dina Faiden' }];
         }
         return [
-          { init: 'A', name: 'Dr. Adam Polinger (Wed NB Slots)', match: 'Adam Polinger' },
-          { init: 'E', name: 'Dr. Eliezer Frommer (Thu AM NB Slots)', match: 'Eliezer Frommer' },
+          { init: 'A', name: 'Dr. Adam Polinger (5m/NB, Wed)', match: 'Adam Polinger' },
+          { init: 'E', name: 'Dr. Eliezer Frommer (20m/NB, Thu)', match: 'Eliezer Frommer' },
         ];
       }
       if (s.visit === 'lactation') {
         return [
-          { init: 'C', name: 'Dr. Chana Heintz (30m)', match: 'Chana Heintz' },
-          { init: 'T', name: 'Dr. Tamar Dachoh (30m)', match: 'Tamar Dachoh' },
-          { init: 'R', name: 'Robin Aschkenasy, PA (30m)', match: 'Robin Aschkenasy' },
+          { init: 'M', name: 'Maria Riley (1h Tue 9AM–4:30PM · First-Line)', match: 'Maria Riley' },
+          { init: 'C', name: 'Dr. Chana Heintz (30m if insisted)', match: 'Chana Heintz' },
+          { init: 'T', name: 'Dr. Tamar Dachoh (30m if insisted)', match: 'Tamar Dachoh' },
+          { init: 'R', name: 'Robin Aschkenasy, PA (30m if insisted)', match: 'Robin Aschkenasy' },
         ];
       }
       if (s.visit === 'specialty') {
@@ -3223,13 +3200,13 @@
         return [{ init: 'D', name: 'Dr. Dina Faiden (Blooming Grove)', match: 'Dina Faiden' }];
       }
       const pcps = [
-        { init: 'A', name: 'Dr. Adam Polinger (NB Wed)', match: 'Adam Polinger' },
-        { init: 'E', name: 'Dr. Eliezer Frommer (NB Thu AM)', match: 'Eliezer Frommer' },
+        { init: 'A', name: 'Dr. Adam Polinger (NB 5m Wed · Max 3 sibs)', match: 'Adam Polinger' },
+        { init: 'E', name: 'Dr. Eliezer Frommer (NB 20m Thu · Max 3 sibs)', match: 'Eliezer Frommer' },
         { init: 'L', name: 'Dr. Lazar Khaimov', match: 'Lazar Khaimov' },
-        { init: 'C', name: 'Dr. Chana Heintz (Stitches/Lact)', match: 'Chana Heintz' },
-        { init: 'T', name: 'Dr. Tamar Dachoh (Lact)', match: 'Tamar Dachoh' },
-        { init: 'R', name: 'Robin Aschkenasy, PA (Lact)', match: 'Robin Aschkenasy' },
-        { init: 'L', name: 'Lily Namanworth, CPNP (Spanish)', match: 'Lily Namanworth' },
+        { init: 'C', name: 'Dr. Chana Heintz (2/line · Stitches/Lact)', match: 'Chana Heintz' },
+        { init: 'T', name: 'Dr. Tamar Dachoh (2/line · Lact)', match: 'Tamar Dachoh' },
+        { init: 'R', name: 'Robin Aschkenasy, PA (1/line · Lact)', match: 'Robin Aschkenasy' },
+        { init: 'L', name: 'Lily Namanworth, CPNP (2/line · Spanish)', match: 'Lily Namanworth' },
         { init: 'L', name: 'Lori Lambert, NP (Max 30/day)', match: 'Lori Lambert' },
       ];
       return pcps;
@@ -3287,35 +3264,7 @@
         };
       }
 
-      // 4. Insurance exclusions
-      if (s.insurance === 'conditional' && s.conditional === 'no_medicaid') {
-        return {
-          status: 'WARNING',
-          tag: 'NON-ACCEPTED PLAN · $100 SELF-PAY',
-          title: 'Plan Not Accepted Standalone — Offer $100 Self-Pay',
-          summary: 'MVP Commercial/CHP, Anthem (JLJ prefix), and standalone HealthFirst require active Medicaid secondary.',
-          checklist: [
-            'Inform caller upfront of the $100 flat-rate Self-Pay fee before booking.',
-            'In-house tests are included; send-out labs are billed separately by the external lab.',
-          ],
-          ecwNote: 'Pediatrics: Commercial plan without Medicaid secondary. Advised $100 Self-Pay flat rate upfront.',
-        };
-      }
-
-      if (s.insurance === 'uhc' && s.visit === 'specialty' && (s.specialty === 'cardiology' || s.specialty === 'rheum')) {
-        return {
-          status: 'STOP',
-          tag: 'INSURANCE NOT ACCEPTED',
-          title: 'UHC Not Accepted by This Specialist',
-          summary: 'Dr. Rubin Cooper (Cardiology) and Dr. Beth Gottlieb (Rheumatology) do NOT accept United Healthcare (UHC).',
-          checklist: [
-            'Verify alternate eligible insurance or discuss out-of-network / self-pay options.',
-          ],
-          ecwNote: 'Pediatrics Specialty: UHC not accepted by Dr. Cooper / Dr. Gottlieb.',
-        };
-      }
-
-      // 5. Attendance & Consent reminders
+      // 4. Attendance & Consent reminders
       const attendanceNote =
         s.visit === 'vaccines'
           ? 'Parent or Adult Sibling (18+) REQUIRED (no exceptions; 30-min observation for some vaccines).'
@@ -3327,10 +3276,10 @@
 
       const locNote =
         s.location_pcp === 'clear_bkt'
-          ? 'Bakertown (48 Bakertown Rd, Closed Fri–Sun; use BK prefix for labs/nurses).'
+          ? 'Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.'
           : s.location_pcp === 'clear_bg'
-            ? 'Blooming Grove (1200 Route 208, Closed Fri–Sun; Dr. Dina Faiden; Spanish NP PE = 30 min).'
-            : 'Forest Rd (49 Forest Rd, Open all days).';
+            ? 'Blooming Grove (1200 Route 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.'
+            : 'Forest Rd (49 Forest Rd, Open all days). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.';
 
       // 6. TE / Referral / Form routing
       if (s.visit === 'te_form') {
@@ -3372,19 +3321,19 @@
         }
       }
       const visitRules = {
-        pe: { title: 'Book Physical Exam (PE / PE+SHOTS)', summary: 'Pre-bookable routine preventive exam (10-min slot grid; Spanish NP PE w/ Dr. Faiden = 30 min).' },
-        nb_pe: { title: 'Book Newborn Physical (NB PE <= 6 wks)', summary: 'Dr. Polinger: Wednesdays only (10m if <2y); Dr. Frommer: Thu AM only (10m if <1y). Document "NB PE, #Lab ID, delivery hospital".' },
-        same_day: { title: 'Book Same-Day Sick Visit (SAME DAY)', summary: 'Same-Day Only (NOT pre-bookable). Walk-ins accepted here only. List all symptoms in reason.' },
+        pe: { title: 'Book Physical Exam (PE / PE+SHOTS)', summary: '4+ siblings OK (Polinger/Frommer strict max 3; no-show/<24h cancel revokes to 1–3). Strict 4-yr & 11-yr birthday rule (never 1 day early). NEVER use Polinger orange non-templated slots. 21+ unmarried may stay; married -> Adult Med.' },
+        nb_pe: { title: 'Book Newborn Physical (NB PE <= 7 wks)', summary: 'eCW newborn status ends at 7 weeks (7w+ book regular PE). Polinger: 5m/NB (Wed); Frommer: 20m (Thu); others: change regular PE to NB PE & adjust duration. Document "NB PE, #Lab ID, delivery hospital".' },
+        same_day: { title: 'Book Same-Day Sick Visit (SAME DAY)', summary: 'Same-Day Only (NOT pre-bookable). Walk-ins accepted here only. List all symptoms in reason; sibling sick add-ons write ADDED in caps.' },
         ov: { title: 'Book Office Visit / Follow-Up (OV)', summary: 'Pre-bookable by converting a same-day sick slot (suture removal = 20m; WIC = reason HEMO).' },
         pre_op: { title: 'Book Pre-Op Visit (PRE OP)', summary: 'Pre-bookable by converting a same-day sick slot. Document surgery date, type, surgeon/hospital, and "Physical UTD".' },
-        hos_fu: { title: 'Book Hospital / ER Follow-Up (PED HOS FU)', summary: 'Pre-bookable by converting a same-day sick slot.' },
-        lactation: { title: 'Book Lactation Support (OV 30 min)', summary: 'Pre-bookable 30-min OV only with Dr. Chana Heintz, Dr. Tamar Dachoh, or Robin Aschkenasy.' },
+        hos_fu: { title: 'Book Hospital / ER Follow-Up (PED HOS FU · 20m)', summary: '20-minute slot in same-day sick slots (add DNB blocks for Dr. Polinger). Never delay urgent hospital FU for overdue PE.' },
+        lactation: { title: 'Book Lactation Support (Maria Riley 1h Tue / PCP 30m)', summary: 'Route to Maria Riley first (1h slots, Tue 9:00 AM–4:30 PM, starting Dec 1st); Heintz/Dachoh/Aschkenasy (30m) only if patient insists. Prenatal vs Postpartum (baby MUST accompany, do NOT feed right before / ideally 2–3h prior). 15-min late policy (reschedule); Lactation Intake Form at front desk.' },
         tongue_tie: { title: 'Book Tongue Tie Eval (OV or SAME DAY)', summary: 'In-house procedure ONLY if <= 5 weeks from delivery; if > 5 weeks, provider evaluates and refers out.' },
         vaccines: {
-          title: s.vaccines === 'flu_rsv' ? 'Book Flu / RSV on Nurse Schedule' : 'Book Routine Vaccine Visit',
-          summary: s.vaccines === 'flu_rsv' ? 'Flu & RSV exempt from PE rule; book on nurse schedule.' : 'PE verified up-to-date. Parent or 18+ required.',
+          title: s.vaccines === 'flu_rsv' ? 'Route Flu / RSV / Shots to Nursing Team' : 'Route Routine Vaccine Request to Nursing Team',
+          summary: s.vaccines === 'flu_rsv' ? 'Route immunization & lab requests to nursing team/queue (never direct-book). Allergy/RSV/Flu/Antibiotic injections require 30-min monitoring window & do NOT require up-to-date PE.' : 'Route immunization requests to nursing team/queue (never direct-book shots/labs). PE verified up-to-date; 30-min monitoring window applies.',
         },
-        specialty: { title: 'Book Pediatric Specialist', summary: 'Active referral & up-to-date PE required. Pulmonology requests route via TE to Hayley Newton.' },
+        specialty: { title: 'Book Pediatric Specialist (Live Transfer to Hayley)', summary: 'NEVER assign/route TEs directly to specialists (visit 1x/mo, do not monitor TEs). Transfer Aizer specialist booking calls live to Hayley; direct urgent help or external facility bookings to specialist\'s outside office.' },
       };
       const vr = visitRules[s.visit] || { title: 'Proceed with Pediatrics Booking', summary: 'Verify ECW chart & arrival time.' };
       const chartChecklist = s.visit === 'nb_pe' && s.nb_child_chart === 'no'
@@ -3416,7 +3365,7 @@
       if (!document.getElementById('cockpitOutcomePanel')) {
         const rowsHtml = treeConfig.filters.map((group, idx) => {
           const cleanLabel = group.label.replace(/^\d+\.\s*/, '');
-          const hasDrawer = group.id === 'insurance' || group.id === 'visit';
+          const hasDrawer = group.id === 'visit';
           return `
             <div id="cockpitStep-${group.id}" class="cockpit-drawer cockpit-step ${idx === 0 ? 'is-open' : ''}">
               <div class="cockpit-drawer-inner">
@@ -3467,27 +3416,13 @@
 
       const isStepComplete = (id) => {
         if (!cockpitState[id]) return false;
-        if (treeDept === 'pediatrics') {
-          if (id === 'visit' && ['vaccines', 'specialty', 'te_form', 'tongue_tie'].includes(cockpitState.visit)) {
-            return Boolean(cockpitState[cockpitState.visit]);
-          }
-          if (id === 'insurance' && cockpitState.insurance === 'conditional') {
-            return Boolean(cockpitState.conditional);
-          }
-          return true;
-        }
-        if (id === 'insurance' && (cockpitState.insurance === 'two_yr_cov' || cockpitState.insurance === 'conditional')) {
-          return Boolean(cockpitState[cockpitState.insurance]);
-        }
-        if (id === 'visit' && cockpitState.visit === 'complaint') {
-          return Boolean(cockpitState.complaint);
+        if (id === 'visit' && ['vaccines', 'specialty', 'te_form', 'tongue_tie'].includes(cockpitState.visit)) {
+          return Boolean(cockpitState[cockpitState.visit]);
         }
         return true;
       };
 
-      const activeStepIds = treeDept === 'pediatrics'
-        ? getPediatricsActiveSteps(cockpitState)
-        : treeConfig.filters.map(g => g.id);
+      const activeStepIds = getPediatricsActiveSteps(cockpitState);
       const activeGroups = activeStepIds
         .map(id => treeConfig.filters.find(g => g.id === id))
         .filter(Boolean);
@@ -3499,16 +3434,12 @@
         (cockpitState.visit === 'te_form' && ['refill', 'imaging', 'ent_nutr_ref', 'gen_ref', 'controlled_wt'].includes(cockpitState.te_form));
 
       let hardStopAt = -1;
-      if (treeDept === 'pediatrics') {
-        if (cockpitState.visit === 'te_form' && cockpitState.te_form === 'stat_lab') {
-          hardStopAt = 0;
-        } else if (cockpitState.pe_status === 'past_due' && pedsNeedsPe) {
-          hardStopAt = activeStepIds.indexOf('pe_status');
-        } else if (cockpitState.location_pcp === 'same_day_other_pcp') {
-          hardStopAt = activeStepIds.indexOf('location_pcp');
-        }
-      } else {
-        hardStopAt = cockpitState.age === 'under3' ? 0 : (cockpitState.noshow === 'blocked' ? 2 : -1);
+      if (cockpitState.visit === 'te_form' && cockpitState.te_form === 'stat_lab') {
+        hardStopAt = 0;
+      } else if (cockpitState.pe_status === 'past_due' && pedsNeedsPe) {
+        hardStopAt = activeStepIds.indexOf('pe_status');
+      } else if (cockpitState.location_pcp === 'same_day_other_pcp') {
+        hardStopAt = activeStepIds.indexOf('location_pcp');
       }
 
       let visibleUpTo = 0;
@@ -3597,49 +3528,24 @@
         }
       };
 
-      const insSubKey = treeDept === 'pediatrics'
-        ? (cockpitState.insurance === 'conditional' ? 'conditional' : null)
-        : ((cockpitState.insurance === 'conditional' || cockpitState.insurance === 'two_yr_cov')
-          ? cockpitState.insurance
-          : null);
-      const visitSubKey = treeDept === 'pediatrics'
-        ? (['vaccines', 'specialty', 'te_form', 'tongue_tie'].includes(cockpitState.visit) ? cockpitState.visit : null)
-        : (cockpitState.visit === 'complaint' ? 'complaint' : null);
-      updateDrawer('insurance', insSubKey);
+      const visitSubKey = ['vaccines', 'specialty', 'te_form', 'tongue_tie'].includes(cockpitState.visit) ? cockpitState.visit : null;
       updateDrawer('visit', visitSubKey);
 
       // 3. Update right outcome panel in-place
       const outcomeEl = document.getElementById('cockpitOutcomePanel');
-      const evalFn = treeDept === 'pediatrics' ? evaluatePediatricsCockpit : evaluateVisionCockpit;
-      const providers = treeDept === 'pediatrics'
-        ? getPediatricsProviders(cockpitState)
-        : (!cockpitState.age || cockpitState.age === 'under3' || cockpitState.noshow === 'blocked' || (allComplete && evalFn(cockpitState).status === 'STOP')
-          ? []
-          : cockpitState.age === '3to5'
-            ? [
-              { init: 'K', name: 'Dr. Klein*', match: 'Klein' },
-              { init: 'A', name: 'Dr. Akilov', match: 'Akilov' },
-              { init: 'G', name: 'Dr. Goldberg', match: 'Goldberg' },
-            ]
-            : [
-              { init: 'K', name: 'Dr. Klein*', match: 'Klein' },
-              { init: 'A', name: 'Dr. Akilov', match: 'Akilov' },
-              { init: 'G', name: 'Dr. Goldberg', match: 'Goldberg' },
-              { init: 'B', name: 'Dr. Berger', match: 'Berger' },
-              { init: 'H', name: 'Dr. Herbik', match: 'Herbik' },
-              { init: 'S', name: 'Dr. Sheth', match: 'Sheth' },
-            ]);
+      const evalFn = evaluatePediatricsCockpit;
+      const providers = getPediatricsProviders(cockpitState);
 
       if (selectedCockpitDoctor && !providers.some(p => p.match === selectedCockpitDoctor)) {
         selectedCockpitDoctor = null;
       }
 
-      const activeDocRecord = selectedCockpitDoctor ? findVisionDoctorRecord(selectedCockpitDoctor) : null;
+      const activeDocRecord = selectedCockpitDoctor ? findCockpitDoctorRecord(selectedCockpitDoctor) : null;
       const docCardHtml = activeDocRecord
         ? `<div class="relative">
             <button type="button" onclick="toggleCockpitDoctor('${selectedCockpitDoctor}')" title="Close doctor details"
               class="absolute top-3.5 right-3.5 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center transition z-10">&times;</button>
-            ${renderGuidelineCard(activeDocRecord, activeDocRecord.rules?.specialty || 'Optometrist')}
+            ${renderGuidelineCard(activeDocRecord, activeDocRecord.rules?.specialty || 'Pediatric Provider')}
           </div>`
         : '';
 
@@ -3662,7 +3568,7 @@
            <div class="cockpit-drawer ${activeDocRecord ? 'is-open' : ''}">
              <div class="cockpit-drawer-inner">${docCardHtml}</div>
            </div>`
-        : `<p class="text-xs text-slate-500">${!cockpitState.age ? 'Select Patient Age (Step 1) to see eligible providers.' : 'No eligible in-house providers for current selection.'}</p>`;
+        : `<p class="text-xs text-slate-500">${!cockpitState.visit ? 'Select Visit Type (Step 1) to see eligible providers.' : 'No eligible in-house providers for current selection.'}</p>`;
 
       if (!allComplete) {
         const currentGroup = activeGroups[visibleUpTo];
@@ -3724,7 +3630,7 @@
         return escapeHtml(item);
       };
 
-      const outcomeSimId = `${treeDept === 'pediatrics' ? 'peds' : 'vision'}_outcome_${cockpitState.visit || 'general'}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const outcomeSimId = `peds_outcome_${cockpitState.visit || 'general'}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
       outcomeEl.innerHTML = `
         <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300">
@@ -3822,6 +3728,14 @@
       document.getElementById('adminWorkspace').classList.remove('hidden');
       renderAdminList();
       if (typeof loadAdminUsers === 'function') loadAdminUsers();
+      if (pendingEditCardId) {
+        const targetId = pendingEditCardId;
+        pendingEditCardId = null;
+        openAdminEditor(targetId);
+      }
+      renderKB(currentRuleCategory);
+      renderProviders(currentProviderLocation);
+      renderVisits();
     }
 
     function lockAdmin() {
@@ -3829,12 +3743,61 @@
       document.getElementById('adminPasskeyInput').value = '';
       document.getElementById('adminWorkspace').classList.add('hidden');
       document.getElementById('adminLockScreen').classList.remove('hidden');
+      renderKB(currentRuleCategory);
+      renderProviders(currentProviderLocation);
+      renderVisits();
+    }
+
+    function renderAdminDepartmentToggles() {
+      const container = document.getElementById('adminDeptToggles');
+      if (!container) return;
+      container.innerHTML = DEPARTMENTS.map(dept => {
+        const isDisabled = disabledDepartments.has(dept.id);
+        return `
+          <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${isDisabled ? 'bg-rose-50/60 border-rose-200 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-800'} cursor-pointer text-xs font-semibold transition">
+            <span>${escapeHtml(dept.title)}</span>
+            <input type="checkbox" ${!isDisabled ? 'checked' : ''} onchange="toggleDepartmentDisabled('${dept.id}', !this.checked)"
+              class="w-4 h-4 accent-[#0F2A4A] rounded cursor-pointer" />
+          </label>`;
+      }).join('');
+    }
+
+    async function toggleDepartmentDisabled(deptId, shouldDisable) {
+      const key = getAdminToken();
+      const statusEl = document.getElementById('adminDeptStatus');
+      if (!key) return;
+      const next = new Set(disabledDepartments);
+      if (shouldDisable) next.add(deptId);
+      else next.delete(deptId);
+      disabledDepartments = next;
+      renderAdminDepartmentToggles();
+      renderHomeDepartments();
+      renderJewelDeptSelector();
+      renderKB(currentRuleCategory);
+      renderProviders(currentProviderLocation);
+      renderVisits();
+      if (statusEl) statusEl.textContent = 'Saving...';
+      try {
+        const res = await fetch('/api/settings/departments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({ disabled_departments: [...disabledDepartments] }),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        if (statusEl) {
+          statusEl.textContent = 'Saved';
+          setTimeout(() => { if (statusEl.textContent === 'Saved') statusEl.textContent = ''; }, 1800);
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'Save failed';
+      }
     }
 
     function renderAdminList() {
       if (!getAdminToken()) return;
       document.getElementById('adminLockScreen').classList.add('hidden');
       document.getElementById('adminWorkspace').classList.remove('hidden');
+      renderAdminDepartmentToggles();
 
       const dept = document.getElementById('adminDeptFilter').value;
       const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
@@ -4035,8 +3998,18 @@
         <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 w-auto object-contain brightness-0 invert" />
       </div>
       <form onsubmit="submitLoginForm(event)" class="px-6 py-6 space-y-4">
-        <h2 class="text-lg font-bold text-slate-900 text-center">Sign in to Aizer Health</h2>
+        <div class="flex p-1 bg-slate-100 rounded-xl gap-1">
+          <button type="button" id="authModeSignInBtn" onclick="setAuthModalMode('login')"
+            class="flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition">Sign In</button>
+          <button type="button" id="authModeRegisterBtn" onclick="setAuthModalMode('register')"
+            class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition">Create Account</button>
+        </div>
+        <h2 id="authModalHeading" class="text-lg font-bold text-slate-900 text-center">Sign in to Aizer Health</h2>
         <div class="space-y-2.5">
+          <div id="loginDisplayWrap" class="hidden">
+            <input id="loginDisplayInput" type="text" placeholder="Full Name (e.g. Sarah M.)"
+              class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+          </div>
           <input id="loginUsernameInput" type="text" autocomplete="username" placeholder="Username" required
             class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
           <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Password" required
@@ -4135,7 +4108,10 @@
         if (!data.authEnabled) return;
 
         if (data.authenticated && data.user) {
-          applySignedInUser(data.user);
+          if (data.user?.role === 'admin' && username === 'admin' && password) {
+          sessionStorage.setItem('aizer_admin_key', password);
+        }
+        applySignedInUser(data.user);
           return;
         }
 
@@ -4145,24 +4121,58 @@
       } catch {}
     }
 
+    let authModalMode = 'login';
+
+    function setAuthModalMode(mode) {
+      authModalMode = mode === 'register' ? 'register' : 'login';
+      const isReg = authModalMode === 'register';
+      const signBtn = document.getElementById('authModeSignInBtn');
+      const regBtn = document.getElementById('authModeRegisterBtn');
+      const dispWrap = document.getElementById('loginDisplayWrap');
+      const heading = document.getElementById('authModalHeading');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const errEl = document.getElementById('authGateError');
+      if (errEl) errEl.classList.add('hidden');
+      if (signBtn) {
+        signBtn.className = !isReg
+          ? 'flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition'
+          : 'flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition';
+      }
+      if (regBtn) {
+        regBtn.className = isReg
+          ? 'flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition'
+          : 'flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition';
+      }
+      if (dispWrap) dispWrap.classList.toggle('hidden', !isReg);
+      if (heading) heading.textContent = isReg ? 'Create Account' : 'Sign in to Aizer Health';
+      if (submitBtn) submitBtn.textContent = isReg ? 'Create Account' : 'Sign In';
+    }
+
     async function submitLoginForm(event) {
       event.preventDefault();
       const username = document.getElementById('loginUsernameInput')?.value.trim() || '';
       const password = document.getElementById('loginPasswordInput')?.value || '';
+      const display_name = document.getElementById('loginDisplayInput')?.value.trim() || '';
       const btn = document.getElementById('loginSubmitBtn');
       const errEl = document.getElementById('authGateError');
+      const isReg = authModalMode === 'register';
       if (errEl) errEl.classList.add('hidden');
-      if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+      if (btn) { btn.disabled = true; btn.textContent = isReg ? 'Creating account...' : 'Signing in...'; }
 
       try {
-        const res = await fetch('/api/auth/login', {
+        const endpoint = isReg ? '/api/auth/register' : '/api/auth/login';
+        const payload = isReg ? { username, display_name, password } : { username, password };
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.authenticated) {
-          throw new Error(data.error || 'Invalid username or password');
+          throw new Error(data.error || (isReg ? 'Unable to create account' : 'Invalid username or password'));
+        }
+        if (!isReg && data.user?.role === 'admin' && username === 'admin' && password) {
+          sessionStorage.setItem('aizer_admin_key', password);
         }
         applySignedInUser(data.user);
         document.getElementById('authGateModal')?.classList.add('hidden');
@@ -4173,11 +4183,12 @@
           errEl.classList.remove('hidden');
         }
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+        if (btn) { btn.disabled = false; btn.textContent = isReg ? 'Create Account' : 'Sign In'; }
       }
     }
 
     function applySignedInUser(user) {
+      currentAuthUser = user || null;
       const bar = document.getElementById('authUserBar');
       const btn = document.getElementById('authAvatarBtn');
       const nameEl = document.getElementById('authUserName');
@@ -4195,6 +4206,11 @@
         initEl.classList.remove('hidden');
       }
       bar.classList.remove('hidden');
+      if (Array.isArray(kbRecords) && kbRecords.length) {
+        renderKB(currentRuleCategory);
+        renderProviders(currentProviderLocation);
+        renderVisits();
+      }
     }
 
     function toggleAuthMenu(event) {
@@ -4302,6 +4318,208 @@
         resEl.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap text-slate-700';
         resEl.textContent = 'Browser model cache cleared.';
         resEl.classList.remove('hidden');
+      }
+    }
+
+    let caseLogsCache = [];
+    let editingLogId = null;
+
+    function startEditCaseLog(id) {
+      editingLogId = id || null;
+      renderCaseLogs();
+    }
+
+    function cancelEditCaseLog() {
+      editingLogId = null;
+      renderCaseLogs();
+    }
+
+    const LOG_DEPARTMENTS = ['General', 'Internal Medicine', 'Acute Care', 'Behavioral Health', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health"];
+
+    async function saveEditedCaseLog(id) {
+      const deptEl = document.getElementById(`editLogDept-${id}`);
+      const caseEl = document.getElementById(`editLogCase-${id}`);
+      const actionEl = document.getElementById(`editLogAction-${id}`);
+      const statusEl = document.getElementById(`editLogStatus-${id}`);
+      const department = (deptEl?.value || 'General').trim();
+      const case_text = (caseEl?.value || '').trim();
+      const action_taken = (actionEl?.value || '').trim();
+      if (!case_text || !action_taken) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-600';
+          statusEl.textContent = 'Both Case and Action Taken are required.';
+        }
+        return;
+      }
+      if (statusEl) {
+        statusEl.className = 'text-xs font-medium text-slate-500';
+        statusEl.textContent = 'Saving...';
+      }
+      try {
+        const res = await fetch('/api/logs', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, case_text, action_taken, department }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to update log');
+        const idx = caseLogsCache.findIndex(x => x.id === id);
+        if (idx !== -1 && data.log) caseLogsCache[idx] = data.log;
+        editingLogId = null;
+        renderCaseLogs();
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-600';
+          statusEl.textContent = err.message || 'Unable to update log.';
+        }
+      }
+    }
+
+    async function loadCaseLogs() {
+      const container = document.getElementById('logsListContainer');
+      if (!container) return;
+      container.innerHTML = '<div class="text-xs text-slate-500 py-4">Loading logs...</div>';
+      try {
+        const res = await fetch('/api/logs');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to load logs');
+        caseLogsCache = Array.isArray(data.logs) ? data.logs : [];
+        renderCaseLogs();
+      } catch (err) {
+        container.innerHTML = `<div class="text-xs text-rose-600 py-4">${escapeHtml(err.message || 'Unable to load logs')}</div>`;
+      }
+    }
+
+    function renderCaseLogs() {
+      const container = document.getElementById('logsListContainer');
+      if (!container) return;
+      const q = (document.getElementById('logsSearchInput')?.value || '').trim().toLowerCase();
+      const deptFilter = document.getElementById('logsDeptFilter')?.value || 'ALL';
+      const filtered = caseLogsCache.filter(l => {
+        const dept = l.department || 'General';
+        if (deptFilter !== 'ALL' && dept !== deptFilter) return false;
+        if (!q) return true;
+        return `${l.case_text} ${l.action_taken} ${dept} ${l.agent_name} ${l.agent_username}`.toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        container.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No case logs recorded yet.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(l => {
+        const when = l.created_at ? new Date(l.created_at).toLocaleString() : '';
+        const dept = l.department || 'General';
+        const isEditing = editingLogId === l.id;
+        return `
+          <article class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-[#0F2A4A]">${escapeHtml(l.agent_name || l.agent_username || 'Agent')}</span>
+                <span class="text-slate-400">@${escapeHtml(l.agent_username || 'agent')}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">${escapeHtml(dept)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[11px] text-slate-400">${escapeHtml(when)}</span>
+                <button type="button" data-log-id="${escapeHtml(l.id)}" onclick="startEditCaseLog(this.dataset.logId)"
+                  title="Edit log" aria-label="Edit log"
+                  class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#E8F2FC] hover:border-[#1565C0] text-slate-500 hover:text-[#1565C0] flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L7.5 18.79l-4 1 1-4L16.862 3.487z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            ${isEditing
+              ? `<div class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Department</label>
+                    <select id="editLogDept-${escapeHtml(l.id)}"
+                      class="h-9 w-full sm:w-64 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
+                      ${LOG_DEPARTMENTS.map(d => `<option value="${escapeHtml(d)}" ${d === dept ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Case</label>
+                      <textarea id="editLogCase-${escapeHtml(l.id)}" rows="3"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">${escapeHtml(l.case_text)}</textarea>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold uppercase tracking-wider text-[#1565C0] mb-1">Action Taken</label>
+                      <textarea id="editLogAction-${escapeHtml(l.id)}" rows="3"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">${escapeHtml(l.action_taken)}</textarea>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="editLogStatus-${escapeHtml(l.id)}" class="text-xs font-medium"></span>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="cancelEditCaseLog()"
+                        class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">Cancel</button>
+                      <button type="button" data-log-id="${escapeHtml(l.id)}" onclick="saveEditedCaseLog(this.dataset.logId)"
+                        class="px-4 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition cursor-pointer">Save</button>
+                    </div>
+                  </div>
+                </div>`
+              : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Case</div>
+                    <p class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(l.case_text)}</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#E8F2FC]/55 border border-[#C5DCF5]/70">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#1565C0] mb-1">Action Taken</div>
+                    <p class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(l.action_taken)}</p>
+                  </div>
+                </div>`
+            }
+          </article>`;
+      }).join('');
+    }
+
+    async function submitCaseLog(event) {
+      event.preventDefault();
+      const deptEl = document.getElementById('logDeptInput');
+      const caseEl = document.getElementById('logCaseInput');
+      const actionEl = document.getElementById('logActionInput');
+      const statusEl = document.getElementById('logFormStatus');
+      const btn = document.getElementById('logSaveBtn');
+      const department = (deptEl?.value || 'General').trim();
+      const case_text = (caseEl?.value || '').trim();
+      const action_taken = (actionEl?.value || '').trim();
+      if (!case_text || !action_taken) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-600';
+          statusEl.textContent = 'Please enter both Case and Action Taken.';
+        }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      if (statusEl) { statusEl.className = 'text-xs font-medium text-slate-500'; statusEl.textContent = 'Saving...'; }
+      try {
+        const res = await fetch('/api/logs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ case_text, action_taken, department }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to save log');
+        if (caseEl) caseEl.value = '';
+        if (actionEl) actionEl.value = '';
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-emerald-700';
+          statusEl.textContent = 'Saved';
+        }
+        if (data.log) {
+          caseLogsCache.unshift(data.log);
+          renderCaseLogs();
+        } else {
+          await loadCaseLogs();
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-600';
+          statusEl.textContent = err.message || 'Unable to save log.';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
       }
     }
   </script>
