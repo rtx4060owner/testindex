@@ -1220,12 +1220,94 @@
 
     function editCardFromTab(id) {
       if (!id) return;
-      switchSection('admin');
-      if (getAdminToken()) {
-        openAdminEditor(id);
-      } else {
-        pendingEditCardId = id;
-        document.getElementById('adminPasskeyInput')?.focus();
+      const item = kbRecords.find(r => r.id === id);
+      if (!item) return;
+      const modal = document.getElementById('cardQuickEditModal');
+      if (!modal) return;
+      modal.dataset.itemId = item.id;
+      document.getElementById('qeTitle').textContent = `Edit: ${item.entity}`;
+      document.getElementById('qeEntity').value = item.entity || '';
+      document.getElementById('qeDept').value = item.department || 'Internal Medicine';
+      document.getElementById('qeCategory').value = item.category || 'Core Scheduling Rules';
+      document.getElementById('qeKeywords').value = Array.isArray(item.keywords) ? item.keywords.join(', ') : (item.keywords || '');
+      document.getElementById('qeContent').value = item.content || '';
+      document.getElementById('qeRules').value = JSON.stringify(item.rules || {}, null, 2);
+      document.getElementById('qeStatus').textContent = '';
+      const passWrap = document.getElementById('qePasskeyWrap');
+      if (passWrap) passWrap.classList.toggle('hidden', Boolean(getAdminToken()));
+      modal.classList.remove('hidden');
+    }
+
+    function closeQuickEditModal() {
+      document.getElementById('cardQuickEditModal')?.classList.add('hidden');
+    }
+
+    async function saveQuickEditModal(event) {
+      event.preventDefault();
+      const modal = document.getElementById('cardQuickEditModal');
+      const id = modal?.dataset.itemId;
+      const statusEl = document.getElementById('qeStatus');
+      const btn = document.getElementById('qeSaveBtn');
+      if (!id) return;
+
+      let key = getAdminToken();
+      if (!key) {
+        key = (document.getElementById('qePasskey')?.value || '').trim();
+        if (!key) {
+          statusEl.className = 'text-xs font-medium text-rose-600';
+          statusEl.textContent = 'Admin passkey is required to save.';
+          return;
+        }
+      }
+
+      let parsedRules = {};
+      try {
+        parsedRules = JSON.parse(document.getElementById('qeRules').value || '{}');
+      } catch {
+        statusEl.className = 'text-xs font-medium text-rose-600';
+        statusEl.textContent = 'Structured Rules must be valid JSON.';
+        return;
+      }
+
+      const payload = {
+        id,
+        department: document.getElementById('qeDept').value,
+        category: document.getElementById('qeCategory').value.trim() || 'Core Scheduling Rules',
+        entity: document.getElementById('qeEntity').value.trim(),
+        keywords: document.getElementById('qeKeywords').value.split(',').map(k => k.trim()).filter(Boolean),
+        content: document.getElementById('qeContent').value.trim(),
+        rules: parsedRules,
+      };
+      if (!payload.entity || !payload.content) {
+        statusEl.className = 'text-xs font-medium text-rose-600';
+        statusEl.textContent = 'Title and Content are required.';
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      statusEl.className = 'text-xs font-medium text-slate-500';
+      statusEl.textContent = 'Saving...';
+      try {
+        const res = await fetch('/admin/item', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to save card');
+        sessionStorage.setItem('aizer_admin_key', key);
+        await refreshKbData();
+        if (activeSection === 'tree') renderDecisionCockpit();
+        const searchVal = document.getElementById('searchInput')?.value?.trim();
+        if (searchVal && !document.getElementById('section-search')?.classList.contains('hidden')) {
+          executeSearch();
+        }
+        closeQuickEditModal();
+      } catch (err) {
+        statusEl.className = 'text-xs font-medium text-rose-600';
+        statusEl.textContent = err.message || 'Unable to save card.';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
       }
     }
 
@@ -3165,56 +3247,55 @@
       if (!s.visit || s.location_pcp === 'same_day_other_pcp') return [];
       if (s.visit === 'te_form') return [];
       if (s.visit === 'vaccines' && s.vaccines === 'flu_rsv') {
-        return [{ init: 'N', name: 'Nurse Schedule (Flu / RSV)', match: 'Flu' }];
+        return [{ init: 'N', name: 'Nurse Schedule', match: 'Flu' }];
       }
       if (s.visit === 'nb_pe') {
         if (s.location_pcp === 'clear_bg') {
-          return [{ init: 'D', name: 'Dr. Dina Faiden (Blooming Grove)', match: 'Dina Faiden' }];
+          return [{ init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' }];
         }
         return [
-          { init: 'A', name: 'Dr. Adam Polinger (5m/NB, Wed)', match: 'Adam Polinger' },
-          { init: 'E', name: 'Dr. Eliezer Frommer (20m/NB, Thu)', match: 'Eliezer Frommer' },
+          { init: 'A', name: 'Dr. Adam Polinger', match: 'Adam Polinger' },
+          { init: 'E', name: 'Dr. Eliezer Frommer', match: 'Eliezer Frommer' },
         ];
       }
       if (s.visit === 'lactation') {
         return [
-          { init: 'M', name: 'Maria Riley (1h Tue 9AM–4:30PM · First-Line)', match: 'Maria Riley' },
-          { init: 'C', name: 'Dr. Chana Heintz (30m if insisted)', match: 'Chana Heintz' },
-          { init: 'T', name: 'Dr. Tamar Dachoh (30m if insisted)', match: 'Tamar Dachoh' },
-          { init: 'R', name: 'Robin Aschkenasy, PA (30m if insisted)', match: 'Robin Aschkenasy' },
+          { init: 'M', name: 'Maria Riley', match: 'Maria Riley' },
+          { init: 'C', name: 'Dr. Chana Heintz', match: 'Chana Heintz' },
+          { init: 'T', name: 'Dr. Tamar Dachoh', match: 'Tamar Dachoh' },
+          { init: 'R', name: 'Robin Aschkenasy, PA', match: 'Robin Aschkenasy' },
         ];
       }
       if (s.visit === 'specialty') {
         const specMap = {
-          cardiology: [{ init: 'R', name: 'Dr. Rubin Cooper (1st Thu, FR)', match: 'Rubin S. Cooper' }],
-          pulm_krishnan: [{ init: 'S', name: 'Dr. Sankaran Krishnan (TE Hayley)', match: 'Sankaran Krishnan' }],
-          pulm_welter: [{ init: 'J', name: 'Dr. John Welter (2nd Tue, TE Hayley)', match: 'John Welter' }],
+          cardiology: [{ init: 'R', name: 'Dr. Rubin Cooper', match: 'Rubin S. Cooper' }],
+          pulm_krishnan: [{ init: 'S', name: 'Dr. Sankaran Krishnan', match: 'Sankaran Krishnan' }],
+          pulm_welter: [{ init: 'J', name: 'Dr. John Welter', match: 'John Welter' }],
           allergy: [
             { init: 'J', name: 'Dr. Jillian Hochfelder', match: 'Jillian Hochfelder' },
             { init: 'S', name: 'Dr. Subhadra Siegel', match: 'Subhadra Siegel' },
           ],
-          rheum: [{ init: 'B', name: 'Dr. Beth Gottlieb (1st Tue)', match: 'Beth Gottlieb' }],
+          rheum: [{ init: 'B', name: 'Dr. Beth Gottlieb', match: 'Beth Gottlieb' }],
           ent: [
-            { init: 'L', name: 'Dr. Lianne DeSerres (1st Tue)', match: 'Lianne DeSerres' },
-            { init: 'T', name: 'Dr. Tali Lando (3rd Wed)', match: 'Tali Lando' },
+            { init: 'L', name: 'Dr. Lianne DeSerres', match: 'Lianne DeSerres' },
+            { init: 'T', name: 'Dr. Tali Lando', match: 'Tali Lando' },
           ],
         };
         return specMap[s.specialty] || [];
       }
       if (s.location_pcp === 'clear_bg') {
-        return [{ init: 'D', name: 'Dr. Dina Faiden (Blooming Grove)', match: 'Dina Faiden' }];
+        return [{ init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' }];
       }
-      const pcps = [
-        { init: 'A', name: 'Dr. Adam Polinger (NB 5m Wed · Max 3 sibs)', match: 'Adam Polinger' },
-        { init: 'E', name: 'Dr. Eliezer Frommer (NB 20m Thu · Max 3 sibs)', match: 'Eliezer Frommer' },
+      return [
+        { init: 'A', name: 'Dr. Adam Polinger', match: 'Adam Polinger' },
+        { init: 'E', name: 'Dr. Eliezer Frommer', match: 'Eliezer Frommer' },
         { init: 'L', name: 'Dr. Lazar Khaimov', match: 'Lazar Khaimov' },
-        { init: 'C', name: 'Dr. Chana Heintz (2/line · Stitches/Lact)', match: 'Chana Heintz' },
-        { init: 'T', name: 'Dr. Tamar Dachoh (2/line · Lact)', match: 'Tamar Dachoh' },
-        { init: 'R', name: 'Robin Aschkenasy, PA (1/line · Lact)', match: 'Robin Aschkenasy' },
-        { init: 'L', name: 'Lily Namanworth, CPNP (2/line · Spanish)', match: 'Lily Namanworth' },
-        { init: 'L', name: 'Lori Lambert, NP (Max 30/day)', match: 'Lori Lambert' },
+        { init: 'C', name: 'Dr. Chana Heintz', match: 'Chana Heintz' },
+        { init: 'T', name: 'Dr. Tamar Dachoh', match: 'Tamar Dachoh' },
+        { init: 'R', name: 'Robin Aschkenasy, PA', match: 'Robin Aschkenasy' },
+        { init: 'L', name: 'Lily Namanworth, CPNP', match: 'Lily Namanworth' },
+        { init: 'L', name: 'Lori Lambert, NP', match: 'Lori Lambert' },
       ];
-      return pcps;
     }
 
     function evaluatePediatricsCockpit(s) {
@@ -4040,6 +4121,68 @@
           class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm">
           Sign In
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-Tab Quick Edit Card Modal (Admin Only) -->
+  <div id="cardQuickEditModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+    onclick="if (event.target === this) closeQuickEditModal()">
+    <div class="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 bg-[#0F2A4A] text-white flex items-center justify-between">
+        <h2 id="qeTitle" class="text-base font-bold truncate">Edit Card</h2>
+        <button type="button" onclick="closeQuickEditModal()" class="text-white/75 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <form onsubmit="saveQuickEditModal(event)" class="p-6 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Title / Entity</label>
+            <input id="qeEntity" type="text" required class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <input id="qeCategory" type="text" required class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
+            <select id="qeDept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option>Internal Medicine</option>
+              <option>Acute Care</option>
+              <option>Behavioral Health</option>
+              <option>Pediatrics</option>
+              <option>Podiatry</option>
+              <option>Vision</option>
+              <option>Women's Health</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keywords (comma-separated)</label>
+            <input id="qeKeywords" type="text" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Content</label>
+          <textarea id="qeContent" rows="5" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Structured Rules (JSON)</label>
+          <textarea id="qeRules" rows="3" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">{}</textarea>
+        </div>
+        <div id="qePasskeyWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Passkey</label>
+          <input id="qePasskey" type="password" placeholder="Enter admin passkey to save..." class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span id="qeStatus" class="text-xs font-medium"></span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeQuickEditModal()"
+              class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button id="qeSaveBtn" type="submit"
+              class="px-5 py-2 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold">Save</button>
+          </div>
+        </div>
       </form>
     </div>
   </div>
