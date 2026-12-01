@@ -299,6 +299,19 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/logs" && method === "DELETE") {
+    const user = await verifySessionToken(request, env);
+    if (!user) return jsonResponse({ error: "Sign in required" }, 401);
+    const body = await request.json().catch(() => null);
+    const id = typeof body?.id === "string" ? body.id.trim() : "";
+    if (!id) return jsonResponse({ error: "Log ID is required" }, 400);
+    return proxyWorker("/logs", env, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+  }
+
   if (reqPath === "/kb" && method === "GET") {
     const authErr = await requireUserAuth(request, env);
     if (authErr) return authErr;

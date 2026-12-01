@@ -3220,8 +3220,11 @@
       if (v === 'same_day') {
         return ['visit', 'age_attendance', 'location_pcp'];
       }
-      if (v === 'pe' || v === 'ov' || v === 'hos_fu' || v === 'tongue_tie') {
+      if (v === 'pe' || v === 'ov' || v === 'hos_fu') {
         return ['visit', 'location_pcp'];
+      }
+      if (v === 'tongue_tie') {
+        return ['visit'];
       }
       if (v === 'pre_op') {
         return ['visit', 'pe_status', 'location_pcp'];
@@ -3244,7 +3247,7 @@
     }
 
     function getPediatricsProviders(s) {
-      if (!s.visit || s.location_pcp === 'same_day_other_pcp') return [];
+      if (!s.visit) return [];
       if (s.visit === 'te_form') return [];
       if (s.visit === 'vaccines' && s.vaccines === 'flu_rsv') {
         return [{ init: 'N', name: 'Nurse Schedule', match: 'Flu' }];
@@ -3330,22 +3333,7 @@
         };
       }
 
-      // 2. Same-day PCP restriction
-      if (s.location_pcp === 'same_day_other_pcp') {
-        return {
-          status: 'STOP',
-          tag: 'DO NOT BOOK · SAME-DAY PCP RULE',
-          title: 'Cannot See Two Pediatric PCPs on the Same Day',
-          summary: 'Insurance only reimburses one primary care visit per calendar day.',
-          checklist: [
-            'Do NOT book another Pediatrics primary care visit today.',
-            'Transfer to a Triage Nurse to assess urgency, OR schedule with Acute Care.',
-          ],
-          ecwNote: 'Pediatrics: Patient already seen by PCP today. Declined 2nd PCP per policy; offered Triage Nurse / Acute Care.',
-        };
-      }
-
-      // 3. PE Past Due restrictions (Flu/RSV, Sick, OV, NB PE, Hos FU, Lactation, Tongue Tie exempt)
+      // 2. PE Past Due restrictions (Flu/RSV, Sick, OV, NB PE, Hos FU, Lactation, Tongue Tie exempt)
       const peRequired =
         s.visit === 'pre_op' ||
         s.visit === 'specialty' ||
@@ -3378,10 +3366,12 @@
 
       const locNote =
         s.location_pcp === 'clear_bkt'
-          ? 'Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.'
+          ? 'Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
           : s.location_pcp === 'clear_bg'
-            ? 'Blooming Grove (1200 Route 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.'
-            : 'Forest Rd (49 Forest Rd, Open all days). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Janette.';
+            ? 'Blooming Grove (1200 Route 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
+            : s.location_pcp === 'clear_fr'
+              ? 'Forest Rd (49 Forest Rd, Open all days). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
+              : 'Locations: Forest Rd (49 Forest Rd, Open all days) · Bakertown (48 Bakertown Rd, Closed Fri–Sun, BK prefix) · Blooming Grove (1200 Rt 208, Closed Fri–Sun, Dr. Dina Faiden).';
 
       // 6. TE / Referral / Form / Records / Lab routing
       if (s.visit === 'te_form') {
@@ -3547,8 +3537,6 @@
         hardStopAt = 0;
       } else if (cockpitState.pe_status === 'past_due' && pedsNeedsPe) {
         hardStopAt = activeStepIds.indexOf('pe_status');
-      } else if (cockpitState.location_pcp === 'same_day_other_pcp') {
-        hardStopAt = activeStepIds.indexOf('location_pcp');
       }
 
       let visibleUpTo = 0;
@@ -3561,8 +3549,9 @@
         }
       }
 
-      const allComplete = hardStopAt !== -1 || activeGroups.every(g => isStepComplete(g.id));
-      const completedCount = activeGroups.filter(g => isStepComplete(g.id)).length;
+      const requiredGroups = activeGroups.filter(g => g.id !== 'location_pcp');
+      const allComplete = hardStopAt !== -1 || (requiredGroups.length > 0 && requiredGroups.every(g => isStepComplete(g.id)));
+      const completedCount = requiredGroups.filter(g => isStepComplete(g.id)).length;
       const counterEl = document.getElementById('cockpitStepCounter');
       if (counterEl) {
         counterEl.textContent = allComplete
@@ -4497,6 +4486,25 @@
       renderCaseLogs();
     }
 
+    async function deleteCaseLog(id) {
+      if (!id) return;
+      if (!confirm('Remove this case log?')) return;
+      try {
+        const res = await fetch('/api/logs', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to remove log');
+        caseLogsCache = caseLogsCache.filter(x => x.id !== id);
+        if (editingLogId === id) editingLogId = null;
+        renderCaseLogs();
+      } catch (err) {
+        alert(err.message || 'Unable to remove case log.');
+      }
+    }
+
     const LOG_DEPARTMENTS = ['General', 'Internal Medicine', 'Acute Care', 'Behavioral Health', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health"];
 
     async function saveEditedCaseLog(id) {
@@ -4587,6 +4595,13 @@
                   class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#E8F2FC] hover:border-[#1565C0] text-slate-500 hover:text-[#1565C0] flex items-center justify-center transition cursor-pointer">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L7.5 18.79l-4 1 1-4L16.862 3.487z"/>
+                  </svg>
+                </button>
+                <button type="button" data-log-id="${escapeHtml(l.id)}" onclick="deleteCaseLog(this.dataset.logId)"
+                  title="Remove case" aria-label="Remove case"
+                  class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-300 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                   </svg>
                 </button>
               </div>

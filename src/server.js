@@ -526,6 +526,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
+    if (reqPath === "/api/logs" && req.method === "DELETE") {
+      requireUserAuth(req);
+      const body = await readJsonBody(req);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      if (!id) throw new HttpError(400, "Log ID is required");
+      const data = await fetchWorkerJson("/logs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/api/auth/google" && req.method === "POST") {
       if (!GOOGLE_CLIENT_ID) {
         throw new HttpError(503, "GOOGLE_CLIENT_ID is not configured");

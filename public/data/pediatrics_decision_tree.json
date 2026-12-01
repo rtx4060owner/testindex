@@ -56,12 +56,11 @@
     },
     {
       "id": "location_pcp",
-      "label": "4. Location",
+      "label": "Location (Optional)",
       "options": [
         { "id": "clear_fr", "label": "Forest Rd (FR)" },
         { "id": "clear_bkt", "label": "Bakertown (BKT)" },
-        { "id": "clear_bg", "label": "Blooming Grove / Spanish" },
-        { "id": "same_day_other_pcp", "label": "Already Saw a PCP Today" }
+        { "id": "clear_bg", "label": "Blooming Grove / Spanish" }
       ]
     }
   ],

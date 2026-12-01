@@ -352,6 +352,16 @@ export default {
       return json({ log: updated });
     }
 
+    if (url.pathname === "/logs" && request.method === "DELETE") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureCaseLogsTable(env);
+      const body = await request.json().catch(() => null);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      if (!id) return json({ error: "id is required" }, 400);
+      await env.DB.prepare("DELETE FROM case_logs WHERE id = ?").bind(id).run();
+      return json({ status: "deleted", id });
+    }
+
     // 11. App Settings (Disabled Departments)
     if (url.pathname === "/settings" && request.method === "GET") {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
