@@ -12,12 +12,13 @@
         { "id": "same_day", "label": "Same-Day Sick (SAME DAY)" },
         { "id": "ov", "label": "Office Visit / Follow-Up (OV)" },
         { "id": "pre_op", "label": "Pre-Op Visit (PRE OP)" },
-        { "id": "hos_fu", "label": "Hospital / ER Follow-Up (PED HOS FU)" },
-        { "id": "lactation", "label": "Lactation (Maria Riley 1h / PCP 30m)" },
+        { "id": "hos_fu", "label": "Hospital / ER Follow-Up (PED HOS FU · 20m)" },
+        { "id": "lactation", "label": "Lactation (Maria Riley 1h Tue / PCP 30m)" },
         { "id": "tongue_tie", "label": "Tongue Tie Eval (<= 5 wks)" },
-        { "id": "vaccines", "label": "Vaccines / Shots" },
+        { "id": "vaccines", "label": "Vaccines / Shots / Injections" },
         { "id": "specialty", "label": "Pediatric Specialist" },
-        { "id": "te_form", "label": "Refill / Referral / Forms / Labs" }
+        { "id": "te_form", "label": "Refill / Referral / Forms / Labs / Records" },
+        { "id": "infant_fever", "label": "Infant Fever <= 6 wks (>= 100.5°F)" }
       ]
     },
     {
@@ -66,10 +67,17 @@
   ],
   "subQuestions": {
     "vaccines": {
-      "label": "Which vaccine(s) does the patient need?",
+      "label": "Which vaccine / injection does the patient need?",
       "options": [
         { "id": "routine_vax", "label": "Routine Vaccines (PE Required)" },
-        { "id": "flu_rsv", "label": "Flu or RSV Only (Nurse Schedule — PE Exempt)" }
+        { "id": "flu_rsv", "label": "Flu / RSV / Allergy / Antibiotic Shot (PE Exempt)" }
+      ]
+    },
+    "lactation": {
+      "label": "Which type of lactation consult?",
+      "options": [
+        { "id": "prenatal", "label": "Prenatal Consult (Expecting Mother)" },
+        { "id": "postpartum", "label": "Postpartum Consult (Baby Must Accompany)" }
       ]
     },
     "specialty": {
@@ -86,12 +94,14 @@
     "te_form": {
       "label": "What is the caller requesting?",
       "options": [
-        { "id": "refill", "label": "Medication Refill" },
-        { "id": "imaging", "label": "Digital Imaging Request" },
+        { "id": "refill", "label": "Medication Refill (Rx)" },
+        { "id": "imaging", "label": "Digital Imaging / X-Ray Order" },
+        { "id": "lab_blood", "label": "Blood Work / Culture (Peds Lab)" },
         { "id": "ent_nutr_ref", "label": "ENT or Nutritionist Referral" },
         { "id": "gen_ref", "label": "General Specialist Referral" },
         { "id": "controlled_wt", "label": "Controlled Substance / Weight Check" },
         { "id": "forms", "label": "PE / Medication / WIC / Early Head Start Form" },
+        { "id": "records", "label": "Medical Records / Proof of Address / SS Letter" },
         { "id": "stat_lab", "label": "Stat Abnormal Lab (e.g. LabCorp Bilirubin)" }
       ]
     },
