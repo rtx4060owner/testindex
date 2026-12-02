@@ -68,6 +68,20 @@
       overflow: visible;
     }
 
+    #headerTopBar {
+      max-height: 120px;
+      transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
+    }
+
+    .cloud-header.is-scrolled #headerTopBar {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
     .cloud-layer {
       display: none;
     }
@@ -171,38 +185,71 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="cloud-surface cloud-header border-b border-white/15 shadow-sm">
+  <header id="appHeader" class="cloud-surface cloud-header border-b border-white/15 shadow-sm">
     <div class="cloud-layer" aria-hidden="true">
       <div class="cloud cloud-1"></div>
       <div class="cloud cloud-2"></div>
       <div class="cloud cloud-3"></div>
     </div>
-    <div class="relative z-10 w-full px-3 sm:px-5">
-      <div class="flex flex-wrap lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4 py-4">
-
-        <!-- Left: Brand Logo + User Avatar Icon -->
-        <div class="lg:justify-self-start flex items-center gap-3 shrink-0 pl-1">
+    <div class="relative z-10 max-w-[1560px] mx-auto w-full px-4 sm:px-6">
+      <!-- Top Row: Logo, Centered Search, Admin & User (Hides on Scroll Down) -->
+      <div id="headerTopBar" class="flex flex-wrap md:grid md:grid-cols-[1fr_minmax(260px,460px)_1fr] items-center justify-between gap-3 py-3">
+        <!-- Left: Brand Logo -->
+        <div class="md:justify-self-start flex items-center shrink-0">
           <button onclick="switchSection('home')" title="Aizer Health Home"
             class="flex items-center gap-2.5 shrink-0 cursor-pointer focus:outline-none">
-            <img src="/AizerLogo.avif" alt="Aizer Health" class="h-9 sm:h-10 w-auto object-contain brightness-0 invert"
+            <img src="/AizerLogo.avif" alt="Aizer Health" class="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
               onerror="this.style.display='none'; document.getElementById('fallbackLogo').classList.remove('hidden');" />
             <div id="fallbackLogo"
-              class="hidden w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-base">
+              class="hidden w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-base">
               A</div>
+          </button>
+        </div>
+
+        <!-- Center: Search Bar -->
+        <div
+          class="order-3 md:order-2 w-full flex items-center h-10 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl px-3 gap-2 focus-within:bg-white/15 focus-within:border-white/45 transition">
+          <label for="searchInput" class="sr-only">Search guidelines</label>
+          <svg class="w-4 h-4 text-white/75 shrink-0 pointer-events-none" fill="none" stroke="currentColor"
+            stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search all departments..."
+            class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-white/65 focus:outline-none" />
+          <button id="clearSearchBtn" onclick="clearSearch()" title="Clear search"
+            class="hidden w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white/90 text-xs font-bold flex items-center justify-center transition shrink-0">
+            &times;
+          </button>
+          <button onclick="executeSearch()"
+            class="h-7 bg-white/95 hover:bg-white text-[#0F2A4A] text-xs font-semibold px-3 rounded-lg transition shrink-0 shadow-sm">
+            Search
+          </button>
+        </div>
+
+        <!-- Right: Admin & User Account -->
+        <div class="order-2 md:order-3 md:justify-self-end flex items-center gap-2.5 shrink-0">
+          <button id="nav-admin" onclick="switchSection('admin')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white/90 hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>Admin</span>
           </button>
 
           <div id="authUserBar" class="hidden relative shrink-0 flex items-center gap-2">
             <button id="authAvatarBtn" type="button" onclick="toggleAuthMenu(event)" title="Account"
-              class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center overflow-hidden transition focus:outline-none">
+              class="w-9 h-9 rounded-full bg-white text-[#0F2A4A] border border-white/30 flex items-center justify-center overflow-hidden transition focus:outline-none shadow-sm cursor-pointer">
               <img id="authUserPic" src="" alt="Account" class="hidden w-full h-full object-cover" />
-              <span id="authUserInitial" class="text-sm font-bold text-white uppercase"></span>
+              <span id="authUserInitial" class="text-sm font-bold uppercase"></span>
             </button>
             <button type="button" onclick="signOutUser()" title="Logout"
-              class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/85 border border-white/25 text-white text-xs font-semibold transition cursor-pointer">
+              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/85 border border-white/20 text-white text-xs font-semibold transition cursor-pointer">
               Logout
             </button>
             <div id="authUserMenu"
-              class="hidden absolute left-0 top-full mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-2.5 z-50">
+              class="hidden absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-2.5 z-50">
               <div class="px-1">
                 <div id="authUserName" class="text-xs font-bold text-slate-900 truncate"></div>
                 <div id="authUserEmail" class="text-[11px] text-slate-500 truncate"></div>
@@ -216,78 +263,35 @@
             </div>
           </div>
         </div>
-
-        <!-- Center: Frosted White-Text Segmented Navigation -->
-        <nav
-          class="order-3 lg:order-2 w-full lg:w-auto lg:justify-self-center flex items-center gap-1 bg-white/10 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 overflow-x-auto no-scrollbar">
-          <button id="nav-home" onclick="switchSection('home')"
-            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <span>Home</span>
-          </button>
-          <button id="nav-kb" onclick="switchSection('kb')"
-            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-            <span>Knowledge Base</span>
-          </button>
-          <button id="nav-assistant" onclick="switchSection('assistant')"
-            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/90 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-            </svg>
-            <span>Ask Jewel</span>
-          </button>
-          <button id="nav-tree" onclick="switchSection('tree')"
-            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/90 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-            </svg>
-            <span>Decision Tree</span>
-          </button>
-          <button id="nav-logs" onclick="switchSection('logs')"
-            class="nav-item flex items-center gap-2 px-4 py-2 rounded-xl text-[15px] font-medium text-white/90 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>Logs</span>
-          </button>
-          <button id="nav-admin" onclick="switchSection('admin')"
-            class="nav-item flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[15px] font-medium text-white/75 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-            <span>Admin</span>
-          </button>
-        </nav>
-
-        <!-- Right: Unified Frosted Search Capsule -->
-        <div
-          class="order-2 lg:order-3 lg:justify-self-end flex items-center h-11 flex-1 sm:flex-initial sm:w-[310px] xl:w-[350px] bg-white/12 backdrop-blur-md border border-white/25 rounded-2xl p-1 pl-3.5 gap-2 focus-within:bg-white/20 focus-within:border-white/50 transition shrink-0">
-          <label for="searchInput" class="sr-only">Search guidelines</label>
-          <svg class="w-4 h-4 text-white/80 shrink-0 pointer-events-none" fill="none" stroke="currentColor"
-            stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-          </svg>
-          <input id="searchInput" type="text" placeholder="Search all departments..."
-            class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-white/75 focus:outline-none" />
-          <button id="clearSearchBtn" onclick="clearSearch()"
-            class="hidden text-xs font-medium text-white/90 hover:text-white px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 transition shrink-0">
-            Clear
-          </button>
-          <button onclick="executeSearch()"
-            class="h-full bg-white hover:bg-sky-50 text-[#0F2A4A] text-xs sm:text-sm font-semibold px-4 rounded-xl transition shrink-0 shadow-sm">
-            Search
-          </button>
-        </div>
-
       </div>
+
+      <!-- Bottom Row: Clean Underline Tab Strip (Always Visible) -->
+      <nav class="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar pt-1">
+        <button id="nav-home" onclick="switchSection('home')"
+          class="nav-item pb-2.5 border-b-2 border-white text-white text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
+          Home
+        </button>
+        <button id="nav-kb" onclick="switchSection('kb')"
+          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          Knowledge Base
+        </button>
+        <button id="nav-assistant" onclick="switchSection('assistant')"
+          class="nav-item inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          <span>Ask Jewel</span>
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        </button>
+        <button id="nav-tree" onclick="switchSection('tree')"
+          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          Decision Tree
+        </button>
+        <button id="nav-logs" onclick="switchSection('logs')"
+          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          Logs
+        </button>
+      </nav>
     </div>
   </header>
 
@@ -1432,13 +1436,20 @@
       activeSection = section;
       clearSearch(false);
       document.querySelectorAll('.nav-item').forEach(el => {
-        el.classList.remove('bg-white/25', 'text-white', 'shadow-sm', 'font-semibold');
-        el.classList.add('text-white/80', 'font-medium');
+        el.classList.remove('border-white', 'text-white', 'font-semibold');
+        el.classList.add('border-transparent', 'text-white/70', 'font-medium');
       });
+      const adminBtn = document.getElementById('nav-admin');
+      if (adminBtn) {
+        adminBtn.classList.toggle('bg-white/25', section === 'admin');
+        adminBtn.classList.toggle('border-white/50', section === 'admin');
+        adminBtn.classList.toggle('bg-white/10', section !== 'admin');
+        adminBtn.classList.toggle('border-white/20', section !== 'admin');
+      }
       const current = document.getElementById(`nav-${section}`);
-      if (current) {
-        current.classList.remove('text-white/80', 'font-medium');
-        current.classList.add('bg-white/25', 'text-white', 'shadow-sm', 'font-semibold');
+      if (current && current.classList.contains('nav-item')) {
+        current.classList.remove('border-transparent', 'text-white/70', 'font-medium');
+        current.classList.add('border-white', 'text-white', 'font-semibold');
       }
       document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
       document.getElementById(`section-${section}`).classList.remove('hidden');
@@ -1446,6 +1457,21 @@
       if (section === 'tree') initDecisionTree();
       if (section === 'logs') loadCaseLogs();
     }
+
+    (function initHeaderScrollCollapse() {
+      let lastY = window.scrollY || 0;
+      window.addEventListener('scroll', () => {
+        const header = document.getElementById('appHeader');
+        if (!header) return;
+        const curY = window.scrollY || 0;
+        if (curY > 56 && curY > lastY + 6) {
+          header.classList.add('is-scrolled');
+        } else if (curY < lastY - 6 || curY <= 20) {
+          header.classList.remove('is-scrolled');
+        }
+        lastY = curY;
+      }, { passive: true });
+    })();
 
     function switchKbTab(tab) {
       document.querySelectorAll('.kb-subpanel').forEach(el => el.classList.add('hidden'));
