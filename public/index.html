@@ -482,7 +482,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-2">
           <div>
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Providers</h2>
-            <p class="text-xs text-slate-500">Filter by clinic location to check schedules, restrictions, and visit rules.</p>
+            <p class="text-xs text-slate-500">Filter by clinic location to check schedules, restrictions, and visit
+              rules.</p>
           </div>
           <div id="providerLocationPills" class="inline-flex p-1 bg-slate-200/70 rounded-xl gap-1 self-start">
             <button onclick="filterProviders('ALL', this)"
@@ -546,7 +547,8 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="text-xs font-bold text-white">One-time setup for Jewel</div>
-                <div id="jewelSetupSubtitle" class="text-[11px] text-white/75">Save Jewel on this device so it answers quickly every time you open it.</div>
+                <div id="jewelSetupSubtitle" class="text-[11px] text-white/75">Save Jewel on this device so it answers
+                  quickly every time you open it.</div>
               </div>
               <button id="jewelSetupBtn" type="button" onclick="runJewelSetup()"
                 class="px-4 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#0F2A4A] text-xs font-bold transition shadow-sm shrink-0 cursor-pointer">
@@ -559,7 +561,8 @@
                 <span id="jewelSetupProgressPct" class="font-mono font-bold">0%</span>
               </div>
               <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
-                <div id="jewelSetupProgressBar" class="h-full bg-sky-300 transition-all duration-150" style="width: 0%"></div>
+                <div id="jewelSetupProgressBar" class="h-full bg-sky-300 transition-all duration-150" style="width: 0%">
+                </div>
               </div>
             </div>
           </div>
@@ -587,9 +590,12 @@
 
       <!-- Decision Tree Quick Search (Options + Live KB Rules) -->
       <div class="relative">
-        <div class="flex items-center h-11 bg-white border border-slate-200 rounded-2xl px-3.5 gap-2.5 shadow-sm focus-within:border-[#1565C0] focus-within:ring-2 focus-within:ring-[#1565C0]/15 transition">
-          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+        <div
+          class="flex items-center h-11 bg-white border border-slate-200 rounded-2xl px-3.5 gap-2.5 shadow-sm focus-within:border-[#1565C0] focus-within:ring-2 focus-within:ring-[#1565C0]/15 transition">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
           </svg>
           <input id="treeSearchInput" type="search" autocomplete="off" oninput="onTreeSearchInput(this.value)"
             placeholder="Search Decision Tree options, specialists, or Pediatrics KB rules..."
@@ -599,7 +605,9 @@
             Clear
           </button>
         </div>
-        <div id="treeSearchResults" class="hidden mt-2 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 space-y-2 max-h-80 overflow-y-auto"></div>
+        <div id="treeSearchResults"
+          class="hidden mt-2 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 space-y-2 max-h-80 overflow-y-auto">
+        </div>
       </div>
 
       <div id="treeCockpitContainer"></div>
@@ -1095,7 +1103,8 @@
                 even if Hugging Face or this server goes down).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="adminNliModelSelect" onchange="onAdminNliModelChange(this.value)" title="Select NLI model to test or use"
+              <select id="adminNliModelSelect" onchange="onAdminNliModelChange(this.value)"
+                title="Select NLI model to test or use"
                 class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none">
                 <option value="Xenova/nli-deberta-v3-small">NLI: deberta-v3-small (164.5 MB · Default)</option>
                 <option value="Xenova/nli-deberta-v3-xsmall">NLI: deberta-v3-xsmall (83.2 MB · 2× smaller)</option>
@@ -1171,7 +1180,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Search &amp; Ask Jewel Activity Log</h2>
-              <p class="text-xs text-slate-500">Tracks what staff searched for and questions asked to Jewel (including unanswered queries).</p>
+              <p class="text-xs text-slate-500">Tracks what staff searched for and questions asked to Jewel (including
+                unanswered queries).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="adminQueryLogFilter" onchange="renderAdminQueryLogs()"
@@ -1184,10 +1194,12 @@
               <button type="button" onclick="loadAdminQueryLogs()"
                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
               <button type="button" onclick="clearAdminQueryLogs()"
-                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear Logs</button>
+                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear
+                Logs</button>
             </div>
           </div>
-          <div id="adminQueryLogsList" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+          <div id="adminQueryLogsList"
+            class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
             Loading activity...
           </div>
         </div>
@@ -1956,7 +1968,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     async function executeSearch() {
@@ -3690,21 +3702,21 @@
       if (v === 'infant_fever') return ['visit'];
       if (v === 'nb_pe') {
         if (s.nb_child_chart === 'no') {
-          return ['visit', 'nb_child_chart', 'nb_parent_chart', 'location_pcp'];
+          return ['visit', 'nb_child_chart', 'nb_parent_chart'];
         }
-        return ['visit', 'nb_child_chart', 'location_pcp'];
+        return ['visit', 'nb_child_chart'];
       }
       if (v === 'same_day') {
-        return ['visit', 'age_attendance', 'location_pcp'];
+        return ['visit', 'age_attendance'];
       }
       if (v === 'pe' || v === 'ov' || v === 'hos_fu') {
-        return ['visit', 'location_pcp'];
+        return ['visit'];
       }
       if (v === 'tongue_tie') {
         return ['visit'];
       }
       if (v === 'pre_op') {
-        return ['visit', 'pe_status', 'location_pcp'];
+        return ['visit', 'pe_status'];
       }
       if (v === 'lactation') {
         return ['visit'];
@@ -3720,7 +3732,7 @@
         if (['stat_lab', 'forms', 'records', 'lab_blood'].includes(s.te_form)) return ['visit'];
         return ['visit', 'pe_status'];
       }
-      return ['visit', 'location_pcp'];
+      return ['visit'];
     }
 
     function getPediatricsProviders(s) {
@@ -3730,12 +3742,10 @@
         return [{ init: 'N', name: 'Nurse Schedule', match: 'Flu' }];
       }
       if (s.visit === 'nb_pe') {
-        if (s.location_pcp === 'clear_bg') {
-          return [{ init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' }];
-        }
         return [
           { init: 'A', name: 'Dr. Adam Polinger', match: 'Adam Polinger' },
           { init: 'E', name: 'Dr. Eliezer Frommer', match: 'Eliezer Frommer' },
+          { init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' },
         ];
       }
       if (s.visit === 'lactation') {
@@ -3763,9 +3773,6 @@
         };
         return specMap[s.specialty] || [];
       }
-      if (s.location_pcp === 'clear_bg') {
-        return [{ init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' }];
-      }
       return [
         { init: 'A', name: 'Dr. Adam Polinger', match: 'Adam Polinger' },
         { init: 'E', name: 'Dr. Eliezer Frommer', match: 'Eliezer Frommer' },
@@ -3775,6 +3782,7 @@
         { init: 'R', name: 'Robin Aschkenasy, PA', match: 'Robin Aschkenasy' },
         { init: 'L', name: 'Lily Namanworth, CPNP', match: 'Lily Namanworth' },
         { init: 'L', name: 'Lori Lambert, NP', match: 'Lori Lambert' },
+        { init: 'D', name: 'Dr. Dina Faiden', match: 'Dina Faiden' },
       ];
     }
 
@@ -3856,15 +3864,6 @@
               ? 'Consent (12+): Teen may attend sick visit alone ONLY with parent verbal consent documented ("Consent- [Parent First Name]").'
               : 'Accompaniment: Parent or Adult (18+) required for children under 12.';
 
-      const locShort =
-        s.location_pcp === 'clear_bkt'
-          ? 'Location: Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses).'
-          : s.location_pcp === 'clear_bg'
-            ? 'Location: Blooming Grove (1200 Rt 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min).'
-            : s.location_pcp === 'clear_fr'
-              ? 'Location: Forest Rd (49 Forest Rd, Open all days).'
-              : 'Locations: Forest Rd (Open all days) · Bakertown (Closed Fri–Sun) · Blooming Grove (Closed Fri–Sun).';
-
       // 3. TE / Referral / Form / Records / Lab routing (synced to current KB)
       if (s.visit === 'te_form') {
         const teMap = {
@@ -3904,7 +3903,6 @@
           checklist: [
             'eCW Visit Type: OV or SAME DAY (Evaluation only — inform parent procedure will be referred out).',
             insuranceLine,
-            locShort,
           ],
           ecwNote: 'Pediatrics Tongue Tie (> 5 wks): Booked evaluation; provider will refer out for procedure.',
           kbSource: kb,
@@ -3978,7 +3976,6 @@
           ...extraRules,
           attendanceNote,
           insuranceLine,
-          locShort,
         ],
         ecwNote: `Pediatrics: ${vm.title}. ${attendanceNote}`,
         kbSource: kb,
@@ -4204,7 +4201,7 @@
         }
       }
 
-      const requiredGroups = activeGroups.filter(g => g.id !== 'location_pcp');
+      const requiredGroups = activeGroups;
       const allComplete = hardStopAt !== -1 || (requiredGroups.length > 0 && requiredGroups.every(g => isStepComplete(g.id)));
       const completedCount = requiredGroups.filter(g => isStepComplete(g.id)).length;
       const counterEl = document.getElementById('cockpitStepCounter');
@@ -4424,9 +4421,9 @@
           </div>
           <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
             ${cockpitState.pe_status === 'past_due' && cockpitState.visit !== 'pe'
-              ? `<button type="button" onclick="setCockpitChoice('visit', 'pe')"
+          ? `<button type="button" onclick="setCockpitChoice('visit', 'pe')"
                    class="px-3 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition cursor-pointer">Book Physical Exam (PE) Instead</button>`
-              : ''}
+          : ''}
             <button type="button" data-topic="${escapeHtml(outcome.title)}" onclick="askJewelFromTree(this.dataset.topic)"
               class="px-3 py-1.5 rounded-xl bg-[#E8F2FC] hover:bg-[#D5E8FA] text-[#0F2A4A] text-xs font-semibold transition cursor-pointer">Ask Jewel About This</button>
             <button type="button" onclick="resetDecisionTree()"
@@ -4841,9 +4838,11 @@
               <button type="button" onclick="qeFormatText('italic')" title="Italic selected text"
                 class="px-2 py-1 rounded-lg hover:bg-white text-xs italic font-serif text-slate-700 transition cursor-pointer">I</button>
               <button type="button" onclick="qeFormatText('bullet')" title="Bullet list"
-                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">&bull; List</button>
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">&bull;
+                List</button>
               <button type="button" onclick="qeFormatText('number')" title="Numbered list"
-                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">1. List</button>
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">1.
+                List</button>
               <button type="button" onclick="qeFormatText('upper')" title="UPPERCASE selection"
                 class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-semibold text-slate-700 transition cursor-pointer">AA</button>
               <button type="button" onclick="qeFormatText('title')" title="Title Case selection"
@@ -4858,7 +4857,8 @@
           <textarea id="qeContent" rows="5" required oninput="updateQeLivePreview()"
             class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed"></textarea>
           <div class="mt-2.5 p-3.5 rounded-xl bg-white border border-slate-200 space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Preview (How it will look)</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Preview (How it will look)
+            </div>
             <ul id="qeLivePreview" class="space-y-1.5 text-sm text-slate-700"></ul>
           </div>
         </div>
@@ -4866,10 +4866,12 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <label class="block text-xs font-semibold text-slate-600">Quick Info Badges (Optional)</label>
-              <p class="text-[11px] text-slate-400">Highlight key numbers, extensions, or queues at the top of the card.</p>
+              <p class="text-[11px] text-slate-400">Highlight key numbers, extensions, or queues at the top of the card.
+              </p>
             </div>
             <button type="button" onclick="addQeBadgeRow()"
-              class="px-2.5 py-1 rounded-lg bg-[#E8F2FC] hover:bg-[#D5E8FA] text-[#0F2A4A] text-xs font-semibold transition cursor-pointer">+ Add Badge</button>
+              class="px-2.5 py-1 rounded-lg bg-[#E8F2FC] hover:bg-[#D5E8FA] text-[#0F2A4A] text-xs font-semibold transition cursor-pointer">+
+              Add Badge</button>
           </div>
           <div id="qeBadgesList" class="space-y-2"></div>
         </div>
@@ -5013,7 +5015,7 @@
       if (st.allCached) {
         card.classList.add('hidden');
         // Keep cached models warm in memory automatically on every visit
-        window.aizerClientAI.loadFromLocalCacheOnly?.().catch(() => {});
+        window.aizerClientAI.loadFromLocalCacheOnly?.().catch(() => { });
       } else {
         card.classList.remove('hidden');
       }

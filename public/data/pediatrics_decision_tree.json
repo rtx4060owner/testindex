@@ -53,15 +53,6 @@
         { "id": "child_under12", "label": "Child (2 – 11 yrs)" },
         { "id": "teen_12plus", "label": "Teen (12 – 21 yrs)" }
       ]
-    },
-    {
-      "id": "location_pcp",
-      "label": "Location (Optional)",
-      "options": [
-        { "id": "clear_fr", "label": "Forest Rd (FR)" },
-        { "id": "clear_bkt", "label": "Bakertown (BKT)" },
-        { "id": "clear_bg", "label": "Blooming Grove / Spanish" }
-      ]
     }
   ],
   "subQuestions": {
