@@ -76,6 +76,24 @@
       transition: opacity 0.18s ease;
     }
 
+    #headerSearchBox {
+      transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @media (min-width: 768px) {
+      #headerSearchBox {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        width: min(520px, calc(100% - 360px));
+        transform: translate(-50%, 0px);
+      }
+      .cloud-header.is-scrolled #headerSearchBox {
+        left: calc(100% - 24px);
+        width: min(440px, 44vw);
+      }
+    }
+
     .cloud-layer {
       display: none;
     }
@@ -185,11 +203,11 @@
       <div class="cloud cloud-2"></div>
       <div class="cloud cloud-3"></div>
     </div>
-    <div class="relative z-10 max-w-[1560px] mx-auto w-full px-4 sm:px-6">
-      <!-- Top Row: Logo, Centered Search, Admin & User (Hides on Scroll Down) -->
-      <div id="headerTopBar" class="flex flex-wrap md:grid md:grid-cols-[1fr_minmax(260px,460px)_1fr] items-center justify-between gap-3 py-3">
+    <div id="headerInner" class="relative z-10 max-w-[1560px] mx-auto w-full px-4 sm:px-6">
+      <!-- Top Row: Logo, Center Spacer (Search floats here), Admin & User -->
+      <div id="headerTopBar" class="flex items-center justify-between gap-3 py-3 min-h-[60px]">
         <!-- Left: Brand Logo -->
-        <div class="md:justify-self-start flex items-center shrink-0">
+        <div class="flex items-center shrink-0">
           <button onclick="switchSection('home')" title="Aizer Health Home"
             class="flex items-center gap-2.5 shrink-0 cursor-pointer focus:outline-none">
             <img src="/AizerLogo.avif" alt="Aizer Health" class="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
@@ -200,29 +218,8 @@
           </button>
         </div>
 
-        <!-- Center: Search Bar -->
-        <div
-          class="order-3 md:order-2 w-full flex items-center h-10 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl px-3 gap-2 focus-within:bg-white/15 focus-within:border-white/45 transition">
-          <label for="searchInput" class="sr-only">Search guidelines</label>
-          <svg class="w-4 h-4 text-white/75 shrink-0 pointer-events-none" fill="none" stroke="currentColor"
-            stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-          </svg>
-          <input id="searchInput" type="text" placeholder="Search all departments..."
-            class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-white/65 focus:outline-none" />
-          <button id="clearSearchBtn" onclick="clearSearch()" title="Clear search"
-            class="hidden w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white/90 text-xs font-bold flex items-center justify-center transition shrink-0">
-            &times;
-          </button>
-          <button onclick="executeSearch()"
-            class="h-7 bg-white/95 hover:bg-white text-[#0F2A4A] text-xs font-semibold px-3 rounded-lg transition shrink-0 shadow-sm">
-            Search
-          </button>
-        </div>
-
         <!-- Right: Admin & User Account -->
-        <div class="order-2 md:order-3 md:justify-self-end flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5 shrink-0">
           <button id="nav-admin" onclick="switchSection('admin')"
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white/90 hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -257,6 +254,34 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Animated Search Bar (Center in Top Row -> Glides to Right of Tab Row on Scroll) -->
+      <div id="headerSearchBox"
+        class="mb-2 md:mb-0 flex items-center h-9 sm:h-10 bg-white/12 backdrop-blur-md border border-white/20 rounded-xl px-2.5 gap-1.5 focus-within:bg-white/18 focus-within:border-white/45 z-20">
+        <label for="searchDeptSelect" class="sr-only">Search department</label>
+        <select id="searchDeptSelect"
+          class="h-7 max-w-[118px] sm:max-w-[140px] px-2 rounded-lg bg-white/15 hover:bg-white/20 text-white text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
+          <option value="ALL" class="text-slate-900">All Depts</option>
+          <option value="Internal Medicine" class="text-slate-900">Internal Medicine</option>
+          <option value="Acute Care" class="text-slate-900">Acute Care</option>
+          <option value="Behavioral Health" class="text-slate-900">Behavioral Health</option>
+          <option value="Pediatrics" class="text-slate-900">Pediatrics</option>
+          <option value="Podiatry" class="text-slate-900">Podiatry</option>
+          <option value="Vision" class="text-slate-900">Vision</option>
+          <option value="Women's Health" class="text-slate-900">Women's Health</option>
+        </select>
+        <label for="searchInput" class="sr-only">Search guidelines</label>
+        <input id="searchInput" type="text" placeholder="Search guidelines..."
+          class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder-white/65 px-1.5 focus:outline-none" />
+        <button id="clearSearchBtn" onclick="clearSearch()" title="Clear search"
+          class="hidden w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white/90 text-xs font-bold flex items-center justify-center transition shrink-0">
+          &times;
+        </button>
+        <button onclick="executeSearch()"
+          class="h-7 bg-white/95 hover:bg-white text-[#0F2A4A] text-xs font-semibold px-3 rounded-lg transition shrink-0 shadow-sm cursor-pointer">
+          Search
+        </button>
       </div>
 
       <!-- Bottom Row: Clean Underline Tab Strip (Always Visible) -->
@@ -1476,18 +1501,28 @@
           ticking = false;
           const header = document.getElementById('appHeader');
           const topBar = document.getElementById('headerTopBar');
+          const searchBox = document.getElementById('headerSearchBox');
           if (!header || !topBar) return;
           const curY = window.scrollY || 0;
+          const topH = topBar.offsetHeight;
           if (!isCollapsed && curY > 80 && curY > lastY + 8) {
             isCollapsed = true;
-            header.style.transform = `translateY(-${topBar.offsetHeight}px)`;
+            header.classList.add('is-scrolled');
+            header.style.transform = `translateY(-${topH}px)`;
             topBar.style.opacity = '0';
             topBar.style.pointerEvents = 'none';
+            if (searchBox && window.innerWidth >= 768) {
+              searchBox.style.transform = `translate(-100%, ${topH - 7}px)`;
+            }
           } else if (isCollapsed && (curY < lastY - 8 || curY <= 24)) {
             isCollapsed = false;
+            header.classList.remove('is-scrolled');
             header.style.transform = 'translateY(0px)';
             topBar.style.opacity = '1';
             topBar.style.pointerEvents = 'auto';
+            if (searchBox) {
+              searchBox.style.transform = '';
+            }
           }
           lastY = curY;
         });
@@ -1625,20 +1660,22 @@
     async function executeSearch() {
       const query = document.getElementById('searchInput').value.trim();
       if (!query) return;
+      const deptVal = document.getElementById('searchDeptSelect')?.value || 'ALL';
+      const deptParam = deptVal === 'ALL' ? null : deptVal;
 
       document.getElementById('clearSearchBtn').classList.remove('hidden');
       document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('searchSection').classList.remove('hidden');
-      document.getElementById('searchMeta').innerText = `Showing top matches across all departments for "${query}"`;
+      document.getElementById('searchMeta').innerText = `Showing top matches ${deptParam ? `in ${deptParam}` : 'across all departments'} for "${query}"`;
       const container = document.getElementById('searchResultsContainer');
       container.innerHTML = '<div class="text-sm text-slate-500">Searching...</div>';
 
       const data = window.aizerClientAI
-        ? await window.aizerClientAI.search(query, 6)
+        ? await window.aizerClientAI.search(query, 6, deptParam)
         : await (await fetch('/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query, topK: 6 })
+          body: JSON.stringify({ query, topK: 6, department: deptParam })
         })).json();
       const results = data.results || [];
       container.innerHTML = results.length
