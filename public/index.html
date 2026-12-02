@@ -1360,10 +1360,16 @@
         '$1__DOT__'
       );
       return protectedText
-        .split(/\.\s+/)
-        .map(s => s.replace(/__DOT__/g, '.').trim())
+        .split(/\r?\n+|(?:\.\s+)/)
+        .map(s => s.replace(/__DOT__/g, '.').replace(/^[•\-*]\s*/, '').trim())
         .filter(s => s.length > 2)
         .map(s => (s.endsWith('.') || s.endsWith(':') ? s : s + '.'));
+    }
+
+    function formatCardText(text) {
+      return escapeHtml(text)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
     }
 
     function renderStructuredChips(rules) {
@@ -1401,6 +1407,102 @@
       return currentAuthUser?.role === 'admin' || Boolean(sessionStorage.getItem('aizer_admin_key'));
     }
 
+    let qeContentHistory = [];
+
+    function pushQeHistory() {
+      const ta = document.getElementById('qeContent');
+      if (ta) qeContentHistory.push(ta.value);
+    }
+
+    function qeUndoText() {
+      const ta = document.getElementById('qeContent');
+      if (!ta || !qeContentHistory.length) return;
+      ta.value = qeContentHistory.pop();
+      ta.focus();
+    }
+
+    function qeClearText() {
+      const ta = document.getElementById('qeContent');
+      if (!ta || !ta.value) return;
+      pushQeHistory();
+      ta.value = '';
+      ta.focus();
+    }
+
+    function qeFormatText(cmd) {
+      const ta = document.getElementById('qeContent');
+      if (!ta) return;
+      pushQeHistory();
+      const start = ta.selectionStart ?? 0;
+      const end = ta.selectionEnd ?? 0;
+      const val = ta.value;
+      const selected = val.slice(start, end);
+
+      let replacement = selected;
+      let nextStart = start;
+      let nextEnd = end;
+
+      if (cmd === 'bold') {
+        const inner = selected || 'bold text';
+        replacement = `**${inner}**`;
+        nextStart = start + 2;
+        nextEnd = start + 2 + inner.length;
+      } else if (cmd === 'italic') {
+        const inner = selected || 'italic text';
+        replacement = `*${inner}*`;
+        nextStart = start + 1;
+        nextEnd = start + 1 + inner.length;
+      } else if (cmd === 'upper') {
+        if (!selected) return;
+        replacement = selected.toUpperCase();
+        nextEnd = start + replacement.length;
+      } else if (cmd === 'title') {
+        if (!selected) return;
+        replacement = selected.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+        nextEnd = start + replacement.length;
+      } else if (cmd === 'bullet') {
+        const block = selected || 'New point';
+        replacement = block.split(/\r?\n/).map(l => l.trim() ? (l.trim().startsWith('• ') ? l.trim() : `• ${l.trim()}`) : '').join('\n');
+        nextEnd = start + replacement.length;
+      } else if (cmd === 'number') {
+        const block = selected || 'First step';
+        let n = 1;
+        replacement = block.split(/\r?\n/).map(l => l.trim() ? `${n++}. ${l.trim().replace(/^\d+\.\s*/, '')}` : '').join('\n');
+        nextEnd = start + replacement.length;
+      }
+
+      ta.value = val.slice(0, start) + replacement + val.slice(end);
+      ta.focus();
+      ta.setSelectionRange(nextStart, nextEnd);
+    }
+
+    function addQeBadgeRow(label = '', value = '') {
+      const list = document.getElementById('qeBadgesList');
+      if (!list) return;
+      const row = document.createElement('div');
+      row.className = 'qe-badge-row grid grid-cols-[1fr_1.3fr_auto] gap-2 items-center';
+      row.innerHTML = `
+        <input type="text" class="qe-badge-key h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Label (e.g. Peds Fax)" value="${escapeHtml(label)}" />
+        <input type="text" class="qe-badge-val h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Value (e.g. 845-782-2145)" value="${escapeHtml(value)}" />
+        <button type="button" onclick="this.parentElement.remove()" title="Remove badge"
+          class="w-8 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold flex items-center justify-center transition cursor-pointer">&times;</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function readQeBadgeRows() {
+      const rows = document.querySelectorAll('#qeBadgesList .qe-badge-row');
+      const rules = {};
+      rows.forEach((row) => {
+        const rawKey = (row.querySelector('.qe-badge-key')?.value || '').trim();
+        const val = (row.querySelector('.qe-badge-val')?.value || '').trim();
+        if (!rawKey || !val) return;
+        const key = rawKey.toLowerCase().replace(/\s+/g, '_');
+        rules[key] = val;
+      });
+      return rules;
+    }
+
     function editCardFromTab(id) {
       if (!id) return;
       const item = kbRecords.find(r => r.id === id);
@@ -1408,13 +1510,24 @@
       const modal = document.getElementById('cardQuickEditModal');
       if (!modal) return;
       modal.dataset.itemId = item.id;
+      qeContentHistory = [];
       document.getElementById('qeTitle').textContent = `Edit: ${item.entity}`;
       document.getElementById('qeEntity').value = item.entity || '';
       document.getElementById('qeDept').value = item.department || 'Internal Medicine';
       document.getElementById('qeCategory').value = item.category || 'Core Scheduling Rules';
       document.getElementById('qeKeywords').value = Array.isArray(item.keywords) ? item.keywords.join(', ') : (item.keywords || '');
       document.getElementById('qeContent').value = item.content || '';
-      document.getElementById('qeRules').value = JSON.stringify(item.rules || {}, null, 2);
+      const badgesList = document.getElementById('qeBadgesList');
+      if (badgesList) {
+        badgesList.innerHTML = '';
+        const entries = item.rules && typeof item.rules === 'object' ? Object.entries(item.rules) : [];
+        if (entries.length) {
+          entries.forEach(([k, v]) => {
+            const niceLabel = String(k).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            addQeBadgeRow(niceLabel, String(v ?? ''));
+          });
+        }
+      }
       document.getElementById('qeStatus').textContent = '';
       const passWrap = document.getElementById('qePasskeyWrap');
       if (passWrap) passWrap.classList.toggle('hidden', Boolean(getAdminToken()));
@@ -1443,14 +1556,7 @@
         }
       }
 
-      let parsedRules = {};
-      try {
-        parsedRules = JSON.parse(document.getElementById('qeRules').value || '{}');
-      } catch {
-        statusEl.className = 'text-xs font-medium text-rose-600';
-        statusEl.textContent = 'Structured Rules must be valid JSON.';
-        return;
-      }
+      const parsedRules = readQeBadgeRows();
 
       const payload = {
         id,
@@ -1463,7 +1569,7 @@
       };
       if (!payload.entity || !payload.content) {
         statusEl.className = 'text-xs font-medium text-rose-600';
-        statusEl.textContent = 'Title and Content are required.';
+        statusEl.textContent = 'Title and Details are required.';
         return;
       }
 
@@ -1519,7 +1625,7 @@
           </div>
           ${chips}
           <ul class="space-y-2 text-sm text-slate-700">
-            ${bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${escapeHtml(b)}</span></li>`).join('')}
+            ${bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${formatCardText(b)}</span></li>`).join('')}
           </ul>
         </article>`;
     }
@@ -4625,12 +4731,12 @@
       <form onsubmit="saveQuickEditModal(event)" class="p-6 space-y-4 overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Title / Entity</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Title</label>
             <input id="qeEntity" type="text" required
               class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Section / Topic</label>
             <input id="qeCategory" type="text" required
               class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
           </div>
@@ -4649,20 +4755,47 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Keywords (comma-separated)</label>
-            <input id="qeKeywords" type="text"
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Extra Search Words</label>
+            <input id="qeKeywords" type="text" placeholder="e.g. fax, bilingual, lab"
               class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Content</label>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600">Details &amp; Instructions</label>
+            <div class="flex flex-wrap items-center gap-1 bg-slate-100 border border-slate-200 rounded-xl p-1">
+              <button type="button" onclick="qeFormatText('bold')" title="Bold selected text"
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-bold text-slate-700 transition cursor-pointer">B</button>
+              <button type="button" onclick="qeFormatText('italic')" title="Italic selected text"
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs italic font-serif text-slate-700 transition cursor-pointer">I</button>
+              <button type="button" onclick="qeFormatText('bullet')" title="Bullet list"
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">&bull; List</button>
+              <button type="button" onclick="qeFormatText('number')" title="Numbered list"
+                class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-700 transition cursor-pointer">1. List</button>
+              <button type="button" onclick="qeFormatText('upper')" title="UPPERCASE selection"
+                class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-semibold text-slate-700 transition cursor-pointer">AA</button>
+              <button type="button" onclick="qeFormatText('title')" title="Title Case selection"
+                class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-semibold text-slate-700 transition cursor-pointer">Aa</button>
+              <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+              <button type="button" onclick="qeUndoText()" title="Undo"
+                class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-semibold text-slate-600 transition cursor-pointer">Undo</button>
+              <button type="button" onclick="qeClearText()" title="Clear text"
+                class="px-2 py-1 rounded-lg hover:bg-rose-50 text-[11px] font-semibold text-rose-600 transition cursor-pointer">Clear</button>
+            </div>
+          </div>
           <textarea id="qeContent" rows="5" required
-            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed"></textarea>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Structured Rules (JSON)</label>
-          <textarea id="qeRules" rows="3"
-            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">{}</textarea>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Quick Info Badges (Optional)</label>
+              <p class="text-[11px] text-slate-400">Highlight key numbers, extensions, or queues at the top of the card.</p>
+            </div>
+            <button type="button" onclick="addQeBadgeRow()"
+              class="px-2.5 py-1 rounded-lg bg-[#E8F2FC] hover:bg-[#D5E8FA] text-[#0F2A4A] text-xs font-semibold transition cursor-pointer">+ Add Badge</button>
+          </div>
+          <div id="qeBadgesList" class="space-y-2"></div>
         </div>
         <div id="qePasskeyWrap" class="hidden">
           <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Passkey</label>
