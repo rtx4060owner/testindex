@@ -62,24 +62,18 @@
     }
 
     .cloud-header {
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
       z-index: 30;
       overflow: visible;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
     }
 
     #headerTopBar {
-      max-height: 120px;
-      transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
-    }
-
-    .cloud-header.is-scrolled #headerTopBar {
-      max-height: 0;
-      opacity: 0;
-      padding-top: 0;
-      padding-bottom: 0;
-      overflow: hidden;
-      pointer-events: none;
+      transition: opacity 0.18s ease;
     }
 
     .cloud-layer {
@@ -296,7 +290,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="max-w-[1560px] mx-auto w-full flex-1 pt-5 px-4 sm:px-6 pb-12">
+  <main id="appMain" class="max-w-[1560px] mx-auto w-full flex-1 px-4 sm:px-6 pb-12" style="padding-top: 124px;">
     <div id="loadingIndicator" class="flex items-center gap-3 text-sm text-slate-500 py-12">
       <span class="w-4 h-4 border-2 border-[#1565C0] border-t-transparent rounded-full animate-spin"></span>
       <span>Loading clinical guidelines across all 7 departments...</span>
@@ -1460,16 +1454,43 @@
 
     (function initHeaderScrollCollapse() {
       let lastY = window.scrollY || 0;
-      window.addEventListener('scroll', () => {
+      let isCollapsed = false;
+      let ticking = false;
+
+      function syncMainPadding() {
         const header = document.getElementById('appHeader');
-        if (!header) return;
-        const curY = window.scrollY || 0;
-        if (curY > 56 && curY > lastY + 6) {
-          header.classList.add('is-scrolled');
-        } else if (curY < lastY - 6 || curY <= 20) {
-          header.classList.remove('is-scrolled');
+        const main = document.getElementById('appMain');
+        if (header && main) {
+          main.style.paddingTop = `${header.offsetHeight + 16}px`;
         }
-        lastY = curY;
+      }
+
+      window.addEventListener('resize', syncMainPadding, { passive: true });
+      window.addEventListener('DOMContentLoaded', syncMainPadding);
+      setTimeout(syncMainPadding, 50);
+
+      window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          const header = document.getElementById('appHeader');
+          const topBar = document.getElementById('headerTopBar');
+          if (!header || !topBar) return;
+          const curY = window.scrollY || 0;
+          if (!isCollapsed && curY > 80 && curY > lastY + 8) {
+            isCollapsed = true;
+            header.style.transform = `translateY(-${topBar.offsetHeight}px)`;
+            topBar.style.opacity = '0';
+            topBar.style.pointerEvents = 'none';
+          } else if (isCollapsed && (curY < lastY - 8 || curY <= 24)) {
+            isCollapsed = false;
+            header.style.transform = 'translateY(0px)';
+            topBar.style.opacity = '1';
+            topBar.style.pointerEvents = 'auto';
+          }
+          lastY = curY;
+        });
       }, { passive: true });
     })();
 
