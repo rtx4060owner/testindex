@@ -742,27 +742,13 @@ async function decide(query, department = null, onUpdate = null) {
     };
   }
 
-  // Stage 3: Unknown fallback if models are loaded but confidence < 50% or match is too weak
+  // Stage 3: Unknown fallback only when confidence + match are near zero
   if (!detCheck && modelsReady) {
-    const primaryConf = payload.yes_no_gate
-      ? (payload.yes_no_gate.confidence ?? 0)
-      : payload.routing_classification
-        ? (payload.routing_classification.confidence ?? 0)
-        : (payload.direct_fact?.confidence ?? 0);
+    const qaConf = payload.direct_fact?.confidence ?? 0;
     const verifConf = payload.answer_verification?.confidence ?? 0;
-    if (primaryConf < 0.50) {
-      const badQ = makeUnknownPayload(
-        query,
-        department,
-        bestChunk,
-        chunks,
-        'Confidence is below 50%. Please rephrase your question more clearly or include specific details (visit type, patient age, provider, or rule), or switch departments above.',
-        'Bad question — try again'
-      );
-      emitUpdate(badQ);
-      return badQ;
-    }
-    if (verifConf < 0.20 && kwScore === 0) {
+    const zeroConfidenceFact = payload.mode === 'fact_lookup' && qaConf < 0.05 && verifConf < 0.25;
+    const weakOverall = verifConf < 0.20 && kwScore === 0;
+    if (zeroConfidenceFact || weakOverall) {
       const unknownRes = makeUnknownPayload(query, department, bestChunk, chunks);
       emitUpdate(unknownRes);
       return unknownRes;
