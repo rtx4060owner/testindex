@@ -495,17 +495,101 @@
     }
   },
   {
-    "id": "peds_te_routing_queues",
+    "id": "peds_te_shots_imaging",
     "department": "Pediatrics",
     "category": "Telephone Encounter (TE) Routing",
-    "entity": "Telephone Encounter (TE) Routing & Staff Directory",
-    "keywords": ["Marisa Kraft", "Hayley Newton", "Anisa Azeez", "Sally Carilli", "PEDS Encounters", "Black Lock", "Early Intervention", "warm transfer"],
-    "content": "Shots / Vaccines & Digital Imaging: TE to PEDS Marisa Kraft (PE UTD required; do NOT direct-book; Flu/RSV exempt). ENT & Nutritionist Referrals: TE to Hayley Newton (PE UTD). General Specialist Referrals: TE to Anisa Azeez (PE UTD). Controlled Substances & Weight Checks: TE to Sally Carilli (PE UTD; approved slots only). Medication Refills: TE to PEDS Encounters queue (check Hub logs; copy exact drug & MD; tag HIGH PRIORITY if all out; PE UTD). Lab Results Inquiries: TE to PEDS Encounters queue (if Black Lock exists, do NOT discuss results). Medical Questions: TE to PEDS Encounters queue (verbatim question + callback). Early Intervention (EI): TE to PEDS Telephone Encounter queue. Vision/Speech/PT/OT/Podiatry: Direct warm phone transfer (NO TE required).",
+    "entity": "Shots / Vaccines & Digital Imaging → PEDS Marisa Kraft",
+    "keywords": ["Marisa Kraft", "shots", "immunizations", "vaccines", "Flu", "RSV", "digital imaging", "TE"],
+    "content": "Destination: PEDS Marisa Kraft. PE Required: YES — confirm Physical Exam is up to date (Flu and RSV vaccines on the nurse schedule are exempt from the PE rule). Protocol: Do NOT schedule clinic or imaging slots directly; include parent call-back number and PE confirmation in the TE.",
     "rules": {
-      "marisa_kraft": "Shots & Digital Imaging",
-      "hayley_newton": "ENT & Nutritionist Referrals",
-      "anisa_azeez": "General Referrals",
-      "sally_carilli": "Controlled Substances & Weight Checks"
+      "queue": "PEDS Marisa Kraft",
+      "pe_required": "Yes (Flu/RSV exempt)",
+      "direct_book": false
+    }
+  },
+  {
+    "id": "peds_te_ent_nutrition_referrals",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "ENT & Nutritionist Referrals → Hayley Newton",
+    "keywords": ["Hayley Newton", "ENT", "Nutritionist", "referral", "TE"],
+    "content": "Destination: Hayley Newton. PE Required: YES — verify the patient's Physical Exam is up to date before sending. Protocol: Include the specialty requested, parent call-back number, and PE confirmation in the TE.",
+    "rules": {
+      "queue": "Hayley Newton",
+      "pe_required": "Yes"
+    }
+  },
+  {
+    "id": "peds_te_general_referrals",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "General Specialist Referrals → Anisa Azeez",
+    "keywords": ["Anisa Azeez", "general referral", "referral specialist", "TE"],
+    "content": "Destination: Anisa Azeez (Referral Specialist). PE Required: YES — verify Physical Exam is up to date. Protocol: All other referral-related requests go here; include requested specialty, parent call-back number, and PE confirmation.",
+    "rules": {
+      "queue": "Anisa Azeez",
+      "pe_required": "Yes"
+    }
+  },
+  {
+    "id": "peds_te_controlled_weight",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "Controlled Substances & Weight Checks → Sally Carilli",
+    "keywords": ["Sally Carilli", "controlled substance", "ADHD", "weight check", "TE"],
+    "content": "Destination: Sally Carilli. PE Required: YES — verify Physical Exam is up to date. Protocol: Controlled substance follow-ups are booked in specifically approved time slots only; include medication name, nature of follow-up, and parent call-back number.",
+    "rules": {
+      "queue": "Sally Carilli",
+      "pe_required": "Yes"
+    }
+  },
+  {
+    "id": "peds_te_medication_refills",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "Medication Refill Requests → PEDS Encounters Queue",
+    "keywords": ["medication refill", "Rx", "ePrescription", "hub logs", "HIGH PRIORITY", "PEDS Encounters", "TE"],
+    "content": "Destination: PEDS Encounters queue. PE Required: YES — verify Physical Exam is up to date. Protocol: Check ePrescription/hub logs first, copy exact drug name and prescribing MD, and tag as HIGH PRIORITY if completely out of medication.",
+    "rules": {
+      "queue": "PEDS Encounters queue",
+      "pe_required": "Yes",
+      "tag_if_out": "HIGH PRIORITY"
+    }
+  },
+  {
+    "id": "peds_te_lab_results",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "Lab Results Inquiries → PEDS Encounters Queue",
+    "keywords": ["lab results", "Black Lock", "PEDS Encounters", "TE"],
+    "content": "Destination: PEDS Encounters queue. PE Required: N/A. Protocol: Check chart first — if a Black Lock exists, do NOT discuss results; check existing TEs for doctor notes and include lab name and call-back number.",
+    "rules": {
+      "queue": "PEDS Encounters queue",
+      "black_lock": "Do NOT discuss results"
+    }
+  },
+  {
+    "id": "peds_te_medical_questions_ei",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "Medical Questions & Early Intervention (EI) → PEDS TE Queues",
+    "keywords": ["medical questions", "Early Intervention", "EI", "PEDS Encounters", "PEDS Telephone Encounter queue", "TE"],
+    "content": "Medical Questions: Route TE to PEDS Encounters queue; document the question verbatim as described by caller and include best call-back number. Early Intervention (EI): Route TE to PEDS Telephone Encounter queue for therapy/educational support for developmental delays; include parent call-back number.",
+    "rules": {
+      "medical_questions": "PEDS Encounters queue",
+      "early_intervention": "PEDS Telephone Encounter queue"
+    }
+  },
+  {
+    "id": "peds_te_specialty_transfers",
+    "department": "Pediatrics",
+    "category": "Telephone Encounter (TE) Routing",
+    "entity": "Specialty Care Transfers (Vision, Speech, PT, OT, Podiatry) → Direct Transfer",
+    "keywords": ["Vision", "Speech", "PT", "OT", "Podiatry", "warm transfer", "no TE"],
+    "content": "Destination: Direct Phone Transfer (NO TE REQUIRED). Protocol: Warm-transfer the caller directly to the appropriate departmental queue for Vision, Speech, PT, OT, or Podiatry.",
+    "rules": {
+      "te_required": false,
+      "action": "Direct warm phone transfer"
     }
   },
   {

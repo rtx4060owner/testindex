@@ -80,6 +80,16 @@
       transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    #searchDeptSelect {
+      transform-origin: left center;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .cloud-header.is-scrolled #searchDeptSelect {
+      transform: scale(0.86);
+      max-width: 96px;
+    }
+
     @media (min-width: 768px) {
       #headerSearchBox {
         position: absolute;
@@ -261,8 +271,8 @@
         class="mb-2 md:mb-0 flex items-center h-9 sm:h-10 bg-white/12 backdrop-blur-md border border-white/20 rounded-xl px-2.5 gap-1.5 focus-within:bg-white/18 focus-within:border-white/45 z-20">
         <label for="searchDeptSelect" class="sr-only">Search department</label>
         <select id="searchDeptSelect"
-          class="h-7 max-w-[118px] sm:max-w-[140px] px-2 rounded-lg bg-white/15 hover:bg-white/20 text-white text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
-          <option value="ALL" class="text-slate-900">All Depts</option>
+          class="h-7 max-w-[130px] sm:max-w-[155px] px-2 rounded-lg bg-white/15 hover:bg-white/20 text-white text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
+          <option value="ALL" class="text-slate-900">All</option>
           <option value="Internal Medicine" class="text-slate-900">Internal Medicine</option>
           <option value="Acute Care" class="text-slate-900">Acute Care</option>
           <option value="Behavioral Health" class="text-slate-900">Behavioral Health</option>
