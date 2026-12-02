@@ -1544,10 +1544,11 @@
       );
 
       const cards = [];
+      const splitSingleLegacyCard = visits.length === 1;
       for (const v of visits) {
         const bullets = extractBulletLines(v.content);
         const titledBullets = bullets.filter(b => /^[^:]{2,55}:\s+/.test(b));
-        if (titledBullets.length >= 2) {
+        if (splitSingleLegacyCard && titledBullets.length >= 2) {
           for (const b of bullets) {
             const idx = b.indexOf(':');
             if (idx > 1 && idx < 55) {
@@ -1565,7 +1566,7 @@
             }
           }
         } else {
-          cards.push(renderGuidelineCard(v, ''));
+          cards.push(renderGuidelineCard(v, v.rules?.ecw_code || ''));
         }
       }
 
