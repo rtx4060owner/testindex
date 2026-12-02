@@ -3848,9 +3848,9 @@
 
       // Live insurance & billing baseline from current KB
       const insKb = findKbById('peds_insurance_exceptions_selfpay');
-      const insuranceLine = insKb?.rules
-        ? `Insurance / Self-Pay: No standalone MVP, CHP, Anthem (JLJ), or HealthFirst unless Active Medicaid Secondary · Self-Pay: ${insKb.rules.self_pay_fee || '$100 Flat Rate (in-house tests included)'}.`
-        : 'Insurance / Self-Pay: No standalone MVP, CHP, Anthem (JLJ), or HealthFirst unless Active Medicaid Secondary · Self-Pay: $100 flat rate.';
+      const insuranceBadge = insKb?.rules?.self_pay_fee
+        ? `Excluded: MVP · CHP · Anthem (JLJ) · HealthFirst (unless Medicaid 2°) · Self-Pay: ${insKb.rules.self_pay_fee}`
+        : 'Excluded: MVP · CHP · Anthem (JLJ) · HealthFirst (unless Medicaid 2°) · Self-Pay: $100 Flat Rate';
 
       const attendanceNote =
         s.visit === 'vaccines'
@@ -3875,9 +3875,9 @@
           status: 'BOOK',
           tag: 'ROUTE REQUEST',
           title: `Route to: ${info.q}`,
+          codeChip: info.code,
           summary: kb?.content || `Follow current Pediatrics TE routing for ${info.q}.`,
           checklist: [
-            `Route / Code: ${info.code}`,
             `PE Check: ${info.peReq ? 'Up-to-Date PE verified (required).' : 'Up-to-Date PE NOT required for this request.'}`,
             'Warm Transfer: Spanish nurse calls warm-transfer to Janette (Ext. 1710).',
           ],
@@ -3892,11 +3892,10 @@
           status: 'WARNING',
           tag: 'OVER 5 WEEKS · EVAL & REFER OUT',
           title: 'Tongue Tie Eval Only — Refer Out (> 5 Weeks)',
+          codeChip: 'OV or SAME DAY (Eval Only)',
+          insuranceBadge,
           summary: kb?.content || 'In-house tongue tie procedure is only performed <= 5 weeks from delivery. Book OV or SAME DAY for evaluation; provider refers out.',
-          checklist: [
-            'eCW Visit Type: OV or SAME DAY (Evaluation only — inform parent procedure will be referred out).',
-            insuranceLine,
-          ],
+          checklist: [attendanceNote],
           ecwNote: 'Pediatrics Tongue Tie (> 5 wks): Booked evaluation; provider will refer out for procedure.',
           kbSource: kb,
         };
@@ -3963,12 +3962,12 @@
         status: 'BOOK',
         tag: 'ELIGIBLE · BOOK APPOINTMENT',
         title: vm.title,
+        codeChip: vm.code,
+        insuranceBadge,
         summary: kb?.content || 'Verify eCW chart, visit type, and arrival time.',
         checklist: [
-          `eCW Code / Route: ${vm.code}`,
           ...extraRules,
           attendanceNote,
-          insuranceLine,
         ],
         ecwNote: `Pediatrics: ${vm.title}. ${attendanceNote}`,
         kbSource: kb,
@@ -4375,23 +4374,31 @@
 
       const outcomeSimId = `peds_outcome_${cockpitState.visit || 'general'}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
+      const summaryBullets = extractBulletLines(outcome.summary);
+
       outcomeEl.innerHTML = `
-        <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full ${styles.pill}">${escapeHtml(outcome.tag)}</span>
-            <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
-              onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
-              class="w-6 h-6 rounded-full border border-current/25 bg-white/75 hover:bg-white text-slate-700 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
-              ?
-            </button>
+            <div class="flex items-center gap-1.5">
+              ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white/85 hover:bg-white border border-current/20 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
+              <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
+                onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
+                class="w-6 h-6 rounded-full border border-current/25 bg-white/75 hover:bg-white text-slate-700 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
+                ?
+              </button>
+            </div>
           </div>
           <h2 class="text-xl font-extrabold leading-snug">${escapeHtml(outcome.title)}</h2>
-          <p class="text-xs mt-1.5 opacity-85 leading-relaxed">${escapeHtml(outcome.summary)}</p>
+          ${outcome.codeChip ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-current/15 text-[11px] font-bold text-[#0F2A4A]">${escapeHtml(outcome.codeChip)}</div>` : ''}
+          <ul class="space-y-1 text-xs leading-relaxed opacity-90 pt-0.5">
+            ${summaryBullets.map(b => `<li class="flex items-start gap-2"><span class="font-bold mt-0.5 shrink-0">&bull;</span><span>${formatRuleItem(b)}</span></li>`).join('')}
+          </ul>
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2A4A]">Booking &amp; Billing Essentials</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2A4A]">Quick Call Checklist</span>
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">Current KB</span>
           </div>
           <div class="space-y-1.5 text-xs text-slate-700">
@@ -4401,6 +4408,10 @@
                 <span>${formatRuleItem(item)}</span>
               </div>
             `).join('')}
+            ${outcome.insuranceBadge ? `
+              <div class="px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] font-semibold text-amber-950">
+                ${escapeHtml(outcome.insuranceBadge)}
+              </div>` : ''}
           </div>
         </div>
 
