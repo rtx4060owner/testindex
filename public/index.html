@@ -3706,10 +3706,7 @@
         }
         return ['visit', 'nb_child_chart'];
       }
-      if (v === 'same_day') {
-        return ['visit', 'age_attendance'];
-      }
-      if (v === 'pe' || v === 'ov' || v === 'hos_fu') {
+      if (v === 'same_day' || v === 'pe' || v === 'ov' || v === 'hos_fu') {
         return ['visit'];
       }
       if (v === 'tongue_tie') {
@@ -3858,11 +3855,7 @@
       const attendanceNote =
         s.visit === 'vaccines'
           ? 'Accompaniment: Parent or Adult (18+) REQUIRED for immunizations (no exceptions).'
-          : s.age_attendance === 'infant'
-            ? 'Accompaniment: Parent or Adult (18+) REQUIRED — 12-year-old sibling NEVER permitted for infants.'
-            : s.age_attendance === 'teen_12plus' && s.visit === 'same_day'
-              ? 'Consent (12+): Teen may attend sick visit alone ONLY with parent verbal consent documented ("Consent- [Parent First Name]").'
-              : 'Accompaniment: Parent or Adult (18+) required for children under 12.';
+          : 'Accompaniment: Parent or Adult (18+) required under 12 (12+ sick visit alone only with documented parent verbal consent).';
 
       // 3. TE / Referral / Form / Records / Lab routing (synced to current KB)
       if (s.visit === 'te_form') {

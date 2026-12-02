@@ -44,15 +44,6 @@
         { "id": "utd", "label": "PE Up-to-Date" },
         { "id": "past_due", "label": "PE Past Due" }
       ]
-    },
-    {
-      "id": "age_attendance",
-      "label": "3. Age & Attendance",
-      "options": [
-        { "id": "infant", "label": "Newborn / Infant (< 2 yrs)" },
-        { "id": "child_under12", "label": "Child (2 – 11 yrs)" },
-        { "id": "teen_12plus", "label": "Teen (12 – 21 yrs)" }
-      ]
     }
   ],
   "subQuestions": {
