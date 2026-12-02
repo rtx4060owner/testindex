@@ -658,8 +658,22 @@ async function decide(query, department = null, onUpdate = null) {
     }
   } else if (intentLabel.startsWith('Queue Routing')) {
     payload.mode = 'queue_routing';
-    if (modelsReady) {
-      const routeOut = await nliPipe(groundedInput, DEFAULT_ROUTING_LABELS, { multi_label: false });
+    const cardQueue = bestChunk.rules?.queue || bestChunk.rules?.routed_to
+      || (bestChunk.entity?.includes('→') ? bestChunk.entity.split('→').pop().trim() : null);
+    if (cardQueue) {
+      payload.routing_classification = {
+        action: `Route to ${cardQueue}`,
+        confidence: 0.95,
+        low_confidence: false,
+        explanation: bestChunk.content,
+      };
+    } else if (modelsReady) {
+      const deptLabels = DEFAULT_ROUTING_LABELS.filter((lbl) => {
+        if (department === 'Pediatrics') return !lbl.includes('AMED_') && !lbl.includes('PSYCHRN') && !lbl.includes('Portal OB') && !lbl.includes('Podiatry');
+        if (department === 'Internal Medicine') return !lbl.includes('PEDS') && !lbl.includes('PSYCHRN') && !lbl.includes('Portal OB') && !lbl.includes('Podiatry');
+        return true;
+      });
+      const routeOut = await nliPipe(groundedInput, deptLabels.length ? deptLabels : DEFAULT_ROUTING_LABELS, { multi_label: false });
       const topLabel = routeOut.labels[0];
       const topScore = routeOut.scores[0];
       payload.routing_classification = {
