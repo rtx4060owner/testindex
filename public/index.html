@@ -4491,6 +4491,7 @@
           <div class="flex items-center justify-between gap-2">
             <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full ${styles.pill}">${escapeHtml(outcome.tag)}</span>
             <div class="flex items-center gap-1.5">
+              ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-white/85 hover:bg-white border border-current/20 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
               ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white/85 hover:bg-white border border-current/20 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
               <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
                 onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
