@@ -91,7 +91,10 @@
 
     #searchInput:-webkit-autofill,
     #searchInput:-webkit-autofill:hover,
-    #searchInput:-webkit-autofill:focus {
+    #searchInput:-webkit-autofill:focus,
+    #askInput:-webkit-autofill,
+    #askInput:-webkit-autofill:hover,
+    #askInput:-webkit-autofill:focus {
       -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
       -webkit-text-fill-color: #ffffff !important;
       transition: background-color 9999s ease-in-out 0s;
@@ -504,7 +507,9 @@
               <path stroke-linecap="round" stroke-linejoin="round"
                 d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
             </svg>
-            <input id="askInput" type="text"
+            <input id="askInput" type="search" name="aizer_jewel_query" autocomplete="off" autocorrect="off"
+              autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
+              readonly onfocus="this.removeAttribute('readonly')"
               placeholder="Ask about Internal Medicine eligibility, routing or policies..."
               class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-white placeholder-white/65 focus:outline-none" />
             <button id="jewelBtn" onclick="executeDecision()"
@@ -939,7 +944,8 @@
               <option value="Vision">Vision</option>
               <option value="Women's Health">Women's Health</option>
             </select>
-            <input id="logsSearchInput" type="search" oninput="renderCaseLogs()" placeholder="Filter logs by case, action, or agent..."
+            <input id="logsSearchInput" type="search" name="aizer_logs_filter" autocomplete="off" readonly
+              onfocus="this.removeAttribute('readonly')" oninput="renderCaseLogs()" placeholder="Filter logs by case, action, or agent..."
               class="h-9 flex-1 sm:w-64 px-3 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
           </div>
         </div>
@@ -1133,7 +1139,8 @@
             <option>Vision</option>
             <option>Women's Health</option>
           </select>
-          <input id="adminSearchInput" oninput="renderAdminList()" type="text" placeholder="Filter guidelines..."
+          <input id="adminSearchInput" type="search" name="aizer_admin_filter" autocomplete="off" readonly
+            onfocus="this.removeAttribute('readonly')" oninput="renderAdminList()" placeholder="Filter guidelines..."
             class="flex-1 min-w-[200px] h-10 px-3.5 bg-white border border-slate-200 rounded-xl text-sm" />
         </div>
 
