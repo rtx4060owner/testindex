@@ -536,7 +536,7 @@ async function formatAnswerWithLFM(query, directAnswer) {
   return text.replace(/^(?:formatted\s*answer|lfm2\.5)\s*:\s*/i, '').trim() || null;
 }
 
-function makeUnknownPayload(query, department, matchedSource = null, results = [], reason = null) {
+function makeUnknownPayload(query, department, matchedSource = null, results = [], reason = null, title = null) {
   return {
     query,
     department,
@@ -545,7 +545,7 @@ function makeUnknownPayload(query, department, matchedSource = null, results = [
     matched_source: matchedSource,
     results,
     unknown: {
-      title: "I don't know the answer based on our guidelines",
+      title: title || "I don't know the answer based on our guidelines",
       message: reason || "I couldn't find a confident match in the selected department's SOPs. Please rephrase your question with more specific details (such as visit type, patient age, insurance, or queue name), or try another department.",
     },
   };
@@ -728,14 +728,27 @@ async function decide(query, department = null, onUpdate = null) {
     };
   }
 
-  // Stage 3: Unknown fallback if models are loaded but confidence + match are too weak
+  // Stage 3: Unknown fallback if models are loaded but confidence < 50% or match is too weak
   if (!detCheck && modelsReady) {
-    const qaConf = payload.direct_fact?.confidence ?? 0;
+    const primaryConf = payload.yes_no_gate
+      ? (payload.yes_no_gate.confidence ?? 0)
+      : payload.routing_classification
+        ? (payload.routing_classification.confidence ?? 0)
+        : (payload.direct_fact?.confidence ?? 0);
     const verifConf = payload.answer_verification?.confidence ?? 0;
-    const zeroConfidenceFact = payload.mode === 'fact_lookup' && qaConf < 0.05 && verifConf < 0.25;
-    const weakFact = payload.mode === 'fact_lookup' && qaConf < 0.12 && verifConf < 0.35 && kwScore < 0.25;
-    const weakOverall = verifConf < 0.20 && kwScore === 0;
-    if (zeroConfidenceFact || weakFact || weakOverall) {
+    if (primaryConf < 0.50) {
+      const badQ = makeUnknownPayload(
+        query,
+        department,
+        bestChunk,
+        chunks,
+        'Confidence is below 50%. Please rephrase your question more clearly or include specific details (visit type, patient age, provider, or rule), or switch departments above.',
+        'Bad question — try again'
+      );
+      emitUpdate(badQ);
+      return badQ;
+    }
+    if (verifConf < 0.20 && kwScore === 0) {
       const unknownRes = makeUnknownPayload(query, department, bestChunk, chunks);
       emitUpdate(unknownRes);
       return unknownRes;
