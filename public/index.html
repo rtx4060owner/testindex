@@ -1422,10 +1422,21 @@
       if (ta) qeContentHistory.push(ta.value);
     }
 
+    function updateQeLivePreview() {
+      const ta = document.getElementById('qeContent');
+      const prev = document.getElementById('qeLivePreview');
+      if (!ta || !prev) return;
+      const bullets = extractBulletLines(ta.value);
+      prev.innerHTML = bullets.length
+        ? bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${formatCardText(b)}</span></li>`).join('')
+        : '<li class="text-xs text-slate-400 italic">Start typing above to preview card bullets...</li>';
+    }
+
     function qeUndoText() {
       const ta = document.getElementById('qeContent');
       if (!ta || !qeContentHistory.length) return;
       ta.value = qeContentHistory.pop();
+      updateQeLivePreview();
       ta.focus();
     }
 
@@ -1434,6 +1445,7 @@
       if (!ta || !ta.value) return;
       pushQeHistory();
       ta.value = '';
+      updateQeLivePreview();
       ta.focus();
     }
 
@@ -1480,6 +1492,7 @@
       }
 
       ta.value = val.slice(0, start) + replacement + val.slice(end);
+      updateQeLivePreview();
       ta.focus();
       ta.setSelectionRange(nextStart, nextEnd);
     }
@@ -1524,7 +1537,10 @@
       document.getElementById('qeDept').value = item.department || 'Internal Medicine';
       document.getElementById('qeCategory').value = item.category || 'Core Scheduling Rules';
       document.getElementById('qeKeywords').value = Array.isArray(item.keywords) ? item.keywords.join(', ') : (item.keywords || '');
-      document.getElementById('qeContent').value = item.content || '';
+      const rawContent = item.content || '';
+      const formattedLines = rawContent.includes('\n') ? rawContent : extractBulletLines(rawContent).join('\n');
+      document.getElementById('qeContent').value = formattedLines;
+      updateQeLivePreview();
       const badgesList = document.getElementById('qeBadgesList');
       if (badgesList) {
         badgesList.innerHTML = '';
@@ -4839,8 +4855,12 @@
                 class="px-2 py-1 rounded-lg hover:bg-rose-50 text-[11px] font-semibold text-rose-600 transition cursor-pointer">Clear</button>
             </div>
           </div>
-          <textarea id="qeContent" rows="5" required
+          <textarea id="qeContent" rows="5" required oninput="updateQeLivePreview()"
             class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed"></textarea>
+          <div class="mt-2.5 p-3.5 rounded-xl bg-white border border-slate-200 space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Preview (How it will look)</div>
+            <ul id="qeLivePreview" class="space-y-1.5 text-sm text-slate-700"></ul>
+          </div>
         </div>
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
