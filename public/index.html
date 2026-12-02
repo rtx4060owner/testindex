@@ -3762,39 +3762,47 @@
       ];
     }
 
+    function findKbById(id) {
+      if (!id || !Array.isArray(kbRecords)) return null;
+      return kbRecords.find(r => r.id === id) || null;
+    }
+
     function evaluatePediatricsCockpit(s) {
       // 0. Infant Fever Protocol (<= 6 weeks & >= 100.5°F)
       if (s.visit === 'infant_fever') {
+        const kb = findKbById('peds_visit_same_day');
         return {
           status: 'STOP',
           tag: 'CRITICAL · IMMEDIATE ER REFERRAL',
           title: 'Send to ER Immediately (Infant <= 6 Weeks, >= 100.5°F)',
           summary: 'Rectal temperature >= 100.5°F in an infant <= 6 weeks old requires immediate Emergency Room evaluation.',
           checklist: [
-            'Do NOT book an office visit — advise parent to go to the ER immediately.',
-            'If asked which hospital: recommend Columbia or Montefiore.',
-            'Explain that the clinic lacks the specialty equipment to safely manage neonatal fever.',
+            'Action: Do NOT book an office visit — advise parent to go to the ER immediately (Columbia or Montefiore).',
+            'Reason: Clinic lacks specialty equipment to safely manage neonatal fever.',
           ],
           ecwNote: 'Pediatrics Infant Fever Protocol (<= 6 wks, >= 100.5F): Advised immediate ER evaluation (Columbia / Montefiore).',
+          kbSource: kb,
         };
       }
 
       // 1. Stat abnormal lab immediate rule
       if (s.visit === 'te_form' && s.te_form === 'stat_lab') {
+        const kb = findKbById('peds_clinical_forms_stat_labs');
         return {
           status: 'STOP',
           tag: 'IMMEDIATE CALL · NO TE',
           title: 'Call Sherri in the Lab Immediately (Ext. 1800)',
-          summary: 'Stat abnormal labs (e.g., LabCorp Bilirubin) require an immediate phone call—do NOT send a Telephone Encounter.',
+          summary: kb?.content || 'Stat abnormal labs (e.g., LabCorp Bilirubin) require an immediate phone call to Sherri (Ext. 1800)—do NOT send a Telephone Encounter.',
           checklist: [
-            'Call Sherri in the Lab directly at Ext. 1800.',
-            'Do NOT create a TE for stat abnormal lab results.',
+            'Action: Call Sherri in the Lab directly at Ext. 1800 immediately.',
+            'TE Rule: Do NOT create a Telephone Encounter for stat abnormal lab results.',
           ],
-          ecwNote: 'Pediatrics Stat Lab: Transferred/called Sherri at Ext. 1800 immediately per protocol (no TE).',
+          ecwNote: 'Pediatrics Stat Lab: Called Sherri at Ext. 1800 immediately per protocol (no TE).',
+          kbSource: kb,
         };
       }
 
-      // 2. PE Past Due restrictions (Flu/RSV, Sick, OV, NB PE, Hos FU, Lactation, Tongue Tie exempt)
+      // 2. PE Past Due restrictions
       const peRequired =
         s.visit === 'pre_op' ||
         s.visit === 'specialty' ||
@@ -3802,119 +3810,162 @@
         (s.visit === 'te_form' && ['refill', 'imaging', 'ent_nutr_ref', 'gen_ref', 'controlled_wt'].includes(s.te_form));
 
       if (s.pe_status === 'past_due' && peRequired) {
+        const kb = findKbById('peds_referral_chart_workflow');
         return {
           status: 'STOP',
           tag: 'PE PAST DUE · SCHEDULE PE FIRST',
           title: 'Physical Exam (PE) Must Be Up-to-Date First',
-          summary: 'If PE is PAST DUE, patient is NOT entitled to referrals, specialty visits, routine vaccines, digital imaging, or routine refills.',
+          summary: kb?.content || 'When PE is past due, patient is not eligible for referrals, specialty visits, routine vaccines, digital imaging, or routine refills.',
           checklist: [
-            'Book a Physical Exam (PE / PE+SHOTS) first (or check Managed Care >= 6 mos + birthday exception).',
-            'Note: Flu and RSV vaccines on the nurse schedule are exempt from the PE rule.',
+            'Next Step: Book a Physical Exam (PE / PE+SHOTS) first (or check Managed Care >= 6 mos + birthday exception).',
+            'Exemptions: Flu/RSV/Allergy/Antibiotic shots, sick visits, OV, NB PE, Hospital FU, Lactation, and Tongue Tie do NOT require an up-to-date PE.',
           ],
-          ecwNote: 'Pediatrics: PE past due in ECW. Advised PE required prior to referral/specialty/routine vaccine/imaging/refill.',
+          ecwNote: 'Pediatrics: PE past due in eCW. Advised PE required prior to referral/specialty/routine vaccine/imaging/refill.',
+          kbSource: kb,
         };
       }
 
-      // 4. Attendance & Consent reminders
+      // Live insurance & billing baseline from current KB
+      const insKb = findKbById('peds_insurance_exceptions_selfpay');
+      const insuranceLine = insKb?.rules
+        ? `Insurance / Self-Pay: No standalone MVP, CHP, Anthem (JLJ), or HealthFirst unless Active Medicaid Secondary · Self-Pay: ${insKb.rules.self_pay_fee || '$100 Flat Rate (in-house tests included)'}.`
+        : 'Insurance / Self-Pay: No standalone MVP, CHP, Anthem (JLJ), or HealthFirst unless Active Medicaid Secondary · Self-Pay: $100 flat rate.';
+
       const attendanceNote =
         s.visit === 'vaccines'
-          ? 'Parent or Adult Sibling (18+) REQUIRED (no exceptions; 30-min observation for some vaccines).'
+          ? 'Accompaniment: Parent or Adult (18+) REQUIRED for immunizations (no exceptions).'
           : s.age_attendance === 'infant'
-            ? 'Parent or Adult Sibling (18+) REQUIRED — 12-year-old sibling NEVER permitted for infants.'
+            ? 'Accompaniment: Parent or Adult (18+) REQUIRED — 12-year-old sibling NEVER permitted for infants.'
             : s.age_attendance === 'teen_12plus' && s.visit === 'same_day'
-              ? 'Teen (12+) may attend sick visit alone ONLY with parent verbal consent documented ("Consent- [Parent First Name]").'
-              : 'Parent or Adult Sibling (18+) must accompany child under 12.';
+              ? 'Consent (12+): Teen may attend sick visit alone ONLY with parent verbal consent documented ("Consent- [Parent First Name]").'
+              : 'Accompaniment: Parent or Adult (18+) required for children under 12.';
 
-      const locNote =
+      const locShort =
         s.location_pcp === 'clear_bkt'
-          ? 'Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
+          ? 'Location: Bakertown (48 Bakertown Rd, Closed Fri–Sun; BK prefix for labs/nurses).'
           : s.location_pcp === 'clear_bg'
-            ? 'Blooming Grove (1200 Route 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
+            ? 'Location: Blooming Grove (1200 Rt 208, Closed Fri–Sun; Dr. Dina Faiden 1/line; Spanish NP PE = 30 min).'
             : s.location_pcp === 'clear_fr'
-              ? 'Forest Rd (49 Forest Rd, Open all days). HIPAA VM: location, provider, date/time only. Spanish nurse: warm-transfer to Jeanette (Ext. 1710).'
-              : 'Locations: Forest Rd (49 Forest Rd, Open all days) · Bakertown (48 Bakertown Rd, Closed Fri–Sun, BK prefix) · Blooming Grove (1200 Rt 208, Closed Fri–Sun, Dr. Dina Faiden).';
+              ? 'Location: Forest Rd (49 Forest Rd, Open all days).'
+              : 'Locations: Forest Rd (Open all days) · Bakertown (Closed Fri–Sun) · Blooming Grove (Closed Fri–Sun).';
 
-      // 6. TE / Referral / Form / Records / Lab routing
+      // 3. TE / Referral / Form / Records / Lab routing (synced to current KB)
       if (s.visit === 'te_form') {
         const teMap = {
-          refill: { q: 'PED Nurse Queue', note: 'Check Hub -> Logs -> Rx Logs (Provider = ALL). Copy full drug/dose; tag "Rx refill + all out" if completely out.' },
-          imaging: { q: 'PEDS Marisa Kraft (Ext. 1711)', note: 'PE must be up to date. For X-Rays (My Resource -> X-Ray): doctor visit + order required first (basic imaging only; no bone scans/ultrasounds).' },
-          lab_blood: { q: 'Peds Lab (Hub -> Lab)', note: 'Blood work/cultures only — PE does NOT need to be up to date. Reason: "B/W (test type)" at Forest Rd or Bakertown (BK prefix).' },
-          ent_nutr_ref: { q: 'Hayley Newton (Ext. 1909)', note: 'ENT & Nutritionist referrals go to Hayley Newton. PE must be up to date.' },
-          gen_ref: { q: 'Anisa Azeez (Ext. 1911)', note: 'General specialist referrals go to Anisa Azeez. PE must be UTD & existing Peds relationship required.' },
-          controlled_wt: { q: 'Sally Carilli', note: 'Controlled substances / anxiety / weight checks: send TE to Sally (Mon/Thu end-of-day Pink slots: Hold for Sally). Note "Parent declined to provide details" if withheld.' },
-          forms: { q: 'Alexa Puccini (Ext. 1730) / Peds TE Inbox', note: '48h turnaround; Early Head Start -> Peds TE Inbox only; NYS Med Auth Form -> Nursing Team; WIC -> OV (reason HEMO) or Peds TE queue. Drop off at west side nursing bin.' },
-          records: { q: 'Arwa Adel (Chart Action — NOT TE)', note: 'Create New Action in chart (Subject: "Medical Records Request", assign Arwa Adel, status "Not Started", 3-dots details). Proof of Address / SS letters: email medicalrecords@aizerhealth.org (1-week turnaround).' },
+          refill: { kbId: 'peds_te_medication_refills', q: 'PEDS Encounters Queue', code: 'TE · PEDS Encounters Queue', peReq: true },
+          imaging: { kbId: 'peds_te_shots_imaging', q: 'PEDS Marisa Kraft', code: 'TE · PEDS Marisa Kraft', peReq: true },
+          lab_blood: { kbId: 'peds_immunizations_labs_monitoring', q: 'Peds Lab / Nursing (Never Direct-Book)', code: 'Lab Routing (No Direct-Book)', peReq: false },
+          ent_nutr_ref: { kbId: 'peds_te_ent_nutrition_referrals', q: 'Hayley Newton', code: 'TE · Hayley Newton', peReq: true },
+          gen_ref: { kbId: 'peds_te_general_referrals', q: 'Anisa Azeez', code: 'TE · Anisa Azeez', peReq: true },
+          controlled_wt: { kbId: 'peds_te_controlled_weight', q: 'Sally Carilli', code: 'TE · Sally Carilli', peReq: true },
+          forms: { kbId: 'peds_forms_dropoff_routing', q: 'Nursing Drop-Off Bin / Peds TE Inbox (Early Head Start)', code: '48h Turnaround · West Nursing Bin', peReq: false },
+          records: { kbId: 'peds_clinical_forms_stat_labs', q: 'Arwa Adel (Chart Action — NOT TE)', code: 'Chart Action · medicalrecords@aizerhealth.org', peReq: false },
         };
-        const info = teMap[s.te_form] || { q: 'PEDS Encounters Queue', note: '' };
+        const info = teMap[s.te_form] || { kbId: null, q: 'PEDS Encounters Queue', code: 'TE Routing', peReq: false };
+        const kb = findKbById(info.kbId);
         return {
           status: 'BOOK',
           tag: 'ROUTE REQUEST',
           title: `Route to: ${info.q}`,
-          summary: info.note,
+          summary: kb?.content || `Follow current Pediatrics TE routing for ${info.q}.`,
           checklist: [
-            `PE Status: ${['forms', 'records', 'lab_blood'].includes(s.te_form) ? 'Not required for this request' : (s.pe_status === 'utd' ? 'Up-to-Date verified' : 'Required')}.`,
-            'Warm transfer required for nurse calls (Marisa 1711 · Jeanette Spanish 1710 · Alexa 1730 · Lizette 1754).',
+            `Route / Code: ${info.code}`,
+            `PE Check: ${info.peReq ? 'Up-to-Date PE verified (required).' : 'Up-to-Date PE NOT required for this request.'}`,
+            'Warm Transfer: Spanish nurse calls warm-transfer to Janette (Ext. 1710).',
           ],
-          ecwNote: `Pediatrics Request: Routed to ${info.q}. ${info.note}`,
+          ecwNote: `Pediatrics Request: Routed to ${info.q}.`,
+          kbSource: kb,
         };
       }
 
-      if (s.visit === 'tongue_tie') {
-        if (s.tongue_tie === 'over_5wks') {
-          return {
-            status: 'WARNING',
-            tag: 'OVER 5 WEEKS · EVAL & REFER OUT',
-            title: 'Tongue Tie Eval Only — Refer Out (> 5 Weeks)',
-            summary: 'In-house tongue tie procedure is only performed <= 5 weeks from delivery. Provider evaluates and refers out.',
-            checklist: [
-              'Book OV or SAME DAY for evaluation; inform caller procedure will be referred out.',
-              locNote,
-            ],
-            ecwNote: 'Pediatrics Tongue Tie (> 5 wks): Booked evaluation; provider will refer out for procedure.',
-          };
-        }
+      if (s.visit === 'tongue_tie' && s.tongue_tie === 'over_5wks') {
+        const kb = findKbById('peds_visit_tongue_tie');
+        return {
+          status: 'WARNING',
+          tag: 'OVER 5 WEEKS · EVAL & REFER OUT',
+          title: 'Tongue Tie Eval Only — Refer Out (> 5 Weeks)',
+          summary: kb?.content || 'In-house tongue tie procedure is only performed <= 5 weeks from delivery. Book OV or SAME DAY for evaluation; provider refers out.',
+          checklist: [
+            'eCW Visit Type: OV or SAME DAY (Evaluation only — inform parent procedure will be referred out).',
+            insuranceLine,
+            locShort,
+          ],
+          ecwNote: 'Pediatrics Tongue Tie (> 5 wks): Booked evaluation; provider will refer out for procedure.',
+          kbSource: kb,
+        };
       }
-      const visitRules = {
-        pe: { title: 'Book Physical Exam (PE / PE+SHOTS)', summary: '4+ siblings OK (Polinger/Frommer max 3; Khaimov Wed evening all arrive at 1st slot, >=48h cancel). Strict 4-yr & 11-yr birthday rule (never 1 day early). Commercial wait: 1 yr + 1 day. Never use Polinger orange slots. 18+ not seen in 3 yrs or married 21+ -> Internal Med.' },
-        nb_pe: { title: 'Book Newborn Physical (NB PE <= 7 wks)', summary: 'eCW newborn status ends at 7 weeks (7w+ book regular PE). Polinger: 5m/NB (Wed); Frommer: 20m (Thu); others: change regular PE to NB PE. Good Samaritan (GS) newborns are Existing Patients — note "NB, GS (or hospital), Lab ID#5" in Reason.' },
-        same_day: { title: 'Book Same-Day Sick Visit (SAME DAY)', summary: 'Same-Day Only (NOT pre-bookable). Walk-In Track 9:30 AM–12:00 PM (Mon Namanworth / Tue Aschkenasy / Wed Khaimov / Thu Dachoh). Morning pre-PE slots = sick only. Sibling sick add-ons write ADDED in caps.' },
-        ov: { title: 'Book Office Visit / Follow-Up (OV)', summary: 'Convert a same-day sick slot (Heintz stitches = 20m OV; suture removal = 10m OV any provider; WIC = reason HEMO). If PE is due, book PE + follow-up reason instead.' },
-        pre_op: { title: 'Book Pre-Op Visit (PRE OP)', summary: 'Convert a same-day sick slot. Document surgery date, type, surgeon/hospital, and "Physical UTD". Remind caller to bring required surgeon paperwork.' },
-        hos_fu: { title: 'Book Hospital / ER Follow-Up (PED HOS FU · 20m)', summary: 'Full 20-minute Light Blue slot (no adjacent double-booking; add DNB blocks for Dr. Polinger). Never delay urgent hospital FU for overdue PE.' },
+
+      // 4. Booking outcomes synced directly to current pediatrics_kb.json cards
+      const visitMap = {
+        pe: { kbId: 'peds_visit_pe', title: 'Book Physical Exam (PE / PE+SHOTS)', code: 'PE / PE+SHOTS / PE+fever (10m grid)' },
+        nb_pe: { kbId: 'peds_visit_nb_pe', title: 'Book Newborn Physical (NB PE <= 7 wks)', code: 'NB PE (5m Wed Polinger / 20m Thu Frommer)' },
+        same_day: { kbId: 'peds_visit_same_day', title: 'Book Same-Day Sick Visit (SAME DAY)', code: 'SAME DAY (Same-Day Only · Not Pre-Bookable)' },
+        ov: { kbId: 'peds_visit_ov', title: 'Book Office Visit / Follow-Up (OV)', code: 'OV (Convert same-day sick slot)' },
+        pre_op: { kbId: 'peds_visit_pre_op', title: 'Book Pre-Op Visit (PRE OP)', code: 'PRE OP (PE UTD Required)' },
+        hos_fu: { kbId: 'peds_visit_hos_fu', title: 'Book Hospital / ER Follow-Up (PED HOS FU · 20m)', code: 'PED HOS FU (20 min · No Adjacent Double-Booking)' },
         lactation: {
+          kbId: 'peds_visit_lactation',
           title: s.lactation === 'postpartum' ? 'Book Postpartum Lactation (Maria Riley 1h Tue)' : 'Book Prenatal Lactation (Maria Riley 1h Tue)',
-          summary: s.lactation === 'postpartum'
-            ? 'Route to Maria Riley first (1h Tue 9:00 AM–4:30 PM, starting Dec 1st); Heintz/Dachoh/Aschkenasy 30m only if insisted. Baby MUST accompany mother; do NOT feed right before (ideally 2–3h prior). 15-min late policy (reschedule); Lactation Intake Form at front desk.'
-            : 'Route to Maria Riley first (1h Tue 9:00 AM–4:30 PM, starting Dec 1st) for expecting mothers; Heintz/Dachoh/Aschkenasy 30m only if insisted. 15-min late policy (reschedule); Lactation Intake Form at front desk.',
+          code: 'OV (1h Maria Riley Tue / 30m PCP if insisted)',
         },
-        tongue_tie: { title: 'Book Tongue Tie Eval (OV or SAME DAY)', summary: 'In-house procedure ONLY if <= 5 weeks from delivery; if > 5 weeks, provider evaluates and refers out.' },
+        tongue_tie: { kbId: 'peds_visit_tongue_tie', title: 'Book Tongue Tie Eval (OV or SAME DAY)', code: 'OV or SAME DAY (<= 5 wks for in-house)' },
         vaccines: {
-          title: s.vaccines === 'flu_rsv' ? 'Route Flu / RSV / Shots to Nursing Team' : 'Route Routine Vaccine Request to Nursing Team',
-          summary: s.vaccines === 'flu_rsv' ? 'Warm-transfer to Pediatrics Nursing Inquiries (or TE -> PED Nurse Q). Allergy/RSV/Flu/Antibiotic injections require 30-min observation & do NOT require up-to-date PE.' : 'PE verified up-to-date. Warm-transfer to Pediatrics Nursing Inquiries (or TE -> PED Nurse Q). Parent/18+ required; 30-min observation applies.',
+          kbId: 'peds_immunizations_labs_monitoring',
+          title: s.vaccines === 'flu_rsv' ? 'Route Flu / RSV / Shots to Nursing (PE Exempt)' : 'Route Routine Vaccine Request to Nursing',
+          code: 'Nursing Inquiries / TE -> PEDS Marisa Kraft (Never Direct-Book)',
         },
-        specialty: { title: 'Book Pediatric Specialist (Live Transfer to Hayley · Ext. 1909)', summary: 'NEVER assign/route TEs directly to specialists (visit 1x/mo, do not monitor TEs). Transfer Aizer specialist booking calls live to Hayley (Ext. 1909); direct urgent help or external facility bookings to specialist\'s outside office.' },
+        specialty: {
+          kbId: 'peds_specialist_call_handling',
+          title: 'Book Pediatric Specialist (Live Transfer to Hayley)',
+          code: 'Live Transfer to Hayley (NEVER assign TEs to specialists)',
+        },
       };
-      const vr = visitRules[s.visit] || { title: 'Proceed with Pediatrics Booking', summary: 'Verify ECW chart & arrival time.' };
-      const chartChecklist = s.visit === 'nb_pe' && s.nb_child_chart === 'no'
-        ? [
+
+      const vm = visitMap[s.visit] || { kbId: null, title: 'Proceed with Pediatrics Booking', code: 'Verify eCW Visit Type' };
+      const kb = findKbById(vm.kbId);
+
+      const extraRules = [];
+      if (s.visit === 'nb_pe' && s.nb_child_chart === 'no') {
+        extraRules.push(
           s.nb_parent_chart === 'yes'
-            ? 'Add newborn to existing parent/family account (verify exact name spelling, DOB, 2 phone numbers, guarantor, insurance, pharmacy).'
-            : 'Create new family chart (verify exact name spelling, DOB, address, 2 phone numbers, guarantor, insurance, pharmacy).',
-        ]
-        : [];
+            ? 'Newborn Chart: Add to existing family account (2 phone numbers, DOB, address, guarantor, insurance, pharmacy).'
+            : 'Newborn Chart: Create new family chart (2 phone numbers, DOB, address, guarantor, insurance, pharmacy).'
+        );
+      }
+      if (s.visit === 'same_day') {
+        extraRules.push('2nd PCP Rule: Do NOT book a 2nd same-day PCP visit (route to Triage Nurse or Acute Care).');
+      }
+      if (s.visit === 'lactation') {
+        extraRules.push(
+          s.lactation === 'postpartum'
+            ? 'Lactation Prep: Baby MUST accompany mother; do not feed 2–3h prior; 15-min late = reschedule.'
+            : 'Lactation Policy: 15-min late = reschedule; Lactation Intake Form at front desk.'
+        );
+      }
+      if (s.visit === 'vaccines') {
+        extraRules.push('Observation: 30-min post-shot monitoring required (Flu, RSV, Allergy, Antibiotic).');
+      }
+      if (s.visit === 'specialty' && ['cardiology', 'rheum'].includes(s.specialty)) {
+        extraRules.push('Billing Alert: Dr. Rubin Cooper (Cardiology) & Dr. Beth Gottlieb (Rheumatology) do NOT accept UHC.');
+      }
+      if (s.visit === 'specialty' && s.specialty === 'allergy') {
+        extraRules.push('Schedule Alert: First hour of Allergy clinic is reserved for Food Challenge Only.');
+      }
+
       return {
         status: 'BOOK',
         tag: 'ELIGIBLE · BOOK APPOINTMENT',
-        title: vr.title,
-        summary: vr.summary,
+        title: vm.title,
+        summary: kb?.content || 'Verify eCW chart, visit type, and arrival time.',
         checklist: [
-          ...chartChecklist,
+          `eCW Code / Route: ${vm.code}`,
+          ...extraRules,
           attendanceNote,
-          locNote,
-          'Always document arrival time in ECW comment box.',
+          insuranceLine,
+          locShort,
         ],
-        ecwNote: `Pediatrics: ${vr.title}. ${attendanceNote} ${locNote}`,
+        ecwNote: `Pediatrics: ${vm.title}. ${attendanceNote}`,
+        kbSource: kb,
       };
     }
 
@@ -4332,26 +4383,19 @@
           <p class="text-xs mt-1.5 opacity-85 leading-relaxed">${escapeHtml(outcome.summary)}</p>
         </div>
 
-        <div class="rounded-2xl border-2 border-amber-400 bg-amber-50/95 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                </svg>
-              </span>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-950">Rules &amp; Billing</span>
-            </div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-white">Read Before Booking</span>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2A4A]">Booking &amp; Billing Essentials</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">Current KB</span>
           </div>
-          <ul class="space-y-2 text-[13px] font-medium text-slate-900">
+          <div class="space-y-1.5 text-xs text-slate-700">
             ${outcome.checklist.map(item => `
-              <li class="flex items-start gap-2 leading-snug bg-white/80 border border-amber-200/80 rounded-xl px-3 py-2">
-                <span class="text-amber-600 font-extrabold mt-0.5 shrink-0">&bull;</span>
+              <div class="flex items-start gap-2 leading-relaxed bg-slate-50/80 border border-slate-100 rounded-xl px-3 py-2">
+                <span class="text-[#1565C0] font-bold mt-0.5 shrink-0">&bull;</span>
                 <span>${formatRuleItem(item)}</span>
-              </li>
+              </div>
             `).join('')}
-          </ul>
+          </div>
         </div>
 
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
