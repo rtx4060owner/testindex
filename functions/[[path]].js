@@ -258,6 +258,43 @@ export async function onRequest({ request, env }) {
     return proxyWorker("/logs", env);
   }
 
+  if (reqPath === "/api/query-logs" && method === "GET") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    return proxyWorker("/query-logs", env);
+  }
+
+  if (reqPath === "/api/query-logs" && method === "POST") {
+    const user = await verifySessionToken(request, env);
+    if (!user) return jsonResponse({ error: "Sign in required" }, 401);
+    const body = await request.json().catch(() => null);
+    return proxyWorker("/query-logs", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query_type: body?.query_type === "jewel" ? "jewel" : "search",
+        query_text: body?.query_text || "",
+        department: body?.department || "All",
+        result_mode: body?.result_mode || "",
+        answer_summary: body?.answer_summary || "",
+        confidence: body?.confidence ?? 0,
+        agent_username: user.username,
+        agent_name: user.display_name || user.username,
+      }),
+    });
+  }
+
+  if (reqPath === "/api/query-logs" && method === "DELETE") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/query-logs", env, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: body || "{}",
+    });
+  }
+
   if (reqPath === "/api/logs" && method === "POST") {
     const user = await verifySessionToken(request, env);
     if (!user) return jsonResponse({ error: "Sign in required" }, 401);

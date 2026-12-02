@@ -6,15 +6,38 @@ import {
   checkDeterministicRules,
 } from '/js/rules.js';
 
-const NLI_MODEL = 'Xenova/nli-deberta-v3-small';
+const DEFAULT_NLI_MODEL = 'Xenova/nli-deberta-v3-small';
+const NLI_MODEL_OPTIONS = [
+  'Xenova/nli-deberta-v3-small',
+  'Xenova/nli-deberta-v3-xsmall',
+  'Xenova/mobilebert-uncased-mnli',
+];
 const QA_MODEL = 'Xenova/distilbert-base-cased-distilled-squad';
 const EMBED_MODEL = 'Xenova/bge-small-en-v1.5';
+const LFM_MODEL = 'LiquidAI/LFM2.5-350M-ONNX';
 const TRANSFORMERS_LOCAL = '/vendor/transformers/transformers.min.js';
+
+function getSelectedNliModel() {
+  try {
+    const saved = localStorage.getItem('aizer_nli_model');
+    if (saved && NLI_MODEL_OPTIONS.includes(saved)) return saved;
+  } catch { }
+  return DEFAULT_NLI_MODEL;
+}
+
+function setSelectedNliModel(modelId) {
+  const next = NLI_MODEL_OPTIONS.includes(modelId) ? modelId : DEFAULT_NLI_MODEL;
+  try { localStorage.setItem('aizer_nli_model', next); } catch { }
+  nliPipe = null;
+  return next;
+}
 
 let nliPipe = null;
 let qaPipe = null;
 let embedPipe = null;
+let lfmPipe = null;
 let loadingPromise = null;
+let lfmLoadingPromise = null;
 let activeBackend = 'not loaded';
 
 if ('serviceWorker' in navigator) {
@@ -78,15 +101,18 @@ async function ensurePersistentStorage() {
 }
 
 async function getCacheStatus() {
+  const nliModel = getSelectedNliModel();
   let nliCached = false;
   let qaCached = false;
+  let embedCached = false;
   if ('caches' in window) {
     try {
       const cache = await caches.open('transformers-cache');
       const keys = await cache.keys();
       const urls = keys.map((k) => k.url);
-      nliCached = urls.some((u) => u.includes(NLI_MODEL) && u.endsWith('.onnx'));
+      nliCached = urls.some((u) => u.includes(nliModel) && u.endsWith('.onnx'));
       qaCached = urls.some((u) => u.includes(QA_MODEL) && u.endsWith('.onnx'));
+      embedCached = urls.some((u) => u.includes(EMBED_MODEL) && u.endsWith('.onnx'));
     } catch { }
   }
   let persisted = false;
@@ -94,9 +120,11 @@ async function getCacheStatus() {
     try { persisted = await navigator.storage.persisted(); } catch { }
   }
   return {
+    nliModel,
     nliCached,
     qaCached,
-    allCached: nliCached && qaCached,
+    embedCached,
+    allCached: nliCached && qaCached && embedCached,
     persisted,
   };
 }
@@ -104,27 +132,37 @@ async function getCacheStatus() {
 async function initTransformersRuntime() {
   const { env, pipeline } = await import(TRANSFORMERS_LOCAL);
   env.allowLocalModels = false;
+  env.allowRemoteModels = true;
   env.useBrowserCache = true;
   return pipeline;
 }
 
 async function loadFromLocalCacheOnly() {
-  if (nliPipe && qaPipe) return true;
+  if (nliPipe && qaPipe && embedPipe) return true;
   const status = await getCacheStatus();
   if (!status.allCached) return false;
+  await ensurePersistentStorage();
   const device = await detectPreferredDevice();
   activeBackend = device.toUpperCase();
   const pipeline = await initTransformersRuntime();
-  nliPipe = await pipeline('zero-shot-classification', NLI_MODEL, {
-    dtype: 'q8',
-    device,
-    local_files_only: true,
-  });
-  qaPipe = await pipeline('question-answering', QA_MODEL, {
-    dtype: 'q8',
-    device,
-    local_files_only: true,
-  });
+  if (!nliPipe) {
+    nliPipe = await pipeline('zero-shot-classification', status.nliModel, {
+      dtype: 'q8',
+      device,
+    });
+  }
+  if (!qaPipe) {
+    qaPipe = await pipeline('question-answering', QA_MODEL, {
+      dtype: 'q8',
+      device,
+    });
+  }
+  if (!embedPipe) {
+    embedPipe = await pipeline('feature-extraction', EMBED_MODEL, {
+      dtype: 'q8',
+      device,
+    });
+  }
   return true;
 }
 
@@ -200,9 +238,17 @@ async function localHybridSearch(query, topK = 5, department = null) {
     }
   });
 
+  const vecMap = new Map(byVec.map(e => [e.item.id, e.score]));
+  const kwMap = new Map(byKw.map(e => [e.item.id, e.score]));
+
   return [...scoped]
     .sort((a, b) => (rrfScores.get(b.id) || 0) - (rrfScores.get(a.id) || 0))
-    .slice(0, topK);
+    .slice(0, topK)
+    .map(item => ({
+      ...item,
+      _vecScore: vecMap.get(item.id) ?? 0,
+      _kwScore: kwMap.get(item.id) ?? 0,
+    }));
 }
 
 async function search(query, topK = 6, department = null) {
@@ -228,6 +274,7 @@ async function downloadAndTestModels(onProgress) {
     const device = await detectPreferredDevice();
     activeBackend = device.toUpperCase();
 
+    const nliModel = getSelectedNliModel();
     const cacheStatus = await getCacheStatus();
     const useCacheOnly = cacheStatus.allCached;
 
@@ -267,14 +314,13 @@ async function downloadAndTestModels(onProgress) {
     const tStart = performance.now();
 
     emit({
-      stage: useCacheOnly ? `Loading NLI from PC cache...` : `Downloading NLI (${NLI_MODEL})...`,
+      stage: useCacheOnly ? `Loading NLI from PC cache...` : `Downloading NLI (${nliModel})...`,
       file: '', loadedBytes: 0, totalBytes: 0, pct: 5, device,
     });
-    nliPipe = await pipeline('zero-shot-classification', NLI_MODEL, {
+    nliPipe = await pipeline('zero-shot-classification', nliModel, {
       dtype: 'q8',
       device,
-      local_files_only: useCacheOnly,
-      progress_callback: trackProgress(`Downloading NLI (${NLI_MODEL})`, NLI_MODEL),
+      progress_callback: trackProgress(`Downloading NLI (${nliModel})`, nliModel),
     });
 
     emit({
@@ -284,7 +330,6 @@ async function downloadAndTestModels(onProgress) {
     qaPipe = await pipeline('question-answering', QA_MODEL, {
       dtype: 'q8',
       device,
-      local_files_only: useCacheOnly,
       progress_callback: trackProgress(`Downloading QA (${QA_MODEL})`, QA_MODEL),
     });
 
@@ -334,10 +379,78 @@ async function downloadAndTestModels(onProgress) {
   }
 }
 
+async function benchmarkModels(runs = 5) {
+  if (!nliPipe || !qaPipe) {
+    const loaded = await loadFromLocalCacheOnly().catch(() => false);
+    if (!loaded || !nliPipe || !qaPipe) {
+      await downloadAndTestModels();
+    }
+  }
+
+  const samples = [
+    {
+      q: 'What is the minimum age for a Vision appointment?',
+      ctx: 'Vision optometry sees patients ages 3 and older. Children under 3 years old are not seen in-house.',
+    },
+    {
+      q: 'Can a Same-Day Sick Visit be pre-booked?',
+      ctx: 'Same-Day Sick Visits cannot be pre-booked in advance (Same-Day Only).',
+    },
+    {
+      q: 'Where do I route medication prior authorizations for Adult Medicine?',
+      ctx: 'Medication Prior Authorizations and 2020 Transportation Forms must be sent to the AMED_PSS Queue, NOT the Nursing Queue.',
+    },
+  ];
+  const labels = ['Direct Factual Lookup', 'Queue Routing', 'Yes/No Eligibility'];
+
+  const summarize = (arr) => {
+    const sum = arr.reduce((a, b) => a + b, 0);
+    return {
+      avgMs: Math.round(sum / arr.length),
+      minMs: Math.round(Math.min(...arr)),
+      maxMs: Math.round(Math.max(...arr)),
+      runs: arr.length,
+    };
+  };
+
+  // Warmup pass (shader/WASM JIT)
+  const wNli0 = performance.now();
+  await nliPipe(samples[0].q, labels);
+  const nliWarmupMs = Math.round(performance.now() - wNli0);
+
+  const wQa0 = performance.now();
+  await qaPipe(samples[0].q, samples[0].ctx);
+  const qaWarmupMs = Math.round(performance.now() - wQa0);
+
+  const nliTimes = [];
+  const qaTimes = [];
+  for (let i = 0; i < runs; i++) {
+    const s = samples[i % samples.length];
+    const t0 = performance.now();
+    await nliPipe(s.q, labels);
+    nliTimes.push(performance.now() - t0);
+
+    const t1 = performance.now();
+    await qaPipe(s.q, s.ctx);
+    qaTimes.push(performance.now() - t1);
+  }
+
+  return {
+    device: activeBackend,
+    cores: navigator.hardwareConcurrency || null,
+    memoryGb: navigator.deviceMemory || null,
+    nliModel: getSelectedNliModel(),
+    qaModel: QA_MODEL,
+    nli: { warmupMs: nliWarmupMs, ...summarize(nliTimes) },
+    qa: { warmupMs: qaWarmupMs, ...summarize(qaTimes) },
+  };
+}
+
 async function clearModelCache() {
   nliPipe = null;
   qaPipe = null;
   embedPipe = null;
+  lfmPipe = null;
   kbVectorCache.clear();
   cachedKbItems = null;
   activeBackend = 'not loaded';
@@ -346,7 +459,106 @@ async function clearModelCache() {
   }
 }
 
-async function decide(query, department = null) {
+async function loadLfmFormatter(onProgress) {
+  if (lfmPipe) return { ready: true, model: LFM_MODEL };
+  if (lfmLoadingPromise) return lfmLoadingPromise;
+
+  lfmLoadingPromise = (async () => {
+    await ensurePersistentStorage();
+    const device = await detectPreferredDevice();
+    const pipeline = await initTransformersRuntime();
+    lfmPipe = await pipeline('text-generation', LFM_MODEL, {
+      dtype: 'q4',
+      device,
+      progress_callback: (info) => {
+        if (typeof onProgress === 'function') onProgress(info);
+      },
+    });
+    return { ready: true, model: LFM_MODEL, device };
+  })();
+
+  try {
+    return await lfmLoadingPromise;
+  } finally {
+    lfmLoadingPromise = null;
+  }
+}
+
+async function formatAnswerWithLFM(query, directAnswer) {
+  if (!lfmPipe) return null;
+
+  const messages = [
+    {
+      role: 'system',
+      content: [
+        'You are an answer-formatting assistant. Your task is to take a user\'s Question and a terse Direct Answer, and rewrite the Direct Answer into a complete, natural, grammatically correct sentence that directly answers the Question.',
+        '',
+        'Rules:',
+        '1. Do not add any new facts, explanations, or outside information.',
+        '2. Rely strictly on the provided Question and Direct Answer.',
+        '3. Keep the tone neutral, polite, and concise.',
+        '4. Output ONLY the formatted sentence. Do not include labels like "Formatted Answer:" or introductory filler.',
+      ].join('\n'),
+    },
+    {
+      role: 'user',
+      content: 'Question: What is the capital city of Japan?\nDirect Answer: Tokyo',
+    },
+    {
+      role: 'assistant',
+      content: 'The capital city of Japan is Tokyo.',
+    },
+    {
+      role: 'user',
+      content: `Question: ${query}\nDirect Answer: ${directAnswer}`,
+    },
+  ];
+
+  const out = await lfmPipe(messages, {
+    max_new_tokens: 120,
+    do_sample: false,
+    repetition_penalty: 1.1,
+  });
+  const generated = out?.[0]?.generated_text;
+  const text = Array.isArray(generated)
+    ? (generated[generated.length - 1]?.content || '')
+    : String(generated || '');
+  return text.replace(/^(?:formatted\s*answer|lfm2\.5)\s*:\s*/i, '').trim() || null;
+}
+
+function makeUnknownPayload(query, department, matchedSource = null, results = [], reason = null) {
+  return {
+    query,
+    department,
+    mode: 'unknown',
+    stage: 'done',
+    matched_source: matchedSource,
+    results,
+    unknown: {
+      title: "I don't know the answer based on our guidelines",
+      message: reason || "I couldn't find a confident match in the selected department's SOPs. Please rephrase your question with more specific details (such as visit type, patient age, insurance, or queue name), or try another department.",
+    },
+  };
+}
+
+async function decide(query, department = null, onUpdate = null) {
+  const emitUpdate = (p) => {
+    if (typeof onUpdate === 'function') onUpdate({ ...p });
+  };
+
+  const meaningfulTokens = query.toLowerCase().split(/\W+/).filter((t) => t.length >= 2);
+  if (query.trim().length < 3 || meaningfulTokens.length === 0) {
+    const emptyRes = makeUnknownPayload(
+      query,
+      department,
+      null,
+      [],
+      'Please type a clearer question (at least a few words about the policy, visit type, or routing you need).'
+    );
+    emitUpdate(emptyRes);
+    return emptyRes;
+  }
+
   // If models were already downloaded to this PC's cache, load them offline without any network call
   if (!nliPipe || !qaPipe) {
     await loadFromLocalCacheOnly().catch(() => false);
@@ -355,30 +567,36 @@ async function decide(query, department = null) {
   const searchData = await search(query, 5, department);
   const chunks = searchData.results || [];
   if (chunks.length === 0) {
-    return { error: 'No matching SOP rules found.', results: [] };
+    const noMatch = makeUnknownPayload(query, department, null, []);
+    emitUpdate(noMatch);
+    return noMatch;
   }
 
   let bestChunk = chunks[0];
-  const ruleIntent = classifyIntentRule(query);
-  let intentLabel = ruleIntent ? ruleIntent.label : INTENT_LABELS[2];
-  let intentScore = ruleIntent ? ruleIntent.score : 0.5;
-
-  if (!ruleIntent && nliPipe) {
-    const intentOut = await nliPipe(query, INTENT_LABELS, { multi_label: false });
-    intentLabel = intentOut.labels[0];
-    intentScore = intentOut.scores[0];
-  }
-
   const detCheck = checkDeterministicRules(query, chunks, department);
   if (detCheck?.override_chunk_id) {
     const match = chunks.find((c) => c.id === detCheck.override_chunk_id);
     if (match) bestChunk = match;
   }
 
-  const groundedInput = `SOP Rule (${bestChunk.entity}): ${bestChunk.content}\nStaff Question: ${query}`;
+  const kwScore = bestChunk._kwScore ?? keywordScore(query, bestChunk);
+  const vecScore = bestChunk._vecScore;
+
+  // Early bailout if semantic + keyword match are both very weak and no deterministic rule matched
+  if (!detCheck && vecScore !== undefined && vecScore < 0.40 && kwScore === 0) {
+    const lowMatch = makeUnknownPayload(query, department, bestChunk, chunks);
+    emitUpdate(lowMatch);
+    return lowMatch;
+  }
+
+  const ruleIntent = classifyIntentRule(query);
+  let intentLabel = ruleIntent ? ruleIntent.label : INTENT_LABELS[2];
+  let intentScore = ruleIntent ? ruleIntent.score : 0.5;
+
   const payload = {
     query,
     department,
+    stage: 'analyzing',
     detected_intent: {
       type: intentLabel,
       confidence: Number(intentScore.toFixed(4)),
@@ -387,6 +605,20 @@ async function decide(query, department = null) {
     results: chunks,
   };
 
+  // Stage 1: Show matched SOP guideline immediately while NLI/QA runs
+  emitUpdate(payload);
+
+  if (!ruleIntent && nliPipe) {
+    const intentOut = await nliPipe(query, INTENT_LABELS, { multi_label: false });
+    intentLabel = intentOut.labels[0];
+    intentScore = intentOut.scores[0];
+    payload.detected_intent = {
+      type: intentLabel,
+      confidence: Number(intentScore.toFixed(4)),
+    };
+  }
+
+  const groundedInput = `SOP Rule (${bestChunk.entity}): ${bestChunk.content}\nStaff Question: ${query}`;
   const modelsReady = Boolean(nliPipe && qaPipe);
 
   if (detCheck || intentLabel.startsWith('Eligibility')) {
@@ -458,7 +690,18 @@ async function decide(query, department = null) {
       ? payload.routing_classification.action
       : payload.direct_fact.answer;
 
+  // Stage 2: Show primary answer immediately while NLI verification runs
   if (modelsReady) {
+    payload.stage = 'verifying';
+    payload.answer_verification = {
+      supported: false,
+      verdict: 'Verifying...',
+      pending: true,
+      confidence: 0,
+      reason: null,
+    };
+    emitUpdate(payload);
+
     payload.answer_verification = await verifyAnswerWithNli(
       query,
       proposedAnswer,
@@ -475,15 +718,41 @@ async function decide(query, department = null) {
     };
   }
 
+  // Stage 3: Unknown fallback if models are loaded but confidence + match are too weak
+  if (!detCheck && modelsReady) {
+    const weakFact = payload.mode === 'fact_lookup'
+      && (payload.direct_fact?.confidence ?? 0) < 0.12
+      && (payload.answer_verification?.confidence ?? 0) < 0.35
+      && kwScore < 0.25;
+    const weakOverall = (payload.answer_verification?.confidence ?? 0) < 0.25
+      && kwScore === 0
+      && (vecScore === undefined || vecScore < 0.48);
+    if (weakFact || weakOverall) {
+      const unknownRes = makeUnknownPayload(query, department, bestChunk, chunks);
+      emitUpdate(unknownRes);
+      return unknownRes;
+    }
+  }
+
+  payload.stage = 'done';
+  payload.proposed_answer = proposedAnswer;
+  emitUpdate(payload);
   return payload;
 }
 
 window.aizerClientAI = {
   isReady: () => Boolean(nliPipe && qaPipe && embedPipe),
+  isLfmReady: () => Boolean(lfmPipe),
   getBackend: () => activeBackend,
   getCacheStatus,
+  getSelectedNliModel,
+  setSelectedNliModel,
   invalidateKbCache: () => { cachedKbItems = null; },
   downloadAndTestModels,
+  loadFromLocalCacheOnly,
+  benchmarkModels,
+  loadLfmFormatter,
+  formatAnswerWithLFM,
   clearModelCache,
   search,
   decide,

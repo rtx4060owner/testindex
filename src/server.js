@@ -469,6 +469,42 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, await fetchWorkerJson("/logs"), req);
     }
 
+    if (reqPath === "/api/query-logs" && req.method === "GET") {
+      requireAdmin(req);
+      return sendJson(res, 200, await fetchWorkerJson("/query-logs"), req);
+    }
+
+    if (reqPath === "/api/query-logs" && req.method === "POST") {
+      const user = requireUserAuth(req);
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/query-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query_type: body?.query_type === "jewel" ? "jewel" : "search",
+          query_text: body?.query_text || "",
+          department: body?.department || "All",
+          result_mode: body?.result_mode || "",
+          answer_summary: body?.answer_summary || "",
+          confidence: body?.confidence ?? 0,
+          agent_username: user.username,
+          agent_name: user.display_name || user.username,
+        }),
+      });
+      return sendJson(res, 201, data, req);
+    }
+
+    if (reqPath === "/api/query-logs" && req.method === "DELETE") {
+      requireAdmin(req);
+      const body = await readJsonBody(req).catch(() => ({}));
+      const data = await fetchWorkerJson("/query-logs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/api/settings" && req.method === "GET") {
       requireUserAuth(req);
       return sendJson(res, 200, await fetchWorkerJson("/settings"), req);

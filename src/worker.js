@@ -78,6 +78,12 @@ async function ensureSettingsTable(env) {
   ).run();
 }
 
+async function ensureQueryLogsTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS query_logs (id TEXT PRIMARY KEY, query_type TEXT NOT NULL, query_text TEXT NOT NULL, department TEXT NOT NULL DEFAULT 'All', result_mode TEXT NOT NULL DEFAULT '', answer_summary TEXT NOT NULL DEFAULT '', confidence REAL NOT NULL DEFAULT 0, agent_username TEXT NOT NULL DEFAULT 'agent', agent_name TEXT NOT NULL DEFAULT 'agent', created_at TEXT NOT NULL)"
+  ).run();
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -360,6 +366,71 @@ export default {
       if (!id) return json({ error: "id is required" }, 400);
       await env.DB.prepare("DELETE FROM case_logs WHERE id = ?").bind(id).run();
       return json({ status: "deleted", id });
+    }
+
+    // 10b. Admin Search & Ask Jewel Query Logs
+    if (url.pathname === "/query-logs" && request.method === "GET") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureQueryLogsTable(env);
+      const { results } = await env.DB.prepare(
+        "SELECT id, query_type, query_text, department, result_mode, answer_summary, confidence, agent_username, agent_name, created_at FROM query_logs ORDER BY created_at DESC LIMIT 300"
+      ).all();
+      return json({ logs: results || [] });
+    }
+
+    if (url.pathname === "/query-logs" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureQueryLogsTable(env);
+      const body = await request.json().catch(() => null);
+      const query_type = body?.query_type === "jewel" ? "jewel" : "search";
+      const query_text = typeof body?.query_text === "string" ? body.query_text.trim().slice(0, 500) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "All";
+      const result_mode = typeof body?.result_mode === "string" ? body.result_mode.trim().slice(0, 40) : "";
+      const answer_summary = typeof body?.answer_summary === "string" ? body.answer_summary.trim().slice(0, 500) : "";
+      const confidence = Number.isFinite(Number(body?.confidence)) ? Number(body.confidence) : 0;
+      const agent_username = typeof body?.agent_username === "string" ? body.agent_username.trim().slice(0, 64) : "agent";
+      const agent_name = typeof body?.agent_name === "string" ? body.agent_name.trim().slice(0, 100) : agent_username;
+      if (!query_text) return json({ error: "query_text is required" }, 400);
+      const log = {
+        id: crypto.randomUUID(),
+        query_type,
+        query_text,
+        department,
+        result_mode,
+        answer_summary,
+        confidence,
+        agent_username,
+        agent_name,
+        created_at: new Date().toISOString(),
+      };
+      await env.DB.prepare(
+        "INSERT INTO query_logs (id, query_type, query_text, department, result_mode, answer_summary, confidence, agent_username, agent_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        log.id,
+        log.query_type,
+        log.query_text,
+        log.department,
+        log.result_mode,
+        log.answer_summary,
+        log.confidence,
+        log.agent_username,
+        log.agent_name,
+        log.created_at
+      ).run();
+      return json({ status: "ok", log }, 201);
+    }
+
+    if (url.pathname === "/query-logs" && request.method === "DELETE") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureQueryLogsTable(env);
+      const body = await request.json().catch(() => null);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      if (id) {
+        await env.DB.prepare("DELETE FROM query_logs WHERE id = ?").bind(id).run();
+      } else {
+        await env.DB.prepare("DELETE FROM query_logs").run();
+      }
+      return json({ status: "deleted" });
     }
 
     // 11. App Settings (Disabled Departments)
