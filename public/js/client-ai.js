@@ -174,8 +174,18 @@ function dotProduct(a, b) {
   return sum;
 }
 
+const KW_STOPWORDS = new Set([
+  'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'a', 'an', 'and', 'or', 'but',
+  'in', 'on', 'at', 'to', 'for', 'of', 'with', 'from', 'by', 'as', 'do', 'does', 'did',
+  'can', 'could', 'will', 'would', 'should', 'may', 'might', 'what', 'when', 'where',
+  'who', 'why', 'how', 'which', 'this', 'that', 'these', 'those', 'it', 'its', 'my', 'your',
+]);
+
 function keywordScore(query, item) {
-  const tokens = query.toLowerCase().split(/\W+/).filter(t => t.length >= 2);
+  const tokens = query
+    .toLowerCase()
+    .split(/\W+/)
+    .filter(t => t.length >= 2 && !KW_STOPWORDS.has(t));
   if (!tokens.length) return 0;
   const hay = `${item.entity || ''} ${item.keywords || ''} ${item.category || ''} ${item.content || ''}`.toLowerCase();
   let hits = 0;
@@ -582,8 +592,8 @@ async function decide(query, department = null, onUpdate = null) {
   const kwScore = bestChunk._kwScore ?? keywordScore(query, bestChunk);
   const vecScore = bestChunk._vecScore;
 
-  // Early bailout if semantic + keyword match are both very weak and no deterministic rule matched
-  if (!detCheck && vecScore !== undefined && vecScore < 0.40 && kwScore === 0) {
+  // Early bailout if semantic + keyword match are both weak and no deterministic rule matched
+  if (!detCheck && vecScore !== undefined && vecScore < 0.48 && kwScore === 0) {
     const lowMatch = makeUnknownPayload(query, department, bestChunk, chunks);
     emitUpdate(lowMatch);
     return lowMatch;
@@ -720,14 +730,12 @@ async function decide(query, department = null, onUpdate = null) {
 
   // Stage 3: Unknown fallback if models are loaded but confidence + match are too weak
   if (!detCheck && modelsReady) {
-    const weakFact = payload.mode === 'fact_lookup'
-      && (payload.direct_fact?.confidence ?? 0) < 0.12
-      && (payload.answer_verification?.confidence ?? 0) < 0.35
-      && kwScore < 0.25;
-    const weakOverall = (payload.answer_verification?.confidence ?? 0) < 0.25
-      && kwScore === 0
-      && (vecScore === undefined || vecScore < 0.48);
-    if (weakFact || weakOverall) {
+    const qaConf = payload.direct_fact?.confidence ?? 0;
+    const verifConf = payload.answer_verification?.confidence ?? 0;
+    const zeroConfidenceFact = payload.mode === 'fact_lookup' && qaConf < 0.05 && verifConf < 0.25;
+    const weakFact = payload.mode === 'fact_lookup' && qaConf < 0.12 && verifConf < 0.35 && kwScore < 0.25;
+    const weakOverall = verifConf < 0.20 && kwScore === 0;
+    if (zeroConfidenceFact || weakFact || weakOverall) {
       const unknownRes = makeUnknownPayload(query, department, bestChunk, chunks);
       emitUpdate(unknownRes);
       return unknownRes;
