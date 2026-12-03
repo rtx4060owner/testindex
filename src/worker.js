@@ -474,7 +474,11 @@ export default {
       if (!query) return json({ error: "Query is required" }, 400);
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
+      const qaCandidates = getMatchingBackendQAs(query, department, 5);
       const criteria = {};
+      for (const qa of qaCandidates) {
+        criteria[qa.id] = `${qa.tag} — ${qa.answer}`.slice(0, 240);
+      }
       for (const c of candidates) {
         if (!c || typeof c.id !== "string") continue;
         const id = c.id.trim().slice(0, 120);
@@ -557,6 +561,8 @@ export default {
       }
       const latencyMs = Date.now() - t0;
 
+      const matchedQa = isRelevant ? qaCandidates.find(q => q.id === bestChoice) || null : null;
+
       return json({
         status: "ok",
         model: jevData.model || "jev-1.14.0",
@@ -564,6 +570,7 @@ export default {
         isRelevant,
         relevanceScore,
         matchedId: bestChoice === "none_of_the_above" ? null : bestChoice,
+        qaAnswer: matchedQa ? { id: matchedQa.id, tag: matchedQa.tag, answer: matchedQa.answer } : null,
         confidence,
         yesNo,
         probabilities: jevData.answers.best_rule?.probabilities || {},
@@ -574,6 +581,163 @@ export default {
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });
   },
 };
+
+const BACKEND_QA_BANK = [
+  {
+    id: "qa_clinic_phone",
+    department: "All",
+    tag: "Aizer Health Directory",
+    keywords: "our phone number clinic main call contact telephone",
+    answer: "Aizer Health Main Phone: 845-782-3242 (Pediatrics Fax: 845-782-2145 | Internal Medicine Fax: 855-592-1423).",
+  },
+  {
+    id: "qa_clinic_fax",
+    department: "All",
+    tag: "Aizer Health Directory",
+    keywords: "fax number pediatrics internal medicine vision",
+    answer: "Fax Numbers — Pediatrics: 845-782-2145 | Internal Medicine: 855-592-1423 | Vision: 845-250-1155.",
+  },
+  {
+    id: "qa_locations_addresses",
+    department: "All",
+    tag: "Clinic Locations & Addresses",
+    keywords: "address location where forest bakertown blooming grove directions",
+    answer: "Locations — Forest Rd (FR): 49 Forest Rd. (Shopping Center) | Bakertown (BKT): 48 Bakertown Rd. (Business Center) | Blooming Grove: 1200 Route 208, Blooming Grove.",
+  },
+  {
+    id: "qa_peds_hours",
+    department: "Pediatrics",
+    tag: "Clinic Hours & Days Open",
+    keywords: "hours open closed sunday friday weekend days",
+    answer: "Forest Rd (FR) is Open All Days (including Friday & Sunday). Bakertown (BKT) and Blooming Grove are Closed Friday–Sunday.",
+  },
+  {
+    id: "qa_medical_records",
+    department: "All",
+    tag: "Medical Records & Letters",
+    keywords: "medical records proof of address letter email amy arwa ext 2100",
+    answer: "Medical Records & Proof of Address Letters: medicalrecords@aizerhealth.org (Arwa 'Amy' Adel at Ext. 2100).",
+  },
+  {
+    id: "qa_propio_translation",
+    department: "All",
+    tag: "Translation / Interpreter Line",
+    keywords: "translation interpreter language propio spanish yiddish phone",
+    answer: "Propio Translation Phone: 845-478-1090. For Spanish-speaking Pediatrics callers needing a nurse, warm-transfer to Jeannette Alcantara (Ext. 1710) when available.",
+  },
+  {
+    id: "qa_stat_abnormal_labs",
+    department: "Pediatrics",
+    tag: "Stat Abnormal Lab Results",
+    keywords: "stat abnormal lab results bilirubin labcorp sherri ext 1800",
+    answer: "Stat Abnormal Lab Results (e.g., LabCorp Bilirubin): DO NOT CREATE A TE — immediately call Sherri in the Lab at Ext. 1800 (always answered).",
+  },
+  {
+    id: "qa_phone_greeting",
+    department: "All",
+    tag: "Phone Etiquette & Verification",
+    keywords: "greeting script answer phone rings verify dob name",
+    answer: "Answer within 3 rings ('Thank you for calling Aizer Health, this is [Name], how can I help you?') and verify patient name + DOB before opening charts.",
+  },
+  {
+    id: "qa_walkin_policy",
+    department: "Pediatrics",
+    tag: "Walk-In Policy",
+    keywords: "walk in walk-in walkins sick physical pre-op specialty",
+    answer: "Walk-Ins are accepted for SICK VISITS ONLY — never for Physical Exams, Pre-Ops, or Specialty visits.",
+  },
+  {
+    id: "qa_hipaa_voicemail",
+    department: "All",
+    tag: "HIPAA & Voicemail Policy",
+    keywords: "voicemail message hipaa parent father confirm",
+    answer: "May confirm appointments with a household parent (including father). NEVER leave sensitive clinical details in voicemails — state ONLY: (1) Office location, (2) Provider name, (3) Date & time.",
+  },
+  {
+    id: "qa_nb_pe_cutoff",
+    department: "Pediatrics",
+    tag: "Newborn Physical Cutoff",
+    keywords: "newborn physical cutoff weeks age 7 weeks nb pe",
+    answer: "eCW recognizes Newborn Physical (NB PE) up to 7 weeks. At 7 weeks or older, book a regular Physical Exam (PE).",
+  },
+  {
+    id: "qa_pe_duration",
+    department: "Pediatrics",
+    tag: "Physical Exam Duration",
+    keywords: "pe duration minutes how long physical exam 10 20 30",
+    answer: "PE Duration: Under 1 year = 10 min (Dr. Polinger = 5 min for NB PE); 1 year and older = 20 min; New patients / special-needs = 30 min.",
+  },
+  {
+    id: "qa_sibling_cap",
+    department: "Pediatrics",
+    tag: "Sibling Physical Cap",
+    keywords: "siblings how many max physicals family double book",
+    answer: "Physicals are capped at a strict maximum of 3 siblings at a time. Double-booking is allowed for sick visits only (max 8–9 patients/hour).",
+  },
+  {
+    id: "qa_wic_form",
+    department: "Pediatrics",
+    tag: "WIC Form Request",
+    keywords: "wic form hemo ov te",
+    answer: "WIC Form Request: Book as OV with reason HEMO, OR send TE to Peds Telephone Encounter queue.",
+  },
+  {
+    id: "qa_nys_med_form",
+    department: "Pediatrics",
+    tag: "NYS Medication Auth Form",
+    keywords: "nys medication authorization school form nurse te",
+    answer: "NYS Medication Authorization Form: Create a TE and route to Nursing Team with medication name, parent instructions, and return destination.",
+  },
+  {
+    id: "qa_form_dropoff",
+    department: "Pediatrics",
+    tag: "Forms Drop-Off & Turnaround",
+    keywords: "forms drop off turnaround 48 hours early head start bin",
+    answer: "Check chart for up-to-date PE/immunizations first; front desk delivers completed parent forms to the West Nursing Station bin (48-hour turnaround; nurse calls when ready).",
+  },
+  {
+    id: "qa_med_refill",
+    department: "Pediatrics",
+    tag: "Medication Refill Requests",
+    keywords: "medication refill rx prescription controlled adderall weight",
+    answer: "Medication Refills: Route TE to PEDS Encounters queue, verify PE is up to date, copy exact drug name & prescribing MD, tag HIGH PRIORITY if out (controlled meds require a weight check every 3 months).",
+  },
+  {
+    id: "qa_infant_fever",
+    department: "Pediatrics",
+    tag: "Infant Fever <= 6 Weeks",
+    keywords: "infant baby fever 100.5 6 weeks newborn urgent er",
+    answer: "Infant Fever <= 6 weeks (>= 100.5F): Immediate ER / Triage Nurse escalation — do NOT book a routine slot without clinical triage.",
+  },
+  {
+    id: "qa_insurance_uhc",
+    department: "Pediatrics",
+    tag: "Insurance & Check-In",
+    keywords: "insurance uhc united healthcare cooper gottlieb copay check in",
+    answer: "At Check-In: verify name, DOB, address, provider, visit type, active insurance (Dr. Cooper & Dr. Gottlieb do NOT accept UHC), review eCW Billing Alerts, collect copay, mark arrived.",
+  },
+  {
+    id: "qa_vision_phone",
+    department: "Vision",
+    tag: "Vision Directory",
+    keywords: "vision phone fax eye optometry",
+    answer: "Vision Department — Phone: 845-517-1902 / 845-367-6090 | Fax: 845-250-1155.",
+  },
+];
+
+function getMatchingBackendQAs(query, department, limit = 5) {
+  const stop = new Set(["a","an","the","is","are","was","were","do","does","what","whats","when","where","who","how","to","of","in","on","at","for","with","my","our","we","i"]);
+  const tokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
+  const eligible = BACKEND_QA_BANK.filter(q => q.department === "All" || q.department === department);
+  const scored = eligible.map(q => {
+    const hay = `${q.tag} ${q.keywords} ${q.answer}`.toLowerCase();
+    let score = 0;
+    for (const t of tokens) if (hay.includes(t)) score += 1;
+    if (q.department === department) score += 0.25;
+    return { q, score };
+  });
+  return scored.sort((a, b) => b.score - a.score).slice(0, limit).map(x => x.q);
+}
 
 async function ingestData(chunks, env, append = false) {
   if (!append) {
