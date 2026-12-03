@@ -300,6 +300,7 @@
           <option value="Internal Medicine" class="text-slate-900">Internal Medicine</option>
           <option value="Acute Care" class="text-slate-900">Acute Care</option>
           <option value="Behavioral Health" class="text-slate-900">Behavioral Health</option>
+          <option value="Dental" class="text-slate-900">Dental</option>
           <option value="Pediatrics" class="text-slate-900">Pediatrics</option>
           <option value="Podiatry" class="text-slate-900">Podiatry</option>
           <option value="Vision" class="text-slate-900">Vision</option>
@@ -1016,6 +1017,7 @@
             <option value="Internal Medicine">Internal Medicine</option>
             <option value="Acute Care">Acute Care</option>
             <option value="Behavioral Health">Behavioral Health</option>
+            <option value="Dental">Dental</option>
             <option value="Pediatrics">Pediatrics</option>
             <option value="Podiatry">Podiatry</option>
             <option value="Vision">Vision</option>
@@ -1054,6 +1056,7 @@
               <option value="Internal Medicine">Internal Medicine</option>
               <option value="Acute Care">Acute Care</option>
               <option value="Behavioral Health">Behavioral Health</option>
+              <option value="Dental">Dental</option>
               <option value="Pediatrics">Pediatrics</option>
               <option value="Podiatry">Podiatry</option>
               <option value="Vision">Vision</option>
@@ -1177,6 +1180,7 @@
                 <option value="Internal Medicine">Internal Medicine</option>
                 <option value="Acute Care">Acute Care</option>
                 <option value="Behavioral Health">Behavioral Health</option>
+                <option value="Dental">Dental</option>
                 <option value="Pediatrics">Pediatrics</option>
                 <option value="Podiatry">Podiatry</option>
                 <option value="Vision">Vision</option>
@@ -1302,6 +1306,7 @@
                 <option>Internal Medicine</option>
                 <option>Acute Care</option>
                 <option>Behavioral Health</option>
+                <option>Dental</option>
                 <option>Pediatrics</option>
                 <option>Podiatry</option>
                 <option>Vision</option>
@@ -1354,6 +1359,7 @@
             <option>Internal Medicine</option>
             <option>Acute Care</option>
             <option>Behavioral Health</option>
+            <option>Dental</option>
             <option>Pediatrics</option>
             <option>Podiatry</option>
             <option>Vision</option>
@@ -1403,12 +1409,14 @@
       foot: `<path d="M8 3c-1 4-2 8-1 12 .5 2.5 2.5 5 5.5 5H19a2 2 0 0 0 0-4h-3c-2 0-3.2-1.2-3.6-3.2L11 3"/>`,
       eye: `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`,
       female: `<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>`,
+      tooth: `<path d="M7 3C4.5 3 3 5 3 8c0 3.5 1.5 6 2 10 .3 2 1.2 3 2.2 3s1.5-1.5 2-3.5c.4-1.5 1.2-2.5 2.8-2.5s2.4 1 2.8 2.5c.5 2 1 3.5 2 3.5s1.9-1 2.2-3c.5-4 2-6.5 2-10 0-3-1.5-5-4-5-1.6 0-2.8.8-5 .8S8.6 3 7 3z"/>`,
     };
 
     const DEPARTMENTS = [
       { id: 'internal_medicine', dbName: 'Internal Medicine', title: 'Internal Medicine', description: 'Adult Primary Care, Specialty Referrals & Scheduling SOPs', image: '/icons/aizer-icons-v2_InternalMedicine.avif', icon: 'stethoscope', isActive: true },
       { id: 'acute_care', dbName: 'Acute Care', title: 'Acute Care', description: 'Walk-in Urgent Visits & Same-Day Triage', image: '/icons/aizer-icons-v2_AcuteCare.avif', icon: 'heart_pulse', isActive: true },
       { id: 'behavioral_health', dbName: 'Behavioral Health', title: 'Behavioral Health', description: 'Psychiatry, Counseling & Therapy Scheduling', image: '/icons/aizer-icons-v2_BehavioralHealth.avif', icon: 'brain', isActive: true },
+      { id: 'dental', dbName: 'Dental', title: 'Dental', description: 'Cleanings, Restorative, Root Canals, Crowns & Emergencies', image: '/icons/aizer-icons-v2_Dental.avif', icon: 'tooth', isActive: true },
       { id: 'pediatrics', dbName: 'Pediatrics', title: 'Pediatrics', description: 'Well-Child Exams, Immunizations & Sick Visits', image: '/icons/aizer-icons-v2_Pediatrics.avif', icon: 'cube', isActive: true },
       { id: 'podiatry', dbName: 'Podiatry', title: 'Podiatry', description: 'Foot & Ankle Care, Diabetic Foot Exams', image: '/icons/aizer-icons-v2_Podiatry.avif', icon: 'foot', isActive: true },
       { id: 'vision', dbName: 'Vision', title: 'Vision', description: 'Optometry, Eye Exams & Optical Services', image: '/icons/aizer-icons-v2_Vision.avif', icon: 'eye', isActive: true },
@@ -5330,6 +5338,7 @@
               <option>Internal Medicine</option>
               <option>Acute Care</option>
               <option>Behavioral Health</option>
+              <option>Dental</option>
               <option>Pediatrics</option>
               <option>Podiatry</option>
               <option>Vision</option>
@@ -6183,7 +6192,7 @@
       }
     }
 
-    const LOG_DEPARTMENTS = ['Internal Medicine', 'Acute Care', 'Behavioral Health', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health", 'General'];
+    const LOG_DEPARTMENTS = ['Internal Medicine', 'Acute Care', 'Behavioral Health', 'Dental', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health", 'General'];
 
     async function saveEditedCaseLog(id) {
       const deptEl = document.getElementById(`editLogDept-${id}`);
