@@ -101,6 +101,13 @@ export default {
       return json({ status: "success", indexed: chunks.length, append });
     }
 
+    // 1.5 Reindex all D1 kb_chunks into Vectorize (Admin)
+    if (url.pathname === "/vectorize/reindex" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      const count = await reindexVectorizeFromD1(env);
+      return json({ status: "ok", reindexed: count });
+    }
+
     // 2. Fetch all structured KB items (with optional ?department= filter)
     if (url.pathname === "/kb" && request.method === "GET") {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
@@ -443,15 +450,29 @@ export default {
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
       const qaCandidates = getMatchingBackendQAs(query, department, 5);
+      const semanticCandidates = await getSemanticAtomicCandidates(query, department, env, 10).catch(() => []);
       const criteria = {};
       for (const qa of qaCandidates) {
         criteria[qa.id] = `${qa.tag} — ${qa.answer}`.slice(0, 240);
       }
+      // Merge Vectorize semantic sub-rules first, then client keyword/entity candidates (max 18 KB sub-rules)
+      let kbCount = 0;
+      for (const sc of semanticCandidates) {
+        if (kbCount >= 18) break;
+        if (!criteria[sc.id]) {
+          criteria[sc.id] = sc.label.slice(0, 240);
+          kbCount++;
+        }
+      }
       for (const c of candidates) {
+        if (kbCount >= 18) break;
         if (!c || typeof c.id !== "string") continue;
         const id = c.id.trim().slice(0, 120);
         const label = typeof c.label === "string" && c.label.trim() ? c.label.trim().slice(0, 240) : id;
-        if (id) criteria[id] = label;
+        if (id && !criteria[id]) {
+          criteria[id] = label;
+          kbCount++;
+        }
       }
       criteria["none_of_the_above"] = "Query is unrelated to these clinic guidelines or out of scope";
 
@@ -1573,13 +1594,97 @@ async function hybridSearch(query, topK, department, env) {
     .slice(0, topK);
 }
 
-async function runVectorSearch(query, limit, env) {
+async function reindexVectorizeFromD1(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, department, category, entity, keywords, content FROM kb_chunks"
+  ).all();
+  const rows = results || [];
+  const vectors = [];
+  for (let i = 0; i < rows.length; i += 25) {
+    const batch = rows.slice(i, i + 25);
+    const texts = batch.map((r) => `[${r.department || "Pediatrics"}] ${r.category} - ${r.entity}. Keywords: ${r.keywords || ""}. ${r.content}`);
+    const emb = await env.AI.run("@cf/baai/bge-small-en-v1.5", { text: texts });
+    batch.forEach((r, idx) => {
+      if (emb?.data?.[idx]) {
+        vectors.push({
+          id: r.id,
+          values: emb.data[idx],
+          metadata: {
+            department: r.department || "Pediatrics",
+            category: r.category || "",
+            entity: r.entity || "",
+          },
+        });
+      }
+    });
+  }
+  for (let i = 0; i < vectors.length; i += 50) {
+    await env.VECTORIZE.upsert(vectors.slice(i, i + 50));
+  }
+  return vectors.length;
+}
+
+function splitRecordIntoAtomicSubRulesWorker(record) {
+  const raw = String(record.content || "").trim();
+  const fallbackText = record.entity || record.id || "";
+  if (!raw) return [{ id: record.id, text: fallbackText }];
+  const lines = raw.split(/\n+/).map((s) => s.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+  const parts = [];
+  for (const line of lines) {
+    const subParts = line
+      .split(/(?<=[.!?])\s+(?=[A-Z][A-Za-z0-9 &/()'-]{2,55}:)/g)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const sp of subParts) parts.push(sp);
+  }
+  if (parts.length <= 1) return [{ id: record.id, text: parts[0] || raw }];
+  return parts.map((text, idx) => ({ id: `${record.id}::sub_${idx}`, text }));
+}
+
+async function getSemanticAtomicCandidates(query, department, env, limit = 10) {
+  if (!env.VECTORIZE || !env.AI) return [];
+  const matches = await runVectorSearch(query, 35, env, "all");
+  const deptIds = matches
+    .filter((m) => (m.metadata?.department || "Pediatrics") === department)
+    .slice(0, 5)
+    .map((m) => m.id);
+  if (deptIds.length === 0) return [];
+
+  const placeholders = deptIds.map(() => "?").join(", ");
+  const { results } = await env.DB.prepare(
+    `SELECT id, department, category, entity, content, rules FROM kb_chunks WHERE id IN (${placeholders})`
+  ).bind(...deptIds).all();
+  const rowMap = new Map((results || []).map((r) => [r.id, r]));
+
+  const out = [];
+  for (const id of deptIds) {
+    const r = rowMap.get(id);
+    if (!r) continue;
+    let parsedRules = {};
+    try { parsedRules = JSON.parse(r.rules || "{}"); } catch {}
+    const queueVal = parsedRules.queue || parsedRules.routed_to || "";
+    const subs = splitRecordIntoAtomicSubRulesWorker(r);
+    for (const sub of subs) {
+      const label = [
+        r.entity || r.id,
+        r.category ? `[${r.category}]` : "",
+        queueVal ? `Queue: ${queueVal}` : "",
+        sub.text.slice(0, 180),
+      ].filter(Boolean).join(" — ");
+      out.push({ id: sub.id, label });
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+async function runVectorSearch(query, limit, env, returnMetadata = "none") {
   const embedding = await env.AI.run("@cf/baai/bge-small-en-v1.5", {
     text: [query],
   });
   const matches = await env.VECTORIZE.query(embedding.data[0], {
     topK: limit,
-    returnMetadata: "none",
+    returnMetadata,
   });
   return matches.matches || [];
 }
