@@ -1105,78 +1105,71 @@
         </div>
 
         <!-- Client-Side Browser AI Models Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900">Browser AI Models (Hugging Face)</h2>
-                <span id="adminAiCacheBadge"
-                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Checking
-                  cache...</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">Downloaded once &amp; persisted in browser storage (works offline
-                even if Hugging Face or this server goes down).</p>
+        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <h2 class="text-sm font-bold text-slate-900">Browser AI Models</h2>
+              <span id="adminAiCacheBadge"
+                class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Checking cache...</span>
             </div>
+          </summary>
+          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
             <div class="flex flex-wrap items-center gap-2">
               <select id="adminNliModelSelect" onchange="onAdminNliModelChange(this.value)"
                 title="Select NLI model to test or use"
                 class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none">
-                <option value="Xenova/nli-deberta-v3-small">NLI: deberta-v3-small (164.5 MB · Default)</option>
-                <option value="Xenova/nli-deberta-v3-xsmall">NLI: deberta-v3-xsmall (83.2 MB · 2× smaller)</option>
-                <option value="Xenova/mobilebert-uncased-mnli">NLI: mobilebert-mnli (25.7 MB · 6× smaller)</option>
+                <option value="Xenova/nli-deberta-v3-small">deberta-v3-small (164.5 MB)</option>
+                <option value="Xenova/nli-deberta-v3-xsmall">deberta-v3-xsmall (83.2 MB)</option>
+                <option value="Xenova/mobilebert-uncased-mnli">mobilebert-mnli (25.7 MB)</option>
               </select>
               <button id="adminDownloadAiBtn" type="button" onclick="downloadAndTestAdminAI()"
-                class="px-4 py-2 rounded-xl bg-[#1565C0] hover:bg-[#0F4C97] text-white text-xs font-semibold transition">
-                Download &amp; Test AI Models
+                class="px-3.5 py-1.5 rounded-xl bg-[#1565C0] hover:bg-[#0F4C97] text-white text-xs font-semibold transition">
+                Download &amp; Test
               </button>
               <button id="adminBenchmarkAiBtn" type="button" onclick="benchmarkAdminAI()"
-                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition">
-                Benchmark NLI &amp; QA
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition">
+                Benchmark
               </button>
               <button id="adminTestJevBtn" type="button" onclick="testAdminJev()"
-                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
                 Test Jewel
               </button>
               <button id="adminClearAiCacheBtn" type="button" onclick="clearAdminAICache()"
-                class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
+                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
                 Clear Cache
               </button>
             </div>
-          </div>
 
-          <div id="adminAiProgressWrap" class="hidden space-y-1.5">
-            <div class="flex items-center justify-between text-xs font-medium text-slate-600">
-              <span id="adminAiProgressText">Preparing...</span>
-              <span id="adminAiProgressPct" class="font-mono font-bold text-slate-800">0%</span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-              <div id="adminAiProgressBar" class="h-full bg-[#1565C0] transition-all duration-150" style="width: 0%">
+            <div id="adminAiProgressWrap" class="hidden space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+                <span id="adminAiProgressText">Preparing...</span>
+                <span id="adminAiProgressPct" class="font-mono font-bold text-slate-800">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div id="adminAiProgressBar" class="h-full bg-[#1565C0] transition-all duration-150" style="width: 0%">
+                </div>
               </div>
             </div>
-          </div>
 
-          <div id="adminAiTestResult"
-            class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap text-slate-700">
+            <div id="adminAiTestResult"
+              class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap text-slate-700">
+            </div>
           </div>
-        </div>
+        </details>
 
-        <!-- Google Doc Daily Sync (1:00 PM Cairo) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+        <!-- Google Doc Daily Sync -->
+        <div class="bg-white border border-slate-200 rounded-2xl px-5 py-3.5 space-y-3 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-slate-900">Google Doc SOP Sync (Daily 1:00 PM Cairo)</h2>
-                <span id="adminDocSyncBadge"
-                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not
-                  checked</span>
-              </div>
-              <p id="adminDocSyncMeta" class="text-xs text-slate-500 mt-0.5">
-                Compares synced department KBs against their official Google Docs and stages updates for your approval.
-              </p>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-sm font-bold text-slate-900">Google Doc Sync</h2>
+              <span id="adminDocSyncBadge"
+                class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not checked</span>
+              <span id="adminDocSyncMeta" class="text-xs text-slate-400"></span>
             </div>
             <div class="flex items-center gap-2">
               <select id="adminDocSyncDept" class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-                <option value="ALL">All Synced Docs</option>
+                <option value="ALL">All Docs</option>
                 <option value="Internal Medicine">Internal Medicine</option>
                 <option value="Acute Care">Acute Care</option>
                 <option value="Behavioral Health">Behavioral Health</option>
@@ -1189,8 +1182,7 @@
               <button type="button" onclick="loadAdminDocSync()"
                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
               <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
-                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check
-                Now</button>
+                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check Now</button>
             </div>
           </div>
           <div id="adminDocSyncLiveWrap" class="hidden space-y-2">
@@ -1206,87 +1198,82 @@
               class="max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[11px] space-y-1">
             </div>
           </div>
-          <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500">
-            Click Refresh or Check Now to view sync status.
-          </div>
+          <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500"></div>
         </div>
 
-        <!-- User Accounts Management Card (Cloudflare D1) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">User Accounts (Cloudflare D1)</h2>
-              <p class="text-xs text-slate-500">Create or remove login accounts for your team. (Admin login: username
-                <code class="font-mono bg-slate-100 px-1 rounded">admin</code> with your Admin passkey.)
-              </p>
+        <!-- User Accounts Management Card -->
+        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <h2 class="text-sm font-bold text-slate-900">User Accounts</h2>
             </div>
-            <button type="button" onclick="loadAdminUsers()"
-              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh
-              Users</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input id="newUserUsername" type="text" placeholder="Username (e.g. john)"
-              class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-            <input id="newUserDisplay" type="text" placeholder="Display Name (e.g. John D.)"
-              class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-            <input id="newUserPassword" type="password" placeholder="Password (min 4 chars)"
-              class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-            <div class="flex gap-2">
-              <select id="newUserRole" class="h-9 px-2.5 rounded-xl border border-slate-200 text-xs bg-white">
-                <option value="agent">Agent</option>
-                <option value="admin">Admin</option>
-              </select>
-              <button type="button" onclick="saveAdminUser()"
-                class="flex-1 h-9 px-3 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Add
-                User</button>
+          </summary>
+          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input id="newUserUsername" type="text" placeholder="Username"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <input id="newUserDisplay" type="text" placeholder="Display Name"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <input id="newUserPassword" type="password" placeholder="Password (min 4 chars)"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <div class="flex gap-2">
+                <select id="newUserRole" class="h-9 px-2.5 rounded-xl border border-slate-200 text-xs bg-white">
+                  <option value="agent">Agent</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button type="button" onclick="saveAdminUser()"
+                  class="flex-1 h-9 px-3 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Add User</button>
+                <button type="button" onclick="loadAdminUsers()"
+                  class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
+              </div>
             </div>
+            <div id="adminUsersStatus" class="hidden text-xs font-medium"></div>
+            <div id="adminUsersList" class="space-y-1.5 text-xs text-slate-500"></div>
           </div>
-          <div id="adminUsersStatus" class="hidden text-xs font-medium"></div>
-          <div id="adminUsersList" class="space-y-1.5 text-xs text-slate-500"></div>
-        </div>
+        </details>
 
-        <!-- Search & Ask Jewel Activity Log Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Search &amp; Ask Jewel Activity Log</h2>
-              <p class="text-xs text-slate-500">Tracks what staff searched for and questions asked to Jewel (including
-                unanswered queries).</p>
+        <!-- Activity Log Card -->
+        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <h2 class="text-sm font-bold text-slate-900">Activity Log</h2>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+          </summary>
+          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-end gap-2">
               <select id="adminQueryLogFilter" onchange="renderAdminQueryLogs()"
                 class="h-8 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
                 <option value="all">All Activity</option>
-                <option value="jewel">Ask Jewel Only</option>
-                <option value="search">Search Only</option>
-                <option value="unknown">I Don't Know / Unanswered</option>
+                <option value="jewel">Ask Jewel</option>
+                <option value="search">Search</option>
+                <option value="unknown">Unanswered</option>
               </select>
               <button type="button" onclick="loadAdminQueryLogs()"
                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
               <button type="button" onclick="clearAdminQueryLogs()"
-                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear
-                Logs</button>
+                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear</button>
+            </div>
+            <div id="adminQueryLogsList"
+              class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+              Loading...
             </div>
           </div>
-          <div id="adminQueryLogsList"
-            class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
-            Loading activity...
-          </div>
-        </div>
+        </details>
 
         <!-- Department Visibility Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Department Visibility</h2>
-              <p class="text-xs text-slate-500">Toggle departments on or off across the Knowledge Base and Ask Jewel.
-              </p>
+        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <h2 class="text-sm font-bold text-slate-900">Departments</h2>
+              <span id="adminDeptStatus" class="text-xs font-medium text-slate-400"></span>
             </div>
-            <span id="adminDeptStatus" class="text-xs font-medium text-slate-500"></span>
+          </summary>
+          <div id="adminDeptToggles" class="pt-3 mt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
           </div>
-          <div id="adminDeptToggles" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-          </div>
-        </div>
+        </details>
 
         <!-- Inline Editor Form -->
         <div id="adminEditorForm" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
