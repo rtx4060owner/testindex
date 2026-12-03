@@ -1685,7 +1685,7 @@
         await refreshKbData();
         if (activeSection === 'tree') renderDecisionCockpit();
         const searchVal = document.getElementById('searchInput')?.value?.trim();
-        if (searchVal && !document.getElementById('section-search')?.classList.contains('hidden')) {
+        if (searchVal && !document.getElementById('searchSection')?.classList.contains('hidden')) {
           executeSearch();
         }
         closeQuickEditModal();
@@ -1916,7 +1916,7 @@
       currentRuleCategory = category;
       const activeDeptName = getDeptDbName(selectedKbDept);
       const kbCategories = [
-        'Core Scheduling Rules', 'Directory & Locations', 'Nurse & Lab Services',
+        'Core Scheduling Rules', 'Directory & Locations', 'Nurse & Lab Services', 'Nurse & Laboratory Services',
         'Telephone Encounter (TE) Routing', 'Referrals & Prior Authorizations', 'Special Operational Policies'
       ];
       let list = kbRecords.filter(
@@ -2072,25 +2072,6 @@
       document.getElementById('clearSearchBtn').classList.add('hidden');
       document.getElementById('searchSection').classList.add('hidden');
       if (restore) document.getElementById(`section-${activeSection}`).classList.remove('hidden');
-    }
-
-    async function enableJewelLfm() {
-      const btn = document.getElementById('jewelLfmBtn');
-      const statusEl = document.getElementById('jewelLfmStatus');
-      if (!window.aizerClientAI?.loadLfmFormatter) return;
-      if (btn) { btn.disabled = true; btn.textContent = 'Loading LFM2.5...'; }
-      try {
-        const res = await window.aizerClientAI.loadLfmFormatter((info) => {
-          if (statusEl && info?.status === 'progress' && Number.isFinite(info.progress)) {
-            statusEl.textContent = `${Math.round(info.progress)}%`;
-          }
-        });
-        if (btn) btn.textContent = `LFM2.5 Ready (${res.device || 'q4'})`;
-        if (statusEl) statusEl.textContent = '';
-      } catch (err) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Retry LFM2.5'; }
-        if (statusEl) statusEl.textContent = err?.message || 'Load failed';
-      }
     }
 
     let jewelRequestSeq = 0;
