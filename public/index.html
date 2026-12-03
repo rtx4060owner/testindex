@@ -1129,6 +1129,10 @@
                 class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition">
                 Benchmark NLI &amp; QA
               </button>
+              <button id="adminTestJevBtn" type="button" onclick="testAdminJev()"
+                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                Test Jev
+              </button>
               <button id="adminClearAiCacheBtn" type="button" onclick="clearAdminAICache()"
                 class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
                 Clear Cache
@@ -2270,7 +2274,8 @@
         const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2);
         pool = deptRecords
           .map(r => {
-            const hay = `${r.entity || ''} ${r.category || ''} ${(r.keywords || []).join(' ')} ${r.content || ''}`.toLowerCase();
+            const kwText = Array.isArray(r.keywords) ? r.keywords.join(' ') : (r.keywords || '');
+            const hay = `${r.entity || ''} ${r.category || ''} ${kwText} ${r.content || ''}`.toLowerCase();
             let hits = 0;
             for (const t of qTokens) if (hay.includes(t)) hits++;
             return { r, hits };
@@ -5223,6 +5228,58 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'Benchmark NLI & QA';
+      }
+    }
+
+    async function testAdminJev() {
+      const btn = document.getElementById('adminTestJevBtn');
+      const resEl = document.getElementById('adminAiTestResult');
+      if (!btn || !resEl) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Testing Jev...';
+      resEl.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap text-slate-700';
+      resEl.textContent = 'Testing server-side Jev (/api/jewel/decide)...';
+      resEl.classList.remove('hidden');
+
+      try {
+        const testQuery = 'how to handle a Medication Refill';
+        if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKB === 'function') {
+          await loadKB();
+        }
+        const pedsRecords = (kbRecords || []).filter(r => (r.department || 'Internal Medicine') === 'Pediatrics');
+        const candidates = (pedsRecords.length ? pedsRecords.slice(0, 20) : [
+          { id: 'peds_refill', entity: 'Medication Refill Requests -> PEDS Encounters Queue', category: 'TE Routing', content: 'Destination: PEDS Encounters queue. Verify PE is up to date.' }
+        ]).map(r => ({
+          id: r.id,
+          label: `${r.entity || r.id} — ${(r.content || '').replace(/\s+/g, ' ').trim().slice(0, 140)}`
+        }));
+
+        const t0 = performance.now();
+        const res = await fetch('/api/jewel/decide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: testQuery, department: 'Pediatrics', candidates }),
+        });
+        const totalMs = Math.round(performance.now() - t0);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        resEl.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-mono whitespace-pre-wrap text-emerald-900';
+        resEl.textContent = [
+          `Jev API OK (${data.model || 'jev-1.14.0'})`,
+          `Query: "${testQuery}" (${candidates.length} candidates)`,
+          `Matched ID: ${data.matchedId || 'none'} | Relevant: ${data.isRelevant} (${Math.round((data.relevanceScore || 0) * 100)}%) | Confidence: ${Math.round((data.confidence || 0) * 100)}%`,
+          `Latency: ${totalMs} ms total (Worker->Jev: ${data.latencyMs ?? '?'} ms) | Tokens: ${data.usage?.input_tokens ?? '?'} in / ${data.usage?.output_tokens ?? '?'} out`,
+        ].join('\n');
+      } catch (err) {
+        resEl.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono whitespace-pre-wrap text-rose-800';
+        resEl.textContent = `Jev test failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test Jev';
       }
     }
 
