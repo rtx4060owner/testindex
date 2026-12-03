@@ -1,118 +1,113 @@
 [
   {
-    "id": "pod_location_intake_golden_rule",
+    "id": "pod_location_and_scope",
     "department": "Podiatry",
     "category": "Directory & Locations",
-    "entity": "Podiatry Location, 3-Point Verification & Billing Alert Rule",
-    "keywords": ["49 Forrest Road", "3rd Floor", "Monroe", "10 minutes early", "billing alert", "40-minute patient", "3-point verification", "PE required", "physical exam"],
-    "content": "Golden Rule #1 — Billing Alert Verification: Always check the billing alert in eCW before scheduling to verify whether the caller is designated as a 40-minute patient. Facility Location & Arrival Protocol: Monroe Facility — 49 Forrest Road, 3rd Floor, Monroe, NY; patients must check in on the main floor first, then proceed upstairs to the 3rd floor waiting area. Required Patient Script: 'Please arrive 10 minutes early to your appointment, just in case there is a line or paperwork that needs to be filled out.' 3-Point Secure Verification: Strictly requires exact chart match on Full Patient Name, Date of Birth (DOB), and Phone Number before booking. Intake Prerequisite Rule: Unlike Adult Medicine or Pediatrics, NO up-to-date physical exam (PE) is required to schedule a podiatry appointment.",
+    "entity": "Podiatry Facility Location, Arrival & Scope of Care",
+    "keywords": ["monroe", "49 forrest", "3rd floor", "10 minutes early", "check in", "flat feet", "plantar fasciitis", "heel spurs", "diabetic foot", "neuropathy", "ingrown", "nail infection"],
+    "content": "Facility Location: Monroe Facility — 49 Forrest Road, 3rd Floor, Monroe, NY.\nArrival Routing: Patients must check in on the main floor first, then proceed upstairs to the 3rd floor waiting area.\nRequired Arrival Script: 'Please arrive 10 minutes early to your appointment, just in case there is a line or paperwork that needs to be filled out.'\nComprehensive Lower Extremity Care: General podiatric exams, routine foot/ankle care, flat feet, abnormal walking patterns, foot/ankle pain, plantar fasciitis, overpronation, and heel spurs.\nDiabetic Foot & Deformity Management: Diabetic foot evaluations, neuropathy screening (numbness/loss of feeling), diabetic nail care, and abnormal foot shape/deformities.\nTrauma, Nails & Infections: Foot/ankle injuries, ingrown toenails, bacterial/fungal nail infections, painful/infected toenails, and minor in-office procedures.",
     "rules": {
-      "location": "Monroe — 49 Forrest Rd, 3rd Fl",
-      "arrival_script": "10 Minutes Early (Check-in 1st Fl)",
-      "pe_required": false,
-      "check_first": "eCW Billing Alert (40-min Flag)"
+      "location": "49 Forrest Road, 3rd Floor, Monroe, NY"
     }
   },
   {
-    "id": "pod_scope_of_care",
+    "id": "pod_intake_and_billing_alert",
     "department": "Podiatry",
     "category": "Core Scheduling Rules",
-    "entity": "Podiatry Clinical Scope of Care & Pathologies Managed",
-    "keywords": ["flat feet", "plantar fasciitis", "heel spurs", "overpronation", "diabetic foot", "neuropathy", "ingrown toenails", "fungal nail", "bacterial nail", "foot injury"],
-    "content": "Comprehensive Lower Extremity Care: General podiatric examinations, routine foot and ankle care, biomechanical complaints, flat feet, abnormal walking patterns, foot and ankle pain, plantar fasciitis, overpronation, and heel spurs. Diabetic Foot & Deformity Management: Diabetic foot evaluations, neuropathy screening, numbness or loss of feeling in the feet, diabetic nail care, and structural foot deformities. Trauma, Nails & Infections: Acute foot and ankle injuries, ingrown toenails, bacterial and fungal nail infections, painful or infected toenails, and in-office minor procedures.",
+    "entity": "3-Point Verification, Billing Alert & No PE Rule",
+    "keywords": ["golden rule", "billing alert", "40-minute", "verification", "name", "dob", "phone number", "physical exam", "pe required"],
+    "content": "Golden Rule #1 (Billing Alert Check): Always check the billing alert in eCW before scheduling to verify whether the caller is designated as a 40-minute patient.\n3-Point Secure Verification: Do NOT proceed with booking without 100% chart alignment across (1) Full Patient Name, (2) Date of Birth (DOB), and (3) Phone Number.\nNo Physical Exam Required: Unlike Adult Medicine or Pediatrics, NO up-to-date Physical Exam (PE) is required to schedule a Podiatry appointment.",
     "rules": {
-      "scope": ["Lower Extremity", "Diabetic Foot", "Nails & Minor Procedures"]
+      "pe_required": "No"
     }
   },
   {
-    "id": "pod_strict_20_40_minute_rule",
+    "id": "pod_strict_20_40_rule",
     "department": "Podiatry",
     "category": "Visit Types",
     "entity": "Strict 20 / 40 Minute Scheduling Rule (Zero 30-Min Slots)",
-    "keywords": ["20 minutes", "40 minutes", "30 minutes", "prohibited", "double-booking", "follow-up", "ingrown toenail", "new patient", "same-day", "minor procedure", "hospital procedure"],
-    "content": "Zero 30-Minute Slots — Zero Double-Booking: All podiatry appointments are scheduled strictly in 20-minute or 40-minute blocks. 30-minute slots do NOT exist in podiatry and are strictly prohibited across all providers. Capacity is strictly limited to one patient per time slot (double-booking standard operations is prohibited). 20-Minute Visits: Follow-Up Visit (f/u), Ingrown Toenail (Evaluation / Standard), New Patient Visit, Routine Office Visit (OV), Same-Day Visit, and Former Initial Evaluations (unless flagged on billing alert). 40-Minute Visits: Triggered automatically for Billing Alert 40-Minute Patients, Specific Complex Patient Needs, In-Office Minor Procedures, or Hospital Procedures.",
+    "keywords": ["20 minutes", "40 minutes", "30 minutes", "double-booking", "follow-up", "ingrown", "new patient", "ov", "same-day", "procedure"],
+    "content": "Zero 30-Minute Slots: 30-minute slots do NOT exist in Podiatry and are strictly prohibited across all providers — never book any Podiatry visit as 30 minutes.\n20-Minute Slots: Standard duration for Follow-Up Visit (f/u), Ingrown Toenail (Evaluation/Standard), New Patient Visit, Routine Office Visit (OV), Same-Day Visit, and Former Initial Evaluations (unless flagged on billing alert).\n40-Minute Slots: Triggered automatically for Billing Alert 40-Minute Patients, Specific Complex Patient Needs, In-Office Minor Procedures, or Hospital Procedures.\nZero Double-Booking: Capacity is strictly 1 patient per time slot; double-booking standard operations is absolutely prohibited.",
     "rules": {
-      "standard_slot_min": 20,
-      "complex_alert_slot_min": 40,
-      "slot_30_min": false,
-      "double_booking": false
+      "allowed_durations": "20 min / 40 min ONLY (NO 30 min)"
     }
   },
   {
-    "id": "pod_financial_insurance_uhc",
-    "department": "Podiatry",
-    "category": "Core Scheduling Rules",
-    "entity": "Podiatry Financial Pathways, $100 Self-Pay & UHC Referral Mandate",
-    "keywords": ["$100", "self-pay", "flat rate", "United Healthcare", "UHC", "referral required", "PE required"],
-    "content": "Standard / Self-Pay (Path A): No referral required and no PE required; billed at a $100 flat rate fee. Mandatory Agent Script: Call center agent MUST communicate this $100 fee to the patient upfront at the time of booking. United Healthcare (UHC) (Path B): REFERRAL STRICTLY REQUIRED (no PE required). United Healthcare strictly requires an active, approved insurance referral for coverage; do NOT finalize the appointment without confirming the active referral status in the chart.",
-    "rules": {
-      "self_pay_rate": "$100 Flat Rate (Upfront Script)",
-      "uhc_referral_required": true,
-      "pe_required": false
-    }
-  },
-  {
-    "id": "pod_prov_susan_chae",
-    "department": "Podiatry",
-    "category": "Primary Care Provider",
-    "entity": "Dr. Susan Chae, DPM — Weekend Emergency & Infection Protocol",
-    "keywords": ["Susan Chae", "DPM", "Friday", "Sunday", "weekend", "ingrown toenail", "infected", "pus", "redness", "swelling"],
-    "content": "Clinical Focus: General foot problems and diabetic foot care; manages routine care alongside critical weekend emergency shifts. Weekend Availability Window: Availability for Dr. Susan Chae is strictly limited to Fridays and Sundays. Ingrown Toenail Emergency Protocol: Can ONLY be booked on Fridays or Sundays if actively infected. Required Script & Triage Question: Always ask the caller directly: 'Is there pus coming out?' Active Pus or Fluid Discharge: CLEAR TO BOOK with Dr. Chae on Friday or Sunday. Redness, Swelling, or Pain ONLY: DO NOT BOOK on Friday or Sunday (does NOT count as infected); book for routine weekday availability.",
-    "rules": {
-      "credentials": "DPM",
-      "schedule": "Fridays & Sundays Only",
-      "weekend_ingrown_rule": "Active Pus/Discharge Only"
-    }
-  },
-  {
-    "id": "pod_prov_alex_mand",
-    "department": "Podiatry",
-    "category": "Primary Care Provider",
-    "entity": "Dr. Alex Mand, DPM — Orthotics, Arches & Insoles Protocol",
-    "keywords": ["Alex Mand", "DPM", "Kingsbrook Jewish", "orthotics", "arches", "insoles", "deformity", "disability", "bunions", "flat feet"],
-    "content": "Clinical Focus & Background: 10+ years experience (Residency: Kingsbrook Jewish); foot and ankle surgeries, minor foot procedures, foot pain, structural foot deformities (flat feet, bunions, abnormal alignment), and orthotic evaluations. Standard General Policy: None of our Aizer Health podiatrists write standard, generic prescriptions for custom arches, orthotics, or insoles. The Deformity Exception: Navigators may book arches, orthotics, or insoles with Dr. Alex Mand ONLY IF the patient has a confirmed foot deformity or disability on file. Patient Script for Standard Orthotic Inquiries: 'Our doctors no longer write generic prescriptions due to complex insurance paperwork which makes the process difficult. Please contact local podiatry offices for standard orthotics.' Do not recommend or endorse any specific outside podiatry practices.",
-    "rules": {
-      "credentials": "DPM",
-      "generic_orthotics": false,
-      "orthotics_exception": "Confirmed Foot Deformity / Disability Only"
-    }
-  },
-  {
-    "id": "pod_prov_richard_shanin",
-    "department": "Podiatry",
-    "category": "Primary Care Provider",
-    "entity": "Dr. Richard Shanin, DPM — Permanent Procedure Routing & Double-Booking",
-    "keywords": ["Richard Shanin", "DPM", "permanent procedure", "Podiatry MA", "TE", "bypass double-booking", "doctor approval"],
-    "content": "Clinical Focus: Routine foot care, toenail care, and general foot health. Regular Appointments: Book directly (20-min or 40-min alert). Permanent Procedure Inbox Routing: All permanent procedures for Dr. Richard Shanin are strictly doctor-controlled; call center agents must NEVER directly book permanent procedures on Dr. Shanin's schedule. Action Required: Create and route a Telephone Encounter (TE) to the Podiatry MA queue for the doctor to review and book. Bypass Double-Booking Rule: The ONLY double-booking exception permitted for Dr. Shanin requires BOTH conditions simultaneously: (1) No 40-minute exam is required for the patient, AND (2) Direct, explicit doctor approval from Dr. Shanin is obtained.",
-    "rules": {
-      "credentials": "DPM",
-      "permanent_procedures": "Route TE to Podiatry MA (Never Book Direct)",
-      "double_booking": "Dr. Shanin Approval + Non-40m Patient Only"
-    }
-  },
-  {
-    "id": "pod_minors_guardianship_policy",
+    "id": "pod_insurance_and_selfpay",
     "department": "Podiatry",
     "category": "Special Operational Policies",
-    "entity": "Minors (<18 Years Old) Guardianship & Sibling Prohibition",
-    "keywords": ["minors", "under 18", "parent", "legal guardian", "exam room", "sibling", "older brother", "older sister"],
-    "content": "Strict Guardianship Mandate: When scheduling patients under 18 years of age, a parent or verified legal guardian MUST be physically present in the examination room during the entire appointment. Sibling Prohibition: An older brother or older sister does NOT qualify as a legal guardian; do NOT book or confirm an appointment if only an older sibling will accompany the minor. Violation Sanction: Any appointment booked without verified parent/guardian presence will be canceled upon arrival and subject to disciplinary action.",
+    "entity": "Podiatry Insurance & Self-Pay ($100 / UHC Referral)",
+    "keywords": ["self-pay", "100", "uhc", "united healthcare", "referral", "pe required", "script"],
+    "content": "Standard / Self-Pay (Path A): No referral required and no PE required; billed at a $100 flat rate fee — agents MUST communicate the $100 fee upfront at the time of booking.\nUnited Healthcare / UHC (Path B): Referral STRICTLY REQUIRED (no PE required) — do NOT finalize a UHC appointment without confirming an active, approved referral in the chart.",
     "rules": {
-      "under_18_requires": "Parent / Legal Guardian in Exam Room",
-      "older_sibling_allowed": false
+      "self_pay": "$100",
+      "uhc_referral": "Required"
+    }
+  },
+  {
+    "id": "pod_dpm_susan_chae",
+    "department": "Podiatry",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Susan Chae, DPM",
+    "keywords": ["susan chae", "chae", "friday", "sunday", "weekend", "pus", "discharge", "ingrown", "infected", "diabetic"],
+    "content": "Clinical Focus: General foot problems, diabetic foot problems, and weekend emergency shifts for acute infections.\nWeekend Availability Window: Dr. Susan Chae's availability is strictly limited to Fridays and Sundays.\nIngrown Toenail Emergency Protocol: Can ONLY be booked on Fridays or Sundays if actively infected — always ask directly: 'Is there pus coming out?'\nActive Pus or Fluid Discharge: CLEAR TO BOOK with Dr. Chae on Friday or Sunday.\nRedness, Swelling, or Pain ONLY (No Pus): Does NOT count as infected — do NOT schedule on Friday or Sunday; book for routine weekday availability.",
+    "rules": {
+      "role": "Podiatrist (DPM)",
+      "schedule": "Fridays & Sundays only (active pus/infection required)"
+    }
+  },
+  {
+    "id": "pod_dpm_alex_mand",
+    "department": "Podiatry",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Alex Mand, DPM",
+    "keywords": ["alex mand", "mand", "kingsbrook", "orthotics", "arches", "insoles", "deformity", "disability", "flat feet", "bunions", "surgery"],
+    "content": "Clinical Focus & Background: Foot and ankle surgeries, minor foot procedures, foot pain, and structural foot deformities (flat feet, bunions, abnormal alignment); 10+ years experience (Residency: Kingsbrook Jewish).\nOrthotics, Arches & Insoles General Policy: None of our Aizer Health podiatrists write standard, generic prescriptions for custom arches, orthotics, or insoles.\nDeformity Exception (Dr. Mand): Navigators may book arches, orthotics, or insoles with Dr. Alex Mand ONLY IF the patient has a confirmed foot deformity or disability on file.\nStandard Orthotic Script: 'Our doctors no longer write generic prescriptions due to complex insurance paperwork which makes the process difficult. Please contact local podiatry offices for standard orthotics.' (Do NOT recommend or endorse any specific outside podiatry practice).",
+    "rules": {
+      "role": "Podiatrist (DPM)"
+    }
+  },
+  {
+    "id": "pod_dpm_richard_shanin",
+    "department": "Podiatry",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Richard Shanin, DPM",
+    "keywords": ["richard shanin", "shanin", "permanent procedure", "podiatry ma", "te", "double-booking", "bypass"],
+    "content": "Clinical Focus: Routine foot care, toenail care, and general foot health.\nRegular Appointments: Book directly on Dr. Shanin's schedule.\nPermanent Procedure TE Rule: All permanent procedures for Dr. Shanin are strictly doctor-controlled — NEVER book permanent procedures directly; create and route a Telephone Encounter (TE) to the Podiatry MA queue for doctor review and booking.\nBypass Double-Booking Exception: Strictly prohibited UNLESS both conditions are met simultaneously: (1) No 40-minute exam is required, AND (2) You have direct, explicit approval from Dr. Shanin.",
+    "rules": {
+      "role": "Podiatrist (DPM)",
+      "queue": "Podiatry MA queue (for permanent procedures)"
+    }
+  },
+  {
+    "id": "pod_minors_guardianship",
+    "department": "Podiatry",
+    "category": "Special Operational Policies",
+    "entity": "Treating Minors (<18 Years Old) — Guardianship Mandate",
+    "keywords": ["minor", "minors", "under 18", "parent", "guardian", "sibling", "brother", "sister"],
+    "content": "Strict Guardianship Mandate (<18 Years Old): A parent or verified legal guardian MUST be physically present in the examination room during the entire appointment.\nSibling Prohibition: An older brother or older sister does NOT qualify as a legal guardian — do NOT book or confirm an appointment if only an older sibling will accompany the minor.\nViolation Sanction: Any appointment booked without verified parent/guardian presence will be canceled upon arrival and subject to disciplinary action.",
+    "rules": {
+      "minors_rule": "Parent or legal guardian must be in exam room (no older siblings)"
     }
   },
   {
     "id": "pod_permanent_procedure_lifecycle",
     "department": "Podiatry",
     "category": "Telephone Encounter (TE) Routing",
-    "entity": "Consultation Lifecycle & 1-Month Validity for Permanent Procedures",
-    "keywords": ["consultation lifecycle", "1-month validity", "switched podiatrists", "reset rule", "Encounters tab", "Podiatry MA"],
-    "content": "Permanent procedures require an unbroken chain of clinical care with a single treating provider. Phase 1 (Initial Consult): Must be completed first; ask 'Have you completed your consultation?' and verify under the Encounters tab in eCW (if no prior consult, schedule consultation first). Phase 2 (1-Month Validity Window): Consultation is valid for 1 month from the consult date; if older than 1 month, verify exact validity with the doctor before booking. Phase 3 (Scheduling): Once verified within active window with same provider, schedule procedure (or route TE to Podiatry MA for Dr. Shanin). The Reset Rule: If a patient switches podiatrists, the consultation loop resets entirely—a NEW consultation is strictly required with the new doctor before any procedure can be scheduled.",
+    "entity": "Permanent Procedure Consultation Lifecycle & 1-Month Window",
+    "keywords": ["permanent procedure", "consultation", "1 month", "validity window", "switch doctor", "reset", "podiatry ma", "te"],
+    "content": "Phase 1 (Initial Consult): Patient must have a completed initial consultation with the podiatrist — verify prior visit under Encounters in eCW (if none, schedule consultation first).\nPhase 2 (1-Month Validity Window): Consult is valid for 1 month; if older than 1 month, verify with the specific doctor before booking.\nPhase 3 (Scheduling): If same provider within 1 month, schedule procedure (or send TE to Podiatry MA queue for Dr. Shanin).\nProvider Switch Reset Rule: If a patient switches podiatrists, the consultation loop resets entirely — a NEW consultation is strictly required with the new doctor before any procedure can be scheduled.",
     "rules": {
-      "consult_validity": "1 Month",
-      "switch_doctor_rule": "Resets Loop (New Consult Required)",
-      "shanin_routing": "TE to Podiatry MA"
+      "queue": "Podiatry MA queue (if Dr. Shanin)"
     }
+  },
+  {
+    "id": "pod_preflight_checklist",
+    "department": "Podiatry",
+    "category": "Core Scheduling Rules",
+    "entity": "Podiatry Booking Pre-Flight Checklist (5 Steps)",
+    "keywords": ["checklist", "pre-flight", "before booking", "5 steps"],
+    "content": "Step 1 (Chart Verified): Confirm 100% match on Full Name, DOB, and Phone Number.\nStep 2 (Billing Alert): Check eCW billing alert for 40-minute patient status.\nStep 3 (Block Size): Book strictly 20 or 40 minutes (zero 30-min slots; zero unauthorized double-booking).\nStep 4 (Provider & Eligibility Rules): Dr. Mand (deformity/disability for orthotics), Dr. Chae (active pus/discharge for Fri/Sun), Dr. Shanin (TE to Podiatry MA for permanent procedures), Minors (<18 parent/legal guardian), UHC (active referral on file).\nStep 5 (Arrival Instructions): Instruct patient to arrive 10 minutes early to 49 Forrest Road and check in on the main floor first before going to the 3rd floor.",
+    "rules": {}
   }
 ]

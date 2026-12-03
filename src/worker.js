@@ -861,6 +861,7 @@ export default {
 
 const DOC_SYNC_SOURCES = {
   Pediatrics: "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt",
+  Podiatry: "https://docs.google.com/document/d/1niowNAqpEGH8dGnCWlc52pzaHg9k9iO8k1h63zmjLfk/export?format=txt",
   Vision: "https://docs.google.com/document/d/1AbDHrI8CT1V8_XoAYidt1rRJOqcJ_AL29PVkQ40cJI0/export?format=txt",
 };
 
@@ -1411,6 +1412,34 @@ const BACKEND_QA_BANK = [
     tag: "Medicaid Transportation (Vision)",
     keywords: "transportation medicaid 72 hours doaa kevin",
     answer: "Vision Medicaid Transportation requires active Medicaid and must be requested >= 72 hours (3 business days) prior — send a TE to Doaa El Tahir or Kevin.",
+  },
+  {
+    id: "qa_podiatry_location",
+    department: "Podiatry",
+    tag: "Podiatry Location & Check-In",
+    keywords: "podiatry address location monroe 49 forrest 3rd floor arrive early",
+    answer: "Podiatry is at Monroe Facility — 49 Forrest Road, 3rd Floor, Monroe, NY. Check in on the main floor first, then go to the 3rd floor (instruct patients to arrive 10 minutes early).",
+  },
+  {
+    id: "qa_podiatry_slots",
+    department: "Podiatry",
+    tag: "Podiatry 20 / 40 Min Rule",
+    keywords: "podiatry 20 30 40 minutes slot duration double book",
+    answer: "Podiatry uses strictly 20-minute or 40-minute slots ONLY — 30-minute slots do NOT exist and are prohibited. No double-booking (only exception: Dr. Shanin with no 40-min exam AND explicit approval).",
+  },
+  {
+    id: "qa_podiatry_selfpay_uhc",
+    department: "Podiatry",
+    tag: "Podiatry Self-Pay & UHC",
+    keywords: "podiatry self pay 100 uhc united healthcare referral pe",
+    answer: "Podiatry Self-Pay is $100 flat (must be communicated upfront; no PE or referral needed). United Healthcare (UHC) STRICTLY requires an active approved referral in the chart.",
+  },
+  {
+    id: "qa_podiatry_minors",
+    department: "Podiatry",
+    tag: "Podiatry Minors (<18) Policy",
+    keywords: "podiatry minor under 18 parent guardian brother sister sibling",
+    answer: "Patients under 18 MUST have a parent or verified legal guardian physically present in the exam room — an older brother or sister does NOT qualify.",
   },
 ];
 

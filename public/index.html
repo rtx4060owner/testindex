@@ -298,6 +298,7 @@
           class="h-7 max-w-[130px] sm:max-w-[155px] px-2 rounded-lg bg-white/15 hover:bg-white/20 text-white text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
           <option value="ALL" class="text-slate-900">All</option>
           <option value="Pediatrics" class="text-slate-900">Pediatrics</option>
+          <option value="Podiatry" class="text-slate-900">Podiatry</option>
           <option value="Vision" class="text-slate-900">Vision</option>
         </select>
         <label for="searchInput" class="sr-only">Search guidelines</label>
@@ -1009,6 +1010,7 @@
           <select id="logDeptInput"
             class="h-10 w-full sm:w-64 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
             <option value="Pediatrics">Pediatrics</option>
+            <option value="Podiatry">Podiatry</option>
             <option value="Vision">Vision</option>
             <option value="General">General</option>
           </select>
@@ -1042,6 +1044,7 @@
               class="h-9 px-3 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
               <option value="ALL">All Departments</option>
               <option value="Pediatrics">Pediatrics</option>
+              <option value="Podiatry">Podiatry</option>
               <option value="Vision">Vision</option>
               <option value="General">General</option>
             </select>
@@ -1160,6 +1163,7 @@
               <select id="adminDocSyncDept" class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
                 <option value="ALL">All Synced Docs</option>
                 <option value="Pediatrics">Pediatrics</option>
+                <option value="Podiatry">Podiatry</option>
                 <option value="Vision">Vision</option>
               </select>
               <button type="button" onclick="loadAdminDocSync()"
@@ -1280,6 +1284,7 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
               <select id="admDept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                 <option>Pediatrics</option>
+                <option>Podiatry</option>
                 <option>Vision</option>
               </select>
             </div>
@@ -1327,6 +1332,7 @@
             class="h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-medium">
             <option value="ALL">All Departments</option>
             <option>Pediatrics</option>
+            <option>Podiatry</option>
             <option>Vision</option>
           </select>
           <input id="adminSearchInput" type="search" name="aizer_admin_filter" autocomplete="off" readonly
@@ -1377,6 +1383,7 @@
 
     const DEPARTMENTS = [
       { id: 'pediatrics', dbName: 'Pediatrics', title: 'Pediatrics', description: 'Well-Child Exams, Immunizations & Sick Visits', image: '/icons/aizer-icons-v2_Pediatrics.avif', icon: 'cube', isActive: true },
+      { id: 'podiatry', dbName: 'Podiatry', title: 'Podiatry', description: 'Foot & Ankle Care, Diabetic Foot Exams', image: '/icons/aizer-icons-v2_Podiatry.avif', icon: 'foot', isActive: true },
       { id: 'vision', dbName: 'Vision', title: 'Vision', description: 'Optometry, Eye Exams & Optical Services', image: '/icons/aizer-icons-v2_Vision.avif', icon: 'eye', isActive: true },
     ];
 
@@ -5186,6 +5193,7 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
             <select id="qeDept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option>Pediatrics</option>
+              <option>Podiatry</option>
               <option>Vision</option>
             </select>
           </div>
@@ -6028,7 +6036,7 @@
       }
     }
 
-    const LOG_DEPARTMENTS = ['Pediatrics', 'Vision', 'General'];
+    const LOG_DEPARTMENTS = ['Pediatrics', 'Podiatry', 'Vision', 'General'];
 
     async function saveEditedCaseLog(id) {
       const deptEl = document.getElementById(`editLogDept-${id}`);
