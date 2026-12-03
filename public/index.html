@@ -2259,6 +2259,39 @@
     }
 
     const JEWEL_USE_JEV_DEFAULT = true;
+    const JEV_MAX_CANDIDATES = 15;
+    const JEV_STOPWORDS = new Set([
+      'a','an','the','is','are','was','were','be','been','do','does','did',
+      'can','could','should','would','will','what','when','where','who','which',
+      'how','why','to','of','in','on','at','for','with','by','from','about',
+      'my','our','we','i','you','it','this','that','handle','get','need'
+    ]);
+
+    function splitRecordIntoAtomicSubRules(record) {
+      const raw = String(record.content || '').trim();
+      const fallbackText = record.entity || record.id || '';
+      if (!raw) {
+        return [{ id: record.id, parent_id: record.id, record, text: fallbackText }];
+      }
+      const lines = raw.split(/\n+/).map(s => s.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+      const parts = [];
+      for (const line of lines) {
+        const subParts = line
+          .split(/(?<=[.!?])\s+(?=[A-Z][A-Za-z0-9 &/()'-]{2,55}:)/g)
+          .map(s => s.trim())
+          .filter(Boolean);
+        for (const sp of subParts) parts.push(sp);
+      }
+      if (parts.length <= 1) {
+        return [{ id: record.id, parent_id: record.id, record, text: parts[0] || raw }];
+      }
+      return parts.map((text, idx) => ({
+        id: `${record.id}::sub_${idx}`,
+        parent_id: record.id,
+        record,
+        text,
+      }));
+    }
 
     async function decideWithJev(query, deptName) {
       if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKB === 'function') {
@@ -2269,32 +2302,35 @@
         return { query, error: true, matched_source: null };
       }
 
-      let pool = deptRecords;
-      if (deptRecords.length > 35) {
-        const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2);
-        pool = deptRecords
-          .map(r => {
-            const kwText = Array.isArray(r.keywords) ? r.keywords.join(' ') : (r.keywords || '');
-            const hay = `${r.entity || ''} ${r.category || ''} ${kwText} ${r.content || ''}`.toLowerCase();
-            let hits = 0;
-            for (const t of qTokens) if (hay.includes(t)) hits++;
-            return { r, hits };
-          })
-          .sort((a, b) => b.hits - a.hits)
-          .slice(0, 35)
-          .map(x => x.r);
-      }
+      const atomicItems = deptRecords.flatMap(splitRecordIntoAtomicSubRules);
+      const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !JEV_STOPWORDS.has(t));
+      const scored = atomicItems.map(item => {
+        const r = item.record;
+        const kwText = Array.isArray(r.keywords) ? r.keywords.join(' ') : (r.keywords || '');
+        const metaHay = `${r.entity || ''} ${r.category || ''} ${kwText}`.toLowerCase();
+        const subHay = item.text.toLowerCase();
+        let score = 0;
+        for (const t of qTokens) {
+          if (subHay.includes(t)) score += 3;
+          if (metaHay.includes(t)) score += 1;
+        }
+        return { item, score };
+      });
+      const pool = (qTokens.length > 0
+        ? scored.sort((a, b) => b.score - a.score)
+        : scored
+      ).slice(0, JEV_MAX_CANDIDATES).map(x => x.item);
 
-      const candidates = pool.map(r => {
+      const candidates = pool.map(item => {
+        const r = item.record;
         const queueVal = r.rules?.queue || r.rules?.routed_to || '';
-        const cleanContent = (r.content || '').replace(/\s+/g, ' ').trim().slice(0, 140);
         const label = [
           r.entity || r.id,
           r.category ? `[${r.category}]` : '',
           queueVal ? `Queue: ${queueVal}` : '',
-          cleanContent,
+          item.text.slice(0, 180),
         ].filter(Boolean).join(' — ');
-        return { id: r.id, label };
+        return { id: item.id, parent_id: item.parent_id, label };
       });
 
       const res = await fetch('/api/jewel/decide', {
@@ -2327,12 +2363,12 @@
         };
       }
 
-      const record = deptRecords.find(r => r.id === payload.matchedId) || pool[0];
+      const matchedAtomic = pool.find(item => item.id === payload.matchedId)
+        || atomicItems.find(item => item.id === payload.matchedId)
+        || pool[0];
+      const record = matchedAtomic.record;
+      const answerText = matchedAtomic.text || record.entity;
       const queueVal = record.rules?.queue || record.rules?.routed_to || (record.entity?.includes('→') ? record.entity.split('→').pop().trim() : '');
-      const firstLine = (record.content || '')
-        .split(/\n+/)
-        .map(s => s.replace(/^[-•*]\s*/, '').trim())
-        .find(Boolean) || record.entity;
       const conf = typeof payload.confidence === 'number' ? payload.confidence : 0.9;
       const relScore = typeof payload.relevanceScore === 'number' ? payload.relevanceScore : conf;
 
@@ -2344,7 +2380,7 @@
           supported: true,
           verdict: 'Jev Verified',
           confidence: relScore,
-          reason: `Based on ${record.entity}: ${firstLine}`,
+          reason: `Based on ${record.entity}: ${answerText}`,
         },
       };
 
@@ -2357,7 +2393,7 @@
       } else {
         base.mode = 'fact_lookup';
         base.direct_fact = {
-          answer: firstLine,
+          answer: answerText,
           confidence: conf,
         };
       }
