@@ -709,6 +709,72 @@ function splitDocIntoChunks(docText, maxLen = 7500) {
   return chunks;
 }
 
+function extractProviderDocBlock(card, docText) {
+  const entity = String(card.entity || "").replace(/,\s*(MD|DO|PA|NP|DNP|IBCLC).*$/i, "").trim();
+  const parts = entity.replace(/^Dr\.?\s+/i, "").split(/\s+/).filter((w) => w.length >= 3);
+  if (parts.length === 0) return "";
+  const lastName = parts[parts.length - 1];
+  const fullNameRe = new RegExp(`(?:^|\\t|\\n)(?:Dr\\.?\\s+)?[^\\n]{0,30}${lastName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+  const m = fullNameRe.exec(docText);
+  if (!m) return "";
+  const start = m.index;
+  const rest = docText.slice(start + 10);
+  // Stop at the next provider row ("\tDr." or "\nDr.") or horizontal rule
+  const nextBreak = rest.search(/\n_{3,}|\n\t?Dr\.\s+[A-Z]/);
+  const end = nextBreak > 0 ? Math.min(start + 10 + nextBreak, start + 1400) : start + 1200;
+  return docText.slice(start, end).trim();
+}
+
+async function runWorkersAiJson(prompt, env) {
+  const runModel = async (model) => env.AI.run(model, {
+    messages: [
+      { role: "system", content: "You are a strict medical SOP auditor. Return valid JSON only. Never invent rules." },
+      { role: "user", content: prompt },
+    ],
+    max_tokens: 1200,
+    temperature: 0.1,
+  });
+
+  try {
+    let aiRes;
+    try {
+      aiRes = await runModel("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+    } catch {
+      aiRes = await runModel("@cf/meta/llama-3.1-8b-instruct");
+    }
+    const raw = String(aiRes?.response || "").trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return [];
+    const parsed = JSON.parse(match[0]);
+    return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+  } catch {
+    return [];
+  }
+}
+
+async function compareProviderBatchWithAI(pairs, env) {
+  const prompt = `Compare each EXISTING KB CARD against its OFFICIAL GOOGLE DOC ENTRY below.
+Look carefully for ANY missing rule, missing bullet (e.g. age limits, procedures like Moloscum/pandas, days/hours, exceptions), or changed fact.
+Ignore minor wording differences, but DO report any missing rule or changed detail.
+
+Return STRICT JSON only:
+{"proposals":[{"action":"UPDATE","target_id":"card id","entity":"card entity","category":"card category","proposed_content":"complete updated card content merging existing rules + new/changed rules from Google Doc","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
+If all cards match their Google Doc entry completely, return {"proposals":[]}.
+
+PAIRS TO AUDIT:
+${pairs.map((p, idx) => `--- PAIR ${idx + 1} ---
+CARD ID: ${p.card.id}
+CARD ENTITY: ${p.card.entity}
+CARD CATEGORY: ${p.card.category}
+EXISTING KB CONTENT:
+${p.card.content}
+
+OFFICIAL GOOGLE DOC ENTRY:
+${p.docBlock}`).join("\n\n")}`;
+
+  return runWorkersAiJson(prompt, env);
+}
+
 async function compareChunkWithWorkersAI(chunkText, kbCards, env) {
   const chunkLower = chunkText.toLowerCase();
   const scoredCards = kbCards
@@ -724,12 +790,12 @@ async function compareChunkWithWorkersAI(chunkText, kbCards, env) {
       id: x.c.id,
       entity: x.c.entity,
       category: x.c.category,
-      content: String(x.c.content || "").slice(0, 400),
+      content: String(x.c.content || "").slice(0, 500),
     }));
 
   const prompt = `You are auditing a Pediatrics clinic Knowledge Base against the latest official Google Doc SOP.
 Compare the GOOGLE DOC SECTION below with the EXISTING KB CARDS JSON.
-Report ONLY real factual mismatches (changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, added new rule/provider, or removed rule/provider). Ignore minor wording or formatting differences.
+Report ONLY real factual mismatches (changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, missing rule/bullet, added new rule/provider, or removed rule/provider). Ignore minor wording differences.
 
 Return STRICT JSON only (no markdown):
 {"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD, or empty if REMOVE","reason":"short 1-sentence explanation of what changed","affects_tree":false,"affects_qa":false}]}
@@ -741,24 +807,7 @@ ${JSON.stringify(scoredCards)}
 GOOGLE DOC SECTION:
 ${chunkText}`;
 
-  try {
-    const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-      messages: [
-        { role: "system", content: "Return valid JSON only. Never invent changes." },
-        { role: "user", content: prompt },
-      ],
-      max_tokens: 900,
-      temperature: 0.1,
-    });
-
-    const raw = String(aiRes?.response || "").trim();
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return [];
-    const parsed = JSON.parse(match[0]);
-    return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
-  } catch {
-    return [];
-  }
+  return runWorkersAiJson(prompt, env);
 }
 
 async function runGoogleDocSync(env, { force = false } = {}) {
@@ -791,34 +840,50 @@ async function runGoogleDocSync(env, { force = false } = {}) {
   ).all();
   const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
 
-  const chunks = splitDocIntoChunks(normalized, 5500).slice(0, 9);
   const allProposals = [];
+  const collectProposals = (found) => {
+    for (const p of found) {
+      const action = String(p?.action || "").toUpperCase();
+      if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
+      if (!p?.entity && !p?.target_id) continue;
+      const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
+      const existing = targetId ? cardMap.get(targetId) : null;
+      if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+      allProposals.push({
+        action,
+        target_id: targetId,
+        entity: String(p.entity || existing?.entity || targetId).slice(0, 160),
+        category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
+        current_content: existing?.content || "",
+        proposed_content: String(p.proposed_content || "").trim(),
+        reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
+        affects_tree: p.affects_tree ? 1 : 0,
+        affects_qa: p.affects_qa ? 1 : 0,
+      });
+    }
+  };
+
+  // 1. Surgical 1-to-1 Provider & Specialist comparison (batches of 3 pairs)
+  const providerCards = (kbCards || []).filter((c) => /^peds_(pcp|spec)_/.test(c.id || ""));
+  const providerPairs = [];
+  for (const card of providerCards) {
+    const docBlock = extractProviderDocBlock(card, normalized);
+    if (docBlock) providerPairs.push({ card, docBlock });
+  }
+  for (let i = 0; i < providerPairs.length; i += 3) {
+    const batch = providerPairs.slice(i, i + 3);
+    const resList = await compareProviderBatchWithAI(batch, env);
+    collectProposals(resList);
+  }
+
+  // 2. General SOP / Visit Types / Rules comparison across doc chunks
+  const chunks = splitDocIntoChunks(normalized, 4500).slice(0, 10);
   for (let i = 0; i < chunks.length; i += 3) {
     const batch = chunks.slice(i, i + 3);
     const batchResults = await Promise.all(
       batch.map((ch) => compareChunkWithWorkersAI(ch, kbCards || [], env))
     );
-    for (const found of batchResults) {
-      for (const p of found) {
-        const action = String(p?.action || "").toUpperCase();
-        if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
-        if (!p?.entity && !p?.target_id) continue;
-        const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
-        const existing = targetId ? cardMap.get(targetId) : null;
-        if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
-        allProposals.push({
-          action,
-          target_id: targetId,
-          entity: String(p.entity || existing?.entity || targetId).slice(0, 160),
-          category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
-          current_content: existing?.content || "",
-          proposed_content: String(p.proposed_content || "").trim(),
-          reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
-          affects_tree: p.affects_tree ? 1 : 0,
-          affects_qa: p.affects_qa ? 1 : 0,
-        });
-      }
-    }
+    for (const found of batchResults) collectProposals(found);
   }
 
   // Deduplicate by action + target_id/entity and replace old pending proposals from prior runs
