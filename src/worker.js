@@ -860,6 +860,8 @@ export default {
 };
 
 const DOC_SYNC_SOURCES = {
+  "Internal Medicine": "https://docs.google.com/document/d/1xTFxPb3c-x5-h3nmx7l8RDJlfqIdIUTl8BT33iBLE80/export?format=txt",
+  "Acute Care": "https://docs.google.com/document/d/1zF8Steh5BeujhphSk3xf5BhBdSl029BS9vE8AjPePss/export?format=txt",
   Pediatrics: "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt",
   Podiatry: "https://docs.google.com/document/d/1niowNAqpEGH8dGnCWlc52pzaHg9k9iO8k1h63zmjLfk/export?format=txt",
   Vision: "https://docs.google.com/document/d/1AbDHrI8CT1V8_XoAYidt1rRJOqcJ_AL29PVkQ40cJI0/export?format=txt",
@@ -1440,6 +1442,41 @@ const BACKEND_QA_BANK = [
     tag: "Podiatry Minors (<18) Policy",
     keywords: "podiatry minor under 18 parent guardian brother sister sibling",
     answer: "Patients under 18 MUST have a parent or verified legal guardian physically present in the exam room — an older brother or sister does NOT qualify.",
+  },
+  {
+    id: "qa_ac_contact_exclusions",
+    department: "Acute Care",
+    tag: "Acute Care Contact & Exclusions",
+    keywords: "acute care contact alishia evan refill iv fluids er",
+    answer: "Acute Care Contact: Alishia Evan. Acute Care does NOT do routine medication refills (refer to PCP) and does NOT do IV fluids/IV meds (send to ER).",
+  },
+  {
+    id: "qa_ac_ingrown",
+    department: "Acute Care",
+    tag: "Acute Care Ingrown Toenails",
+    keywords: "acute care ingrown toenail same day max 2 gildin lob zhang",
+    answer: "Acute Care Ingrown Toenails: SAME-DAY ONLY (max 2/day, check yellow schedule note) — book strictly with Dr. Gildin, Dr. Lob, or Dr. Zhang.",
+  },
+  {
+    id: "qa_im_directory",
+    department: "Internal Medicine",
+    tag: "Internal Medicine Directory",
+    keywords: "internal medicine adult med phone fax 845-782-3242 855-592-1423",
+    answer: "Internal Medicine Phone: 845-782-3242 | Fax: 855-592-1423. Medical Records: medicalrecords@aizerhealth.org (Arwa 'Amy' Adel, Ext. 2100).",
+  },
+  {
+    id: "qa_im_60plus",
+    department: "Internal Medicine",
+    tag: "Internal Medicine 60+ & Orange Banner",
+    keywords: "60+ over 60 30 minutes orange banner complex chronic derman",
+    answer: "Patients aged 60+, ORANGE Banner (Complex Chronic), Dr. Derman transfers, and Long Problem Lists MUST always be booked for 30 minutes (never 15-min slots).",
+  },
+  {
+    id: "qa_im_te_routing",
+    department: "Internal Medicine",
+    tag: "Internal Medicine TE Routing",
+    keywords: "amed_nursing amed_pss prior auth 2020 transportation refill",
+    answer: "Medication Prior Auths & 2020 Transportation Forms go to AMED_PSS Queue (NOT Nursing). Medication refills (PE UTD) & clinical triage go to AMED_Nursing Queue.",
   },
 ];
 

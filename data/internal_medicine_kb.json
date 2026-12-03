@@ -1,198 +1,145 @@
 [
   {
-    "id": "imed_directory_locations",
+    "id": "im_directory_and_locations",
     "department": "Internal Medicine",
     "category": "Directory & Locations",
-    "entity": "Internal Medicine Directory & Clinic Floor Map",
-    "keywords": ["845-782-3242", "855-592-1423", "medicalrecords@aizerhealth.org", "Arwa", "Amy", "2100", "Forest Rd", "49 Forest Rd", "2nd Floor", "Bakertown", "48 Bakertown Rd", "3rd Floor"],
-    "content": "Department Phone: 845-782-3242. Department Fax: 855-592-1423. Medical Records & Proof of Address Letters: medicalrecords@aizerhealth.org (Arwa 'Amy' Adel at Ext. 2100). Forest Rd (49 Forest Rd, 2nd Floor): Dr. Neil Shinder (Tue-Fri) and all Specialty Providers (Cardiology, Dermatology, Pain Management, Sleep Medicine, Nutrition). Bakertown (48 Bakertown Rd, 3rd Floor): Adam Tilson PA, Naftali Minzer PA, Myer Gurkov PA, and Dr. Neil Shinder (Sundays only).",
+    "entity": "Internal Medicine Directory, Phones & Clinic Floor Map",
+    "keywords": ["845-782-3242", "855-592-1423", "medicalrecords", "arwa", "amy adel", "2100", "forest", "2nd floor", "bakertown", "3rd floor"],
+    "content": "Department Phone & Fax: Phone 845-782-3242 | Fax 855-592-1423.\nMedical Records & Proof of Address Letters: medicalrecords@aizerhealth.org (Arwa 'Amy' Adel at Ext. 2100).\nForest Rd (49 Forest Rd, 2nd Floor): Dr. Neil Shinder (Tue–Fri) and all Specialty Providers (Cardiology, Dermatology, Pain Management, Sleep, Nutrition).\nBakertown (48 Bakertown Rd, 3rd Floor): Adam Tilson PA, Naftali Minzer PA, Myer Gurkov PA, and Dr. Neil Shinder (Sundays only).",
     "rules": {
       "phone": "845-782-3242",
-      "fax": "855-592-1423",
-      "records_ext": "2100 (Arwa 'Amy' Adel)",
-      "forest_rd": "49 Forest Rd, 2nd Fl",
-      "bakertown": "48 Bakertown Rd, 3rd Fl"
+      "fax": "855-592-1423"
     }
   },
   {
-    "id": "imed_duration_age60_complexity",
+    "id": "im_complexity_duration_rules",
     "department": "Internal Medicine",
     "category": "Core Scheduling Rules",
-    "entity": "Mandatory 30-Minute Rule (Patients Aged 60+, Orange Banner & Complexity)",
-    "keywords": ["60+", "aged 60", "30 minutes", "15 minutes", "ORANGE Banner", "complex chronic", "Dr. Derman", "long problem list", "urgent symptoms", "Acute Care"],
-    "content": "Standard Visit Duration: 15 minutes. Mandatory 30-Minute Visits: (1) UPDATED RULE — Patients Aged 60+: All patients aged 60 and older MUST always be scheduled for 30 minutes for Adult Medicine / Internal Medicine appointments (even for routine follow-ups or same-day sick visits); do NOT book patients over 60 in 15-minute slots. (2) ORANGE Banner in Billing Chart: Indicates a COMPLEX CHRONIC patient—must be set to 30 minutes. (3) Dr. Derman Transfer Patients: Must be scheduled for 30-minute appointments, especially if over 60 years old, even when presenting for a sick visit. (4) Long Problem List: Automatically requires a 30-minute slot. Urgent Symptoms Handoff: If an individual presents with urgent medical symptoms and cannot wait for available Adult Med slots, refer them directly to Acute Care.",
+    "entity": "Standard 15-Min vs. Mandatory 30-Min Duration & Urgent Handoff",
+    "keywords": ["15 minutes", "30 minutes", "60+", "over 60", "orange banner", "complex chronic", "dr derman", "long problem list", "acute care"],
+    "content": "Standard Visit Duration: 15 minutes.\nPatients Aged 60+ Rule: ALL patients aged 60 and older MUST always be scheduled for 30 minutes for Adult/Internal Medicine visits (even for routine or follow-up visits — never book 60+ in 15-min slots).\nORANGE Banner (Complex Chronic): When an ORANGE banner pops up in the billing chart, the appointment MUST be set to 30 minutes.\nDr. Derman Transfer Patients: Must be scheduled for 30-minute appointments (especially if over 60), even for a sick visit.\nLong Problem List: Automatically requires a 30-minute slot.\nUrgent Symptoms Handoff: If a patient has urgent symptoms and cannot wait for an Adult Med slot, transfer/refer directly to the Acute Care Desk immediately.",
     "rules": {
-      "default_duration_min": 15,
-      "age_60_plus_min": 30,
-      "orange_banner_min": 30,
-      "derman_transfer_min": 30
+      "default_duration": "15 min (30 min if age 60+, Orange Banner, Dr. Derman, or Long Problem List)"
     }
   },
   {
-    "id": "imed_pcp_adam_tilson",
+    "id": "im_pcp_adam_tilson",
     "department": "Internal Medicine",
     "category": "Primary Care Provider",
     "entity": "Adam Tilson, PA",
-    "keywords": ["Adam Tilson", "PA", "Bakertown", "Monday", "Thursday", "Friday", "over 60", "over 65", "age restriction", "new patients", "flu shots"],
-    "content": "Title & Location: Physician Assistant at Bakertown (3rd Floor), Monday through Thursday (Fridays reserved for administrative duties only). Popularity: Most popular provider; often booked several months in advance. AGE RESTRICTION: Does NOT see new patients over 60-65 years old (due to panel capacity and follow-up constraints); this applies even if the patient is established with the clinic but new to him. Flu Shots: Default provider listed on the nurse schedule for Flu Shots (Mon-Thu 1:00 PM - 4:00 PM).",
+    "keywords": ["adam tilson", "tilson", "bakertown", "3rd floor", "60", "65", "new patient", "flu shots"],
+    "content": "Location & Schedule: Bakertown (3rd Floor) — Monday–Thursday (Fridays: Admin only).\nBooking Notes: Most popular provider; booked several months in advance.\nAge Restriction: Does NOT see new patients over 60–65 years old (applies even if established with clinic but new to him).\nFlu Shots Default: Default provider on nurse schedule for Flu Shots (Mon–Thu 1:00 PM – 4:00 PM).",
     "rules": {
-      "location": "Bakertown (3rd Floor)",
-      "days": "Mon, Tue, Wed, Thu",
-      "new_patient_max_age": 60,
-      "sees_np_over_65": false,
-      "flu_shot_default": true
+      "role": "Physician Assistant",
+      "location": "Bakertown (3rd Floor)"
     }
   },
   {
-    "id": "imed_pcp_naftali_minzer",
+    "id": "im_pcp_naftali_minzer",
     "department": "Internal Medicine",
     "category": "Primary Care Provider",
     "entity": "Naftali Minzer, PA",
-    "keywords": ["Naftali Minzer", "PA", "Bakertown", "CDL", "Commercial Driver's License", "Lap Band", "bariatric", "two per day"],
-    "content": "Title & Location: Physician Assistant at Bakertown (3rd Floor), Monday through Thursday plus alternating Sundays and Fridays. Commercial Driver's License (CDL) Exams: Authorized provider; strictly limited to two per day (1 morning, 1 afternoon) and always 30 minutes. Lap Band Adjustments: Authorized for bariatric patients (maximum 2 per day).",
+    "keywords": ["naftali minzer", "minzer", "bakertown", "cdl", "lap band", "30 min"],
+    "content": "Location & Schedule: Bakertown (3rd Floor) — Monday–Thursday, alternating Sun & Fri.\nCDL Exams: Commercial Driver's License (CDL) exams limited to 2 per day (1 morning, 1 afternoon), always 30 minutes.\nLap Band Adjustments: Authorized for bariatric patients (max 2/day).",
     "rules": {
-      "location": "Bakertown (3rd Floor)",
-      "cdl_exams": "Allowed (Max 2/day, 30 min)",
-      "lap_band": "Allowed (Max 2/day)"
+      "role": "Physician Assistant",
+      "location": "Bakertown (3rd Floor)"
     }
   },
   {
-    "id": "imed_pcp_myer_gurkov",
+    "id": "im_pcp_myer_gurkov",
     "department": "Internal Medicine",
     "category": "Primary Care Provider",
     "entity": "Myer Gurkov, PA",
-    "keywords": ["Myer Gurkov", "PA", "Bakertown", "Hamaspik", "RAYIM", "chronic", "Saturday night", "no CDL", "no lap band"],
-    "content": "Title & Location: Physician Assistant at Bakertown (3rd Floor), Monday through Thursday plus alternating Sundays and Fridays. Clinical Focus: Handles a high volume of complex chronic patients (including Hamaspik and RAYIM). Saturday Night Shifts: Reserved for urgent care only (NOT pre-booked). Restrictions: Does NOT perform Commercial Driver's License (CDL) exams or lap band adjustments.",
+    "keywords": ["myer gurkov", "gurkov", "bakertown", "hamaspik", "rayim", "saturday night", "no cdl", "no lap band"],
+    "content": "Location & Schedule: Bakertown (3rd Floor) — Monday–Thursday, alternating Sun & Fri.\nChronic Volume: Handles high volume of chronic patients (including Hamaspik and RAYIM).\nSaturday Night Shifts: Strictly for urgent care only (NOT pre-booked).\nExclusions: Does NOT perform CDL exams or lap band adjustments.",
     "rules": {
-      "location": "Bakertown (3rd Floor)",
-      "cdl_exams": false,
-      "lap_band": false,
-      "saturday_night": "Urgent Care Only (Not Pre-Bookable)"
+      "role": "Physician Assistant",
+      "location": "Bakertown (3rd Floor)"
     }
   },
   {
-    "id": "imed_pcp_neil_shinder",
+    "id": "im_pcp_neil_shinder",
     "department": "Internal Medicine",
     "category": "Primary Care Provider",
-    "entity": "Dr. Neil Shinder, MD (Primary Care & Sleep Medicine)",
-    "keywords": ["Neil Shinder", "MD", "sole primary MD", "Forest Rd", "Bakertown", "Sunday", "30 minutes", "Sleep Medicine", "Tuesday", "CPAP"],
-    "content": "Title & Locations: Medical Doctor (Sole Primary MD for Internal Medicine); Forest Rd (2nd Floor) Tue-Fri, and Bakertown (3rd Floor) Sundays only. Primary Care Duration Mandate: All Physical Exam (PE) and New Patient (NP) appointments with Dr. Shinder MUST be scheduled for 30 minutes regardless of patient age. Sleep Medicine Specialty Practice: Every Tuesday at Forest Rd (2nd Floor) is dedicated exclusively to Sleep Medicine (30-min Evaluation, 15-min Follow-up); referral mandatory for all initial evaluations, and all sleep follow-up patients MUST be reminded to bring their CPAP machine to the visit.",
+    "entity": "Dr. Neil Shinder, MD (PCP & Sleep Medicine)",
+    "keywords": ["neil shinder", "shinder", "forest", "bakertown", "sunday", "30 minutes", "sleep medicine", "cpap"],
+    "content": "Location & Schedule: Sole Primary MD — Forest Rd (2nd Floor) Tue–Fri; Bakertown (3rd Floor) Sundays.\nDuration Rule: ALL Physical Exam (PE) & New Patient (NP) appointments with Dr. Shinder MUST be 30 minutes regardless of patient age.\nSleep Medicine Specialty (Tuesdays): Tuesdays are dedicated to Sleep Medicine at Forest (2nd Floor) — Evaluation 30 min, Follow-up 15 min; Referral Mandatory for all initial evaluations; instruct all sleep follow-up patients to bring their CPAP machine.",
     "rules": {
-      "forest_rd": "Tue - Fri",
-      "bakertown": "Sundays Only",
-      "pe_and_np_min": 30,
-      "tuesday_specialty": "Sleep Medicine (Bring CPAP to F/U)"
+      "role": "Medical Doctor",
+      "location": "Forest (Tue–Fri) / Bakertown (Sun)"
     }
   },
   {
-    "id": "imed_spec_david_coven",
+    "id": "im_spec_david_coven_cardiology",
     "department": "Internal Medicine",
     "category": "Specialist Provider",
-    "entity": "Dr. David Coven (Cardiology & ECHO Protocol)",
-    "keywords": ["David Coven", "Cardiology", "Wednesday", "Sunday", "MVP", "$100", "self-pay", "ECHO", "Echocardiogram", "ECHO TECH", "My Resources", "1 / 1 ECHO"],
-    "content": "Specialty & Schedule: Cardiology at Forest Rd (2nd Floor), every Wednesday and occasional Sundays. Duration: Age <65: 15 min; Age 65+: 30 min; ECHO: 30 min. Insurance Mandate: Does NOT accept MVP insurance; patient must be informed of the $100 self-pay fee at the time of booking before finalizing (no referral required for internal cardiology office visits). ECHO (Echocardiogram) Protocol: (1) Always verify an active Echo order exists in the chart before booking; (2) DO NOT book on Dr. Coven's regular schedule; (3) Open My Resources in eCW -> ECHO TECH schedule; (4) Book as '1 / 1 ECHO (Echocardiogram)' for 30 minutes.",
+    "entity": "Dr. David Coven — Cardiology & ECHO Protocol",
+    "keywords": ["david coven", "coven", "cardiology", "mvp", "100", "echo", "echocardiogram", "echo tech", "my resources", "forest"],
+    "content": "Schedule & Duration: Forest (2nd Floor) — Every Wednesday & occasional Sundays. Age <65: 15 min | Age 65+: 30 min | ECHO: 30 min.\nNO MVP Insurance: Does NOT accept MVP — inform patient of $100 self-pay fee before finalizing booking.\nReferral Rule: No referral required for internal cardiology office visits.\nECHO (Echocardiogram) Protocol: (1) Verify active Echo order in chart, (2) DO NOT book on Dr. Coven's regular schedule, (3) Open My Resources -> ECHO TECH schedule in eCW, (4) Book as '1 / 1 ECHO (Echocardiogram)' for 30 minutes.",
     "rules": {
       "specialty": "Cardiology",
-      "schedule": "Wednesdays + Occasional Sundays",
-      "accepts_mvp": false,
-      "self_pay_rate": "$100",
-      "echo_schedule": "My Resources -> ECHO TECH (30m)"
+      "location": "Forest (2nd Floor)"
     }
   },
   {
-    "id": "imed_spec_francis_murphy",
+    "id": "im_spec_murphy_rosenberg_taub",
     "department": "Internal Medicine",
     "category": "Specialist Provider",
-    "entity": "Dr. Francis Murphy (Dermatology)",
-    "keywords": ["Francis Murphy", "Dermatology", "Thursday", "alternate Mondays", "UHC", "United Healthcare", "online referral", "10-minute grace period"],
-    "content": "Specialty & Schedule: Dermatology at Forest Rd (2nd Floor), every Thursday and alternate Mondays. Duration: Office Visit 10 min; Procedures 30-40 min. Mandates: Online referral strictly required for United Healthcare (UHC) patients before scheduling; strict 10-minute grace period for late arrivals; route TEs directly to Dr. Murphy's provider ID in eCW.",
+    "entity": "Specialists: Dermatology (Dr. Murphy), Pain (Dr. Rosenberg) & Nutrition (Esther Taub)",
+    "keywords": ["francis murphy", "dermatology", "uhc", "grace period", "samuel rosenberg", "pain management", "esther taub", "nutritionist", "chaperone", "teams"],
+    "content": "Dr. Francis Murphy (Dermatology): Forest (2nd Floor) Thu & Alt Mon (OV 10 min, Procedures 30–40 min); UHC online referral mandatory before booking; strict 10-min late grace period; route TEs directly to Dr. Murphy.\nDr. Samuel Rosenberg (Pain Management): Forest (2nd Floor) Tuesdays (Eval 30 min, F/U 15–30 min); referral mandatory for all patients (outside referrals need office notes + referral + imaging in chart first); route TEs directly to Dr. Rosenberg.\nEsther Taub (Nutritionist): Forest (2nd Floor) By Appointment (Initial 30–60 min, F/U 30 min); referral mandatory for all patients; Chaperone Policy: female companion MUST accompany all male patients or male minors <18; contact Esther via Teams for scheduling/tele-visits (TEs rarely sent).",
     "rules": {
-      "specialty": "Dermatology",
-      "schedule": "Thursdays & Alt Mondays",
-      "uhc_referral_required": true,
-      "late_grace_period_min": 10
+      "location": "Forest (2nd Floor)"
     }
   },
   {
-    "id": "imed_spec_samuel_rosenberg",
-    "department": "Internal Medicine",
-    "category": "Specialist Provider",
-    "entity": "Dr. Samuel Rosenberg (Pain Management)",
-    "keywords": ["Samuel Rosenberg", "Pain Management", "Tuesday", "referral mandatory", "outside referrals", "imaging"],
-    "content": "Specialty & Schedule: Pain Management at Forest Rd (2nd Floor), every Tuesday. Duration: Evaluation 30 min; Follow-up 15-30 min. Mandates: Referral mandatory for all patients; for outside referrals, office notes, referral, and relevant imaging MUST be in the chart prior to booking; route TEs directly to Dr. Rosenberg's provider ID in eCW.",
-    "rules": {
-      "specialty": "Pain Management",
-      "schedule": "Tuesdays",
-      "referral_mandatory": true,
-      "outside_requires": "Notes + Referral + Imaging"
-    }
-  },
-  {
-    "id": "imed_spec_esther_taub",
-    "department": "Internal Medicine",
-    "category": "Specialist Provider",
-    "entity": "Esther Taub (Nutritionist)",
-    "keywords": ["Esther Taub", "Nutritionist", "referral mandatory", "chaperone", "female companion", "male", "Teams"],
-    "content": "Specialty & Schedule: Nutritionist at Forest Rd (2nd Floor), by appointment (Initial Consult 30-60 min; Follow-up 30 min). Mandates: Referral mandatory for all patients. Chaperone Policy: A female companion MUST accompany all male patients or male minors under 18. Communication: Contact Esther directly via Microsoft Teams for scheduling/tele-visits (TEs rarely sent).",
-    "rules": {
-      "specialty": "Nutrition",
-      "referral_mandatory": true,
-      "male_chaperone": "Female Companion Required",
-      "scheduling_channel": "Microsoft Teams"
-    }
-  },
-  {
-    "id": "imed_visit_types_rules",
+    "id": "im_visit_types",
     "department": "Internal Medicine",
     "category": "Visit Types",
-    "entity": "Internal Medicine Visit Types, Evening Physicals & ECW Codes",
-    "keywords": ["Medicare PE", "Evening Physicals", "8:00 PM", "40 years", "New Patient", "3 years", "ER Follow-Up", "PSS Queue", "Pre-Operative", "30 days", "Physical UTD", "CDL Exam", "Suture Removal", "Tele-Visit"],
-    "content": "Annual Physical (PE): 30 min (Age >27 or Dr. Shinder) / 15 min (Age <=26 non-Shinder); for Medicare patients, set appointment reason strictly to 'Medicare PE'. Evening Physicals (until 8:00 PM): Offered by Adam Tilson, Naftali Minzer, and Myer Gurkov strictly for patients 40 years old and younger (no CDL exams permitted). New Patient (NP): 30 min; defined as not seen in Adult Medicine within the past 3 years. Same-Day Sick Visit: NOT pre-bookable (Same-Day Only); 15 min under 60, mandatory 30 min for age 60+. Routine Office Visit (OV): 15 min under 60, mandatory 30 min for age 60+ or chronic. ER Follow-Up (ER F/U): 30 min; hospital records mandatory prior to booking (send TE to PSS Queue with hospital details first). Pre-Operative Clearance: 30 min; advise booking 30 days prior to surgery (labs take 5-7 days) and document 'Physical UTD' in reason. CDL Exam: 30 min with Naftali Minzer only (max 2/day; if PE UTD <1 yr book 30-min OV; if PE overdue book PE + note 'CDL'; Dr. Derman patients pay $100 self-pay). Suture Removal: 15 min (routinely performed; book promptly). Tele-Visit: Per provider (30 min if 60+); requires provider authorization before booking.",
-    "rules": {
-      "medicare_pe_reason": "Medicare PE",
-      "evening_pe_max_age": 40,
-      "np_definition": "Not seen in past 3 years",
-      "preop_lead_days": 30
-    }
+    "entity": "Internal Medicine Visit Types & Duration Rules",
+    "keywords": ["annual physical", "medicare pe", "evening physical", "40", "new patient", "same-day sick", "ov", "er follow-up", "pre-op", "cdl", "suture removal", "tele-visit"],
+    "content": "Annual Physical (PE): 30 min (Age >27 or Dr. Shinder) / 15 min (Age <=26 non-Shinder); for Medicare patients set reason strictly to 'Medicare PE'.\nEvening Physicals (until 8:00 PM): Offered by Tilson, Minzer, and Gurkov ONLY for patients <= 40 years old (no CDL exams).\nNew Patient (NP — 30 min): Not seen in Adult Med within past 3 years (Adam Tilson does NOT see new patients >60–65).\nSame-Day Sick & Routine OV: 15 min (under 60) / 30 min (age 60+ or chronic); Same-Day Sick is NOT pre-bookable.\nER Follow-Up (ER F/U — 30 min): Hospital records mandatory prior to booking — send TE to PSS Queue with hospital details first.\nPre-Operative Clearance (30 min): Book 30 days before surgery (labs take 5–7 days); verify PE is UTD and document 'Physical UTD' in reason.\nCDL Exam (30 min): Naftali Minzer only (max 2/day); if PE UTD (<1 yr) book 30-min OV, if PE overdue book PE with 'CDL' in reason; Dr. Derman patients pay $100 self-pay.\nSuture Removal (15 min): Routinely performed — book promptly.\nTele-Visit: Requires provider authorization before booking (30 min if 60+).",
+    "rules": {}
   },
   {
-    "id": "imed_nurse_lab_services",
+    "id": "im_nurse_and_labs",
     "department": "Internal Medicine",
-    "category": "Nurse & Lab Services",
-    "entity": "Nurse Schedule, Forest Rd Labs, PPD Window & COVID-19 Testing",
-    "keywords": ["Blood Work", "Labs", "20 minutes", "Forest Rd", "Bakertown lab", "Ozempic", "Mounjaro", "PPD", "48 and 72 hours", "COVID-19", "PCR", "Rapid", "B12", "Shingrix"],
-    "content": "Blood Work / Labs (20 min): Location Mandate — book at Forest Rd (Bakertown lab is not fully staffed); must have an active lab order from an internal provider (including Behavioral Health), otherwise book PCP Office Visit first; set ordering provider as appointment provider. Diabetic Injections (Ozempic, Mounjaro): Nurse visit with clinic order; patient must bring their own medication. PPD Plant & Read (TB Screening): 15-min nurse slot (PE must be UTD); follow-up 'Read' appointment MUST be booked between 48 and 72 hours after initial 'Plant'. COVID-19 Testing: Asymptomatic (travel/pre-op) -> 15-min Nurse visit for PCR (results in 48-72 hrs); Symptomatic -> must book standard provider Office Visit (NOT nurse visit). Flu & Routine Injections (B12, Shingrix): 5-15 min nurse slots with order on file; 5-min injection slots can be double-booked.",
+    "category": "Nurse & Laboratory Services",
+    "entity": "Internal Medicine Nurse & Laboratory Services",
+    "keywords": ["blood work", "labs", "forest rd", "ozempic", "mounjaro", "ppd", "48", "72", "covid", "pcr", "flu", "b12", "shingrix"],
+    "content": "Blood Work / Labs (20 min): Book at Forest Rd (Bakertown lab not fully staffed); active internal order mandatory (includes Behavioral Health — if no order, book PCP OV first); set ordering provider as appointment provider.\nDiabetic Injections (Ozempic, Mounjaro — Nurse Visit): Order on file; patient must bring their own medication.\nPPD Plant & Read (15 min Nurse): PE must be UTD; follow-up 'Read' MUST be booked 48–72 hours after 'Plant'.\nCOVID-19 Testing: Asymptomatic (travel/pre-op) = 15-min Nurse PCR visit (results 48–72 hrs); Symptomatic = must book standard Office Visit (NOT nurse visit).\nFlu & Routine Injections (B12, Shingrix — 5–15 min Nurse): Order on file; Flu shots Mon–Thu 1:00–4:00 PM under Adam Tilson, PA; routine 5-min injection slots can be double-booked.",
+    "rules": {}
+  },
+  {
+    "id": "im_referrals_uhc",
+    "department": "Internal Medicine",
+    "category": "Referrals & Prior Authorizations",
+    "entity": "Online Insurance Referrals (UHC) & Anisa / Jubilee",
+    "keywords": ["anisa azeez", "jubilee aviles", "viviana molano", "uhc", "referral", "pss queue"],
+    "content": "General Adult Med Referral Specialist: Anisa Azeez. Urgent online referral contacts: Jubilee Aviles (Primary) or Viviana Molano (Secondary).\nIf Referral Exists in Chart: Create TE to Adult Med PSS Queue with Specialist Full Name, Appointment Address, and Appointment Date.\nIf NO Referral Exists (PE UTD & seen recently): Send TE to nurse with details + note: 'If added in eCW, please forward TE to Jubilee for online submission.'\nIf NO Referral Exists (PE UTD but not seen recently): Advise patient an Office Visit (OV) is required.\nIf PE Overdue: Patient must schedule Annual Physical (PE) before referral can be generated.",
     "rules": {
-      "lab_location": "Forest Rd Only (20 min)",
-      "ppd_read_window": "48 - 72 Hours After Plant",
-      "covid_symptomatic": "Provider Office Visit (Not Nurse)"
+      "queue": "AMED_PSS Queue"
     }
   },
   {
-    "id": "imed_referrals_te_routing",
+    "id": "im_te_routing",
     "department": "Internal Medicine",
     "category": "Telephone Encounter (TE) Routing",
-    "entity": "AMED_Nursing vs. AMED_PSS Queue & Referral Routing",
-    "keywords": ["Anisa Azeez", "Jubilee Aviles", "Viviana Molano", "AMED_Nursing", "AMED_PSS", "RX refill - all out", "Prior Authorizations", "2020 Forms", "Black Lock"],
-    "content": "CRITICAL ROUTING RULE: Medication Prior Authorizations and 2020 Transportation Forms must be sent to the AMED_PSS Queue, NOT the Nursing Queue. AMED_Nursing Queue: Medication refill requests (PE must be UTD; High Priority subject 'RX refill - all out' if completely out, Standard if 2-3 days left), clinical triage questions, requests to speak with a provider, internal referral clinical review, and lab result inquiries (Black Lock). AMED_PSS Queue: Medication Prior Authorizations (PSS team / Viviana), Medicaid Transportation (2020 Forms), requests to mail/email labs/records/forms, online insurance referrals (UHC submission), and ER records requests before booking ER follow-ups. Referral Contacts: Anisa Azeez handles general Adult Medicine referral routing; for urgent online UHC referrals, contact Jubilee Aviles (Primary) or Viviana Molano (Secondary), or add note 'If added in eCW, please forward TE to Jubilee for online submission.'",
+    "entity": "Internal Medicine TE Routing (AMED_Nursing vs AMED_PSS)",
+    "keywords": ["amed_nursing", "amed_pss", "prior auth", "2020", "transportation", "refill", "black lock", "rx refill"],
+    "content": "Critical Routing Rule: Medication Prior Authorizations and 2020 Transportation Forms MUST go to AMED_PSS Queue, NOT Nursing.\nAMED_Nursing Queue: Medication refills (PE must be UTD; High Priority 'RX refill - all out' if completely out, Standard if 2–3 days left; include drug name, dosage, prescribing MD, pharmacy), clinical questions/triage, speak with provider, internal referral clinical review, and Black Lock lab result inquiries.\nAMED_PSS Queue: Medication Prior Authorizations (PSS/Viviana), Medicaid Transportation (2020 Forms), mail/email labs/records/forms, UHC online referrals, and ER records requests.\nDirect Provider TEs: Send directly to Dr. Francis Murphy (Dermatology) or Dr. Samuel Rosenberg (Pain Management) in eCW.",
     "rules": {
-      "prior_auth_and_2020": "AMED_PSS Queue (Never Nursing)",
-      "all_out_refill_subject": "RX refill - all out",
-      "referral_specialist": "Anisa Azeez",
-      "urgent_uhc_referral": "Jubilee Aviles / Viviana Molano"
+      "queue": "AMED_Nursing Queue / AMED_PSS Queue"
     }
   },
   {
-    "id": "imed_special_policies_derman_hipaa",
+    "id": "im_special_policies",
     "department": "Internal Medicine",
     "category": "Special Operational Policies",
-    "entity": "Dr. Derman Bridge Refills (Emely Espinosa), 2020 Forms & HIPAA Consent",
-    "keywords": ["Dr. Derman", "Emely Espinosa", "bridge refill", "controlled substances", "Viviana Molano", "2020 Form", "NPP", "HIPAA", "AM MRC", "AF COMP"],
-    "content": "Dr. Derman Patient Protocols: (1) All former Dr. Derman transfer patients require 30-minute appointments (especially if 60+); (2) Must schedule an appointment with a new Aizer PCP; (3) Bridge Refills (Non-Controlled): once booked with an Aizer provider, route TE to Emely Espinosa who queues exact days required until appointment date; (4) Controlled Substances: strictly require an in-person visit (NO bridge refills permitted). Medicaid Transportation (2020 Forms): Managed by Viviana Molano via AMED_PSS Queue; verify active Annual PE and existing referral for destination specialist, and collect specialist name, specialty, address, and appointment date. HIPAA & Consent Verification: NPP signed once at entry; HIPAA Privacy Consent signed annually; AM MRC (Medical Release Consent) signed annually. Document missing forms in Appointment General Notes, or type 'AF COMP [Your Initials]' if all forms are current.",
-    "rules": {
-      "derman_bridge_te": "Emely Espinosa (Non-Controlled Only)",
-      "derman_controlled_bridge": false,
-      "forms_complete_code": "AF COMP [Your Initials]"
-    }
+    "entity": "Dr. Derman Transfers, 2020 Transport & HIPAA Consent (AF COMP)",
+    "keywords": ["dr derman", "emely espinosa", "bridge refill", "controlled", "2020", "viviana molano", "npp", "hipaa", "am mrc", "af comp"],
+    "content": "Dr. Derman Transfer Protocol: 30-min appointments mandatory (especially 60+, even for sick visits); must establish care with new Aizer PCP; non-controlled bridge refills allowed once visit is booked (route TE to Emely Espinosa); NO bridge refills for controlled substances (in-person visit required).\nMedicaid Transportation (2020 Forms): Managed by Viviana Molano via AMED_PSS Queue; requires active Annual PE + existing specialist referral; collect specialist full name, specialty, address, and appointment date.\nHIPAA & Consent Verification: NPP (New Patient Packet) signed once; HIPAA Privacy Consent & AM MRC signed annually. List missing forms in Appointment General Notes, or if all current type: 'AF COMP [Your Initials]'.",
+    "rules": {}
   }
 ]
