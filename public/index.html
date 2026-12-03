@@ -549,7 +549,8 @@
               <span id="jewelWorkProgressPct" class="font-mono font-bold">15%</span>
             </div>
             <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
-              <div id="jewelWorkProgressBar" class="h-full bg-sky-300 transition-all duration-300 ease-out" style="width: 15%"></div>
+              <div id="jewelWorkProgressBar" class="h-full bg-sky-300 transition-all duration-300 ease-out"
+                style="width: 15%"></div>
             </div>
           </div>
 
@@ -1163,7 +1164,8 @@
               <div class="flex items-center gap-2">
                 <h2 class="text-sm font-bold text-slate-900">Google Doc SOP Sync (Daily 1:00 PM Cairo)</h2>
                 <span id="adminDocSyncBadge"
-                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not checked</span>
+                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not
+                  checked</span>
               </div>
               <p id="adminDocSyncMeta" class="text-xs text-slate-500 mt-0.5">
                 Compares Pediatrics KB against the official Google Doc and stages updates for your approval.
@@ -1173,7 +1175,20 @@
               <button type="button" onclick="loadAdminDocSync()"
                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
               <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
-                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check Now</button>
+                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check
+                Now</button>
+            </div>
+          </div>
+          <div id="adminDocSyncLiveWrap" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+              <span id="adminDocSyncProgressText">Preparing sync...</span>
+              <span id="adminDocSyncProgressPct" class="font-mono font-bold text-[#0F2A4A]">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="adminDocSyncProgressBar" class="h-full bg-[#1565C0] transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <div id="adminDocSyncLog"
+              class="max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[11px] space-y-1">
             </div>
           </div>
           <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500">
@@ -2315,10 +2330,10 @@
     const JEWEL_USE_JEV_DEFAULT = true;
     const JEV_MAX_CANDIDATES = 15;
     const JEV_STOPWORDS = new Set([
-      'a','an','the','is','are','was','were','be','been','do','does','did',
-      'can','could','should','would','will','what','when','where','who','which',
-      'how','why','to','of','in','on','at','for','with','by','from','about',
-      'my','our','we','i','you','it','this','that','handle','get','need'
+      'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'do', 'does', 'did',
+      'can', 'could', 'should', 'would', 'will', 'what', 'when', 'where', 'who', 'which',
+      'how', 'why', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'about',
+      'my', 'our', 'we', 'i', 'you', 'it', 'this', 'that', 'handle', 'get', 'need'
     ]);
 
     function splitRecordIntoAtomicSubRules(record) {
@@ -5635,6 +5650,64 @@
       window.location.reload();
     }
 
+    function renderDocSyncProposalCard(p) {
+      const actionCls = p.action === 'ADD'
+        ? 'bg-emerald-100 text-emerald-800'
+        : (p.action === 'REMOVE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+      const treeTag = p.affects_tree ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-semibold">Review Decision Tree</span>` : '';
+      const qaTag = p.affects_qa ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">Review Quick Q&amp;As</span>` : '';
+      const safeId = escapeHtml(p.id);
+      return `
+        <div id="syncProp_${safeId}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${actionCls}">${escapeHtml(p.action)}</span>
+              ${p.target_id ? `<code class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${escapeHtml(p.target_id)}</code>` : ''}
+              ${treeTag}${qaTag}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="resolveDocSyncProposal('${safeId}', 'approve')"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">Approve &amp; Apply</button>
+              <button type="button" onclick="resolveDocSyncProposal('${safeId}', 'dismiss')"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold transition">Dismiss</button>
+            </div>
+          </div>
+          <div class="text-slate-600">${escapeHtml(p.reason || '')}</div>
+          ${p.action !== 'REMOVE' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Card Title (Editable)</label>
+                <input id="syncEntity_${safeId}" type="text" value="${escapeHtml(p.entity || '')}"
+                  class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Category (Editable)</label>
+                <input id="syncCategory_${safeId}" type="text" value="${escapeHtml(p.category || '')}"
+                  class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700" />
+              </div>
+            </div>` : `<div class="font-bold text-slate-900">${escapeHtml(p.entity || '')}</div>`}
+          ${p.current_content ? `<div class="p-2 rounded-lg bg-rose-50/60 border border-rose-200 text-[11px] text-rose-900"><strong>Current KB:</strong> ${escapeHtml(p.current_content)}</div>` : ''}
+          ${p.action !== 'REMOVE' ? `
+            <div>
+              <label class="block text-[10px] font-semibold text-emerald-800 mb-0.5">Proposed KB Content (Edit before approving)</label>
+              <textarea id="syncContent_${safeId}" rows="3"
+                class="w-full p-2 rounded-lg bg-white border border-emerald-300 text-[11px] text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-400">${escapeHtml(p.proposed_content || '')}</textarea>
+            </div>` : ''}
+        </div>`;
+    }
+
+    function appendDocSyncLog(msg, tone = 'info') {
+      const logEl = document.getElementById('adminDocSyncLog');
+      if (!logEl) return;
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const cls = tone === 'found' ? 'text-amber-300 font-semibold' : (tone === 'err' ? 'text-rose-400' : (tone === 'ok' ? 'text-emerald-300' : 'text-slate-300'));
+      const row = document.createElement('div');
+      row.className = cls;
+      row.textContent = `[${ts}] ${msg}`;
+      logEl.appendChild(row);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
     async function loadAdminDocSync() {
       const listEl = document.getElementById('adminDocSyncList');
       const badgeEl = document.getElementById('adminDocSyncBadge');
@@ -5667,33 +5740,7 @@
           return;
         }
 
-        listEl.innerHTML = pending.map(p => {
-          const actionCls = p.action === 'ADD'
-            ? 'bg-emerald-100 text-emerald-800'
-            : (p.action === 'REMOVE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
-          const treeTag = p.affects_tree ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-semibold">Review Decision Tree</span>` : '';
-          const qaTag = p.affects_qa ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">Review Quick Q&amp;As</span>` : '';
-          return `
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${actionCls}">${escapeHtml(p.action)}</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(p.entity)}</span>
-                  ${p.target_id ? `<code class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${escapeHtml(p.target_id)}</code>` : ''}
-                  ${treeTag}${qaTag}
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="resolveDocSyncProposal('${escapeHtml(p.id)}', 'approve')"
-                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">Approve &amp; Apply</button>
-                  <button type="button" onclick="resolveDocSyncProposal('${escapeHtml(p.id)}', 'dismiss')"
-                    class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold transition">Dismiss</button>
-                </div>
-              </div>
-              <div class="text-slate-600">${escapeHtml(p.reason || '')}</div>
-              ${p.current_content ? `<div class="p-2 rounded-lg bg-rose-50/60 border border-rose-200 text-[11px] text-rose-900"><strong>Current:</strong> ${escapeHtml(p.current_content)}</div>` : ''}
-              ${p.proposed_content ? `<div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-950"><strong>Proposed:</strong> ${escapeHtml(p.proposed_content)}</div>` : ''}
-            </div>`;
-        }).join('');
+        listEl.innerHTML = pending.map(renderDocSyncProposalCard).join('');
       } catch (err) {
         listEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">Failed to load sync status: ${escapeHtml(err.message)}</div>`;
       }
@@ -5702,21 +5749,83 @@
     async function runAdminDocSyncCheck() {
       const btn = document.getElementById('adminDocSyncCheckBtn');
       const listEl = document.getElementById('adminDocSyncList');
+      const badgeEl = document.getElementById('adminDocSyncBadge');
+      const liveWrap = document.getElementById('adminDocSyncLiveWrap');
+      const progText = document.getElementById('adminDocSyncProgressText');
+      const progPct = document.getElementById('adminDocSyncProgressPct');
+      const progBar = document.getElementById('adminDocSyncProgressBar');
+      const logEl = document.getElementById('adminDocSyncLog');
       const key = sessionStorage.getItem('aizer_admin_key');
       if (!btn || !key) return;
+
       btn.disabled = true;
-      btn.textContent = 'Checking Doc...';
-      if (listEl) listEl.textContent = 'Fetching Google Doc and comparing with Pediatrics KB (may take ~10–15s)...';
+      btn.textContent = 'Checking...';
+      liveWrap?.classList.remove('hidden');
+      if (logEl) logEl.innerHTML = '';
+      if (progBar) progBar.style.width = '5%';
+      if (progPct) progPct.textContent = '5%';
+      if (progText) progText.textContent = 'Fetching Google Doc & building audit plan...';
+      if (listEl) listEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">Scanning live — new mismatches will appear here as they are found...</div>`;
+      appendDocSyncLog('Fetching Google Doc export...');
+
       try {
-        const res = await fetch('/api/admin/doc-sync/check', {
+        const planRes = await fetch('/api/admin/doc-sync/plan', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ force: true }),
+          body: '{}',
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        const plan = await planRes.json().catch(() => ({}));
+        if (!planRes.ok || !plan.runId) throw new Error(plan.error || `HTTP ${planRes.status}`);
+
+        const steps = Array.isArray(plan.steps) ? plan.steps : [];
+        appendDocSyncLog(`Loaded Google Doc (${plan.docLength} chars). Starting ${steps.length} audit steps...`, 'ok');
+
+        let totalFound = 0;
+        let clearedPlaceholder = false;
+        for (let i = 0; i < steps.length; i++) {
+          const step = steps[i];
+          const pct = Math.round(((i + 0.5) / steps.length) * 95);
+          if (progBar) progBar.style.width = `${pct}%`;
+          if (progPct) progPct.textContent = `${pct}%`;
+          if (progText) progText.textContent = `Step ${i + 1}/${steps.length}: ${step.label}`;
+          appendDocSyncLog(`Checking ${step.label}...`);
+
+          const stepRes = await fetch('/api/admin/doc-sync/step', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ runId: plan.runId, step }),
+          });
+          const stepData = await stepRes.json().catch(() => ({}));
+          if (!stepRes.ok) {
+            appendDocSyncLog(`Warning on ${step.label}: ${stepData.error || 'HTTP ' + stepRes.status}`, 'err');
+            continue;
+          }
+
+          const inserted = Array.isArray(stepData.inserted) ? stepData.inserted : [];
+          if (inserted.length > 0) {
+            totalFound += inserted.length;
+            appendDocSyncLog(`+ Found ${inserted.length} mismatch(es): ${inserted.map(x => x.entity).join(', ')}`, 'found');
+            if (listEl) {
+              if (!clearedPlaceholder) {
+                listEl.innerHTML = '';
+                clearedPlaceholder = true;
+              }
+              listEl.insertAdjacentHTML('beforeend', inserted.map(renderDocSyncProposalCard).join(''));
+            }
+            if (badgeEl) {
+              badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold';
+              badgeEl.textContent = `${totalFound} pending`;
+            }
+          }
+        }
+
+        if (progBar) progBar.style.width = '100%';
+        if (progPct) progPct.textContent = '100%';
+        if (progText) progText.textContent = totalFound ? `Done — found ${totalFound} proposed update(s).` : 'Done — KB matches Google Doc!';
+        appendDocSyncLog(totalFound ? `Sync complete: ${totalFound} total proposal(s) ready for review.` : 'Sync complete: 0 mismatches found!', 'ok');
         await loadAdminDocSync();
       } catch (err) {
+        appendDocSyncLog(`Error: ${err.message}`, 'err');
         if (listEl) listEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">Sync check failed: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
@@ -5727,14 +5836,24 @@
     async function resolveDocSyncProposal(id, decision) {
       const key = sessionStorage.getItem('aizer_admin_key');
       if (!key) return;
+      const payload = { id, decision };
+      if (decision === 'approve') {
+        const entityEl = document.getElementById(`syncEntity_${id}`);
+        const catEl = document.getElementById(`syncCategory_${id}`);
+        const contentEl = document.getElementById(`syncContent_${id}`);
+        if (entityEl) payload.entity = entityEl.value.trim();
+        if (catEl) payload.category = catEl.value.trim();
+        if (contentEl) payload.proposed_content = contentEl.value.trim();
+      }
       try {
         const res = await fetch('/api/admin/doc-sync/resolve', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, decision }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        document.getElementById(`syncProp_${id}`)?.remove();
         if (decision === 'approve' && typeof loadKB === 'function') {
           await loadKB();
         }

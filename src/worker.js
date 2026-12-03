@@ -411,7 +411,7 @@ export default {
         try {
           const parsed = JSON.parse(row.value);
           if (Array.isArray(parsed)) disabled_departments = parsed;
-        } catch {}
+        } catch { }
       }
       return json({ disabled_departments });
     }
@@ -564,6 +564,202 @@ export default {
       });
     }
 
+    if (url.pathname === "/doc-sync/plan" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      try {
+        await ensureDocSyncTables(env);
+        const now = new Date().toISOString();
+        const runId = `sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const res = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
+        if (!res.ok) return json({ error: `Google Doc fetch failed: HTTP ${res.status}` }, 502);
+        const normalized = (await res.text()).replace(/\r\n/g, "\n").trim();
+        const docHash = await sha256Hex(normalized);
+
+        await env.DB.prepare("DELETE FROM doc_sync_proposals WHERE status = 'pending'").run();
+        await env.DB.prepare(
+          "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(runId, docHash, "running", 0, "Sync check in progress...", now).run();
+
+        const { results: kbCards } = await env.DB.prepare(
+          "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
+        ).all();
+
+        const steps = [];
+        const providerCards = (kbCards || []).filter((c) => /^peds_(pcp|spec)_/.test(c.id || ""));
+        const providerPairs = [];
+        for (const card of providerCards) {
+          const docBlock = extractProviderDocBlock(card, normalized);
+          if (docBlock) providerPairs.push({ cardId: card.id, entity: card.entity, docBlock });
+        }
+        const totalProvBatches = Math.ceil(providerPairs.length / 3);
+        for (let i = 0; i < providerPairs.length; i += 3) {
+          const batch = providerPairs.slice(i, i + 3);
+          const names = batch.map((b) => b.entity.replace(/,\s*(MD|DO|PA|NP).*$/i, "")).join(", ");
+          steps.push({
+            type: "providers",
+            label: `Providers ${Math.floor(i / 3) + 1}/${totalProvBatches} (${names})`,
+            pairs: batch,
+          });
+        }
+
+        const chunks = splitDocIntoChunks(normalized, 3500);
+        for (let i = 0; i < chunks.length; i++) {
+          steps.push({
+            type: "chunk",
+            label: `Doc Section ${i + 1}/${chunks.length}`,
+            chunkText: chunks[i],
+          });
+        }
+
+        steps.push({
+          type: "deterministic",
+          label: "Exact Line-by-Line Safety Scan",
+          docHash,
+        });
+
+        return json({ runId, docHash, docLength: normalized.length, steps });
+      } catch (err) {
+        return json({ error: err?.message || "Failed to plan sync" }, 500);
+      }
+    }
+
+    if (url.pathname === "/doc-sync/step" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      try {
+        await ensureDocSyncTables(env);
+        const body = await request.json().catch(() => null);
+        const runId = typeof body?.runId === "string" ? body.runId.trim() : "";
+        const step = body?.step;
+        if (!runId || !step?.type) return json({ error: "runId and step are required" }, 400);
+
+        const { results: kbCards } = await env.DB.prepare(
+          "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
+        ).all();
+        const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
+        const now = new Date().toISOString();
+
+        const rawFound = [];
+        if (step.type === "providers" && Array.isArray(step.pairs)) {
+          const pairs = step.pairs
+            .map((p) => ({ card: cardMap.get(p.cardId), docBlock: p.docBlock }))
+            .filter((p) => p.card && p.docBlock);
+          if (pairs.length > 0) {
+            const resList = await compareProviderBatchWithAI(pairs, env);
+            rawFound.push(...resList);
+          }
+        } else if (step.type === "chunk" && typeof step.chunkText === "string") {
+          const resList = await compareChunkWithWorkersAI(step.chunkText, kbCards || [], env);
+          rawFound.push(...resList);
+        } else if (step.type === "deterministic") {
+          const docRes = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
+          if (docRes.ok) {
+            const normalized = (await docRes.text()).replace(/\r\n/g, "\n").trim();
+            const docHash = await sha256Hex(normalized);
+            const { results: existingProps } = await env.DB.prepare(
+              "SELECT * FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
+            ).bind(runId).all();
+            const alreadyText = (existingProps || []).map((p) => `${p.proposed_content} ${p.reason}`.toLowerCase()).join("\n");
+            const uncovered = findUncoveredDocLines(normalized, kbCards || []);
+            const grouped = new Map();
+            for (const u of uncovered) {
+              const checkTokens = u.line.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4 || /^\d+$/.test(t));
+              if (checkTokens.length > 0 && checkTokens.every((t) => alreadyText.includes(t))) continue;
+              const key = u.bestCard?.id || "__new_section__";
+              if (!grouped.has(key)) grouped.set(key, { card: u.bestCard, lines: [] });
+              grouped.get(key).lines.push(u.line);
+            }
+            for (const [key, grp] of grouped.entries()) {
+              if (key === "__new_section__" || !grp.card) {
+                rawFound.push({
+                  action: "ADD",
+                  target_id: "",
+                  entity: "Uncovered Google Doc Rule(s)",
+                  category: "Special Operational Policies",
+                  proposed_content: grp.lines.join("\n"),
+                  reason: `Exact scan found ${grp.lines.length} line(s) not in Pediatrics KB.`,
+                  affects_tree: true,
+                  affects_qa: true,
+                });
+              } else {
+                rawFound.push({
+                  action: "UPDATE",
+                  target_id: grp.card.id,
+                  entity: grp.card.entity,
+                  category: grp.card.category,
+                  proposed_content: `${grp.card.content}\n${grp.lines.join("\n")}`.trim(),
+                  reason: `Missing line(s) detected by exact scan: ${grp.lines.slice(0, 2).join(" | ").slice(0, 180)}`,
+                  affects_tree: false,
+                  affects_qa: false,
+                });
+              }
+            }
+            await env.DB.prepare(
+              "INSERT INTO app_settings (key, value, updated_at) VALUES ('gdoc_sync_last_hash', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+            ).bind(docHash, now).run();
+          }
+        }
+
+        const { results: curPending } = await env.DB.prepare(
+          "SELECT action, target_id, entity FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
+        ).bind(runId).all();
+        const seenKeys = new Set((curPending || []).map((p) => `${p.action}::${p.target_id || p.entity}`));
+
+        const inserted = [];
+        for (const p of rawFound) {
+          const action = String(p?.action || "").toUpperCase();
+          if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
+          if (!p?.entity && !p?.target_id) continue;
+          const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
+          const existing = targetId ? cardMap.get(targetId) : null;
+          if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+          const entity = String(p.entity || existing?.entity || targetId).slice(0, 160);
+          const key = `${action}::${targetId || entity}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+
+          const prop = {
+            id: `prop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            run_id: runId,
+            action,
+            target_id: targetId,
+            entity,
+            category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
+            current_content: existing?.content || "",
+            proposed_content: String(p.proposed_content || "").trim(),
+            reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
+            affects_tree: p.affects_tree ? 1 : 0,
+            affects_qa: p.affects_qa ? 1 : 0,
+            status: "pending",
+            created_at: now,
+          };
+          await env.DB.prepare(
+            "INSERT INTO doc_sync_proposals (id, run_id, action, target_id, entity, category, current_content, proposed_content, reason, affects_tree, affects_qa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
+          ).bind(
+            prop.id, prop.run_id, prop.action, prop.target_id, prop.entity, prop.category,
+            prop.current_content, prop.proposed_content, prop.reason, prop.affects_tree, prop.affects_qa, prop.created_at
+          ).run();
+          inserted.push(prop);
+        }
+
+        if (step.type === "deterministic") {
+          const countRow = await env.DB.prepare(
+            "SELECT COUNT(*) AS cnt FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
+          ).bind(runId).first();
+          const totalCount = countRow?.cnt || 0;
+          const summary = totalCount
+            ? `Found ${totalCount} proposed update(s) across full Google Doc.`
+            : "Checked all providers & doc sections — KB matches Google Doc.";
+          await env.DB.prepare(
+            "UPDATE doc_sync_runs SET status = ?, proposal_count = ?, summary = ? WHERE id = ?"
+          ).bind(totalCount ? "changes_found" : "matched", totalCount, summary, runId).run();
+        }
+
+        return json({ status: "ok", inserted });
+      } catch (err) {
+        return json({ error: err?.message || "Sync step failed" }, 500);
+      }
+    }
+
     if (url.pathname === "/doc-sync/check" && request.method === "POST") {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
       try {
@@ -587,9 +783,15 @@ export default {
       if (!prop) return json({ error: "Proposal not found" }, 404);
 
       if (decision === "approve") {
+        const finalEntity = typeof body?.entity === "string" && body.entity.trim() ? body.entity.trim().slice(0, 160) : prop.entity;
+        const finalCategory = typeof body?.category === "string" && body.category.trim() ? body.category.trim().slice(0, 100) : prop.category;
+        const finalContent = typeof body?.proposed_content === "string" && body.proposed_content.trim()
+          ? body.proposed_content.trim()
+          : prop.proposed_content;
+
         if (prop.action === "REMOVE" && prop.target_id) {
           await deleteKbItem(prop.target_id, env);
-        } else if ((prop.action === "ADD" || prop.action === "UPDATE") && prop.proposed_content) {
+        } else if ((prop.action === "ADD" || prop.action === "UPDATE") && finalContent) {
           let existing = null;
           if (prop.target_id) {
             existing = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(prop.target_id).first();
@@ -597,15 +799,15 @@ export default {
           const itemId = prop.target_id || `peds_sync_${Date.now().toString(36)}`;
           let parsedRules = {};
           if (existing?.rules) {
-            try { parsedRules = JSON.parse(existing.rules); } catch {}
+            try { parsedRules = JSON.parse(existing.rules); } catch { }
           }
           await upsertKbItem({
             id: itemId,
             department: "Pediatrics",
-            category: prop.category || existing?.category || "Special Operational Policies",
-            entity: prop.entity || existing?.entity || itemId,
+            category: finalCategory || existing?.category || "Special Operational Policies",
+            entity: finalEntity || existing?.entity || itemId,
             keywords: existing?.keywords || "",
-            content: prop.proposed_content,
+            content: finalContent,
             rules: parsedRules,
           }, env);
         }
@@ -812,7 +1014,7 @@ ${chunkText}`;
 
 function findUncoveredDocLines(docText, kbCards) {
   const stop = new Set([
-    "the","and","for","with","that","this","from","only","will","are","was","were","have","has","not","but","can","all","any","when","where","who","what","how","into","than","then","also","may","must","does","should","always","never","make","sure","check","book","visit","visits","patient","patients","provider","providers","pediatrics","aizer","health","guidelines","rules","specific","scheduling","languages","credentials","hospital","name","english","yiddish","spanish","hebrew"
+    "the", "and", "for", "with", "that", "this", "from", "only", "will", "are", "was", "were", "have", "has", "not", "but", "can", "all", "any", "when", "where", "who", "what", "how", "into", "than", "then", "also", "may", "must", "does", "should", "always", "never", "make", "sure", "check", "book", "visit", "visits", "patient", "patients", "provider", "providers", "pediatrics", "aizer", "health", "guidelines", "rules", "specific", "scheduling", "languages", "credentials", "hospital", "name", "english", "yiddish", "spanish", "hebrew"
   ]);
   const headerIgnore = /^(provider name|credentials\s*&?\s*hospital|languages|specific scheduling guidelines\s*&?\s*rules|_+|\*+)$/i;
 
@@ -1164,7 +1366,7 @@ const BACKEND_QA_BANK = [
 ];
 
 function getMatchingBackendQAs(query, department, limit = 5) {
-  const stop = new Set(["a","an","the","is","are","was","were","do","does","what","whats","when","where","who","how","to","of","in","on","at","for","with","my","our","we","i"]);
+  const stop = new Set(["a", "an", "the", "is", "are", "was", "were", "do", "does", "what", "whats", "when", "where", "who", "how", "to", "of", "in", "on", "at", "for", "with", "my", "our", "we", "i"]);
   const tokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
   const eligible = BACKEND_QA_BANK.filter(q => q.department === "All" || q.department === department);
   const scored = eligible.map(q => {

@@ -547,6 +547,27 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
+    if (reqPath === "/api/admin/doc-sync/plan" && req.method === "POST") {
+      requireAdmin(req);
+      const data = await fetchWorkerJson("/doc-sync/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/admin/doc-sync/step" && req.method === "POST") {
+      requireAdmin(req);
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/doc-sync/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/api/admin/doc-sync/resolve" && req.method === "POST") {
       requireAdmin(req);
       const body = await readJsonBody(req);
