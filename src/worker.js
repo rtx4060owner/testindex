@@ -484,28 +484,33 @@ export default {
       criteria["none_of_the_above"] = "Query is unrelated to these clinic guidelines or out of scope";
 
       const t0 = Date.now();
-      const jevRes = await fetch("https://api.typesafe.ai/v1/systemone", {
+      const jevPayload = JSON.stringify({
+        model: "jev-latest",
+        state: `Department: ${department}\nUser query: ${query}`,
+        questions: {
+          is_relevant: {
+            type: "noul",
+            instructions: `Is this user query asking about a ${department} clinic guideline, visit type, routing rule, referral, lab, form, or provider rule?`,
+          },
+          best_rule: {
+            type: "choice",
+            instructions: `Which ${department} guideline best answers or routes the user query? Choose none_of_the_above if unrelated.`,
+            criteria,
+          },
+        },
+      });
+      const callJev = () => fetch("https://api.typesafe.ai/v1/systemone", {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${env.TYPESAFE_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model: "jev-latest",
-          state: `Department: ${department}\nUser query: ${query}`,
-          questions: {
-            is_relevant: {
-              type: "noul",
-              instructions: `Is this user query asking about a ${department} clinic guideline, visit type, routing rule, referral, lab, form, or provider rule?`,
-            },
-            best_rule: {
-              type: "choice",
-              instructions: `Which ${department} guideline best answers or routes the user query? Choose none_of_the_above if unrelated.`,
-              criteria,
-            },
-          },
-        }),
+        body: jevPayload,
       });
+      let jevRes = await callJev();
+      if (jevRes.status >= 500) {
+        jevRes = await callJev();
+      }
       const latencyMs = Date.now() - t0;
       const jevData = await jevRes.json().catch(() => null);
       if (!jevRes.ok || !jevData?.answers) {

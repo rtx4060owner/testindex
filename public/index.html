@@ -2257,8 +2257,8 @@
     const JEWEL_USE_JEV_DEFAULT = true;
 
     async function decideWithJev(query, deptName) {
-      if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKbData === 'function') {
-        await loadKbData();
+      if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKB === 'function') {
+        await loadKB();
       }
       const deptRecords = (kbRecords || []).filter(r => (r.department || 'Internal Medicine') === deptName);
       if (deptRecords.length === 0) {
@@ -2386,6 +2386,7 @@
             setJewelProgress(55, `Matching ${deptName} policy...`);
             data = await decideWithJev(query, deptName);
           } catch (jevErr) {
+            console.warn('[Ask Jewel Jev]', jevErr);
             if (window.aizerClientAI) {
               setJewelProgress(35, `Switching to local Jewel fallback...`);
               data = await window.aizerClientAI.decide(query, deptName, (partial) => {
@@ -2394,6 +2395,9 @@
                 else if (partial.stage === 'verifying') setJewelProgress(80, 'Drafted answer — verifying...');
                 renderJewelResult(out, partial, deptName);
               });
+              if (data?.answer_verification?.reason && String(data.answer_verification.reason).includes('Load Browser AI Models')) {
+                data.answer_verification.reason += ` (Jev error: ${jevErr?.message || 'request failed'})`;
+              }
             } else {
               throw jevErr;
             }
