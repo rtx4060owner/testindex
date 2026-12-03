@@ -421,10 +421,11 @@ export async function onRequest({ request, env }) {
   if (reqPath === "/api/admin/doc-sync/plan" && method === "POST") {
     const err = checkAdmin(request, env);
     if (err) return err;
+    const body = await request.text();
     return proxyWorker("/doc-sync/plan", env, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: "{}",
+      body: body || "{}",
     });
   }
 

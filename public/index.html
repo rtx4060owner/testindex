@@ -1153,10 +1153,15 @@
                   checked</span>
               </div>
               <p id="adminDocSyncMeta" class="text-xs text-slate-500 mt-0.5">
-                Compares Pediatrics KB against the official Google Doc and stages updates for your approval.
+                Compares synced department KBs against their official Google Docs and stages updates for your approval.
               </p>
             </div>
             <div class="flex items-center gap-2">
+              <select id="adminDocSyncDept" class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+                <option value="ALL">All Synced Docs</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Vision">Vision</option>
+              </select>
               <button type="button" onclick="loadAdminDocSync()"
                 class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
               <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
@@ -5628,6 +5633,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${actionCls}">${escapeHtml(p.action)}</span>
+              ${p.department ? `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1565C0] border border-blue-200 text-[10px] font-semibold">${escapeHtml(p.department)}</span>` : ''}
               ${p.target_id ? `<code class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${escapeHtml(p.target_id)}</code>` : ''}
               ${treeTag}${qaTag}
             </div>
@@ -5735,10 +5741,11 @@
       appendDocSyncLog('Fetching Google Doc export...');
 
       try {
+        const selectedDept = document.getElementById('adminDocSyncDept')?.value || 'ALL';
         const planRes = await fetch('/api/admin/doc-sync/plan', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: '{}',
+          body: JSON.stringify({ department: selectedDept }),
         });
         const plan = await planRes.json().catch(() => ({}));
         if (!planRes.ok || !plan.runId) throw new Error(plan.error || `HTTP ${planRes.status}`);
@@ -5759,7 +5766,7 @@
           const stepRes = await fetch('/api/admin/doc-sync/step', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ runId: plan.runId, step }),
+            body: JSON.stringify({ runId: plan.runId, step, isFinalStep: i === steps.length - 1 }),
           });
           const stepData = await stepRes.json().catch(() => ({}));
           if (!stepRes.ok) {

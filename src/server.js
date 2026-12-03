@@ -549,10 +549,11 @@ const server = http.createServer(async (req, res) => {
 
     if (reqPath === "/api/admin/doc-sync/plan" && req.method === "POST") {
       requireAdmin(req);
+      const body = await readJsonBody(req).catch(() => ({}));
       const data = await fetchWorkerJson("/doc-sync/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        body: JSON.stringify(body || {}),
       });
       return sendJson(res, 200, data, req);
     }

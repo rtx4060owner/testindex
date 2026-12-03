@@ -568,56 +568,71 @@ export default {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
       try {
         await ensureDocSyncTables(env);
+        const body = await request.json().catch(() => ({}));
+        const reqDept = typeof body?.department === "string" ? body.department.trim() : "ALL";
+        const targetDepts = reqDept && reqDept !== "ALL" && DOC_SYNC_SOURCES[reqDept]
+          ? [reqDept]
+          : Object.keys(DOC_SYNC_SOURCES);
+
         const now = new Date().toISOString();
         const runId = `sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const res = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
-        if (!res.ok) return json({ error: `Google Doc fetch failed: HTTP ${res.status}` }, 502);
-        const normalized = (await res.text()).replace(/\r\n/g, "\n").trim();
-        const docHash = await sha256Hex(normalized);
-
         await env.DB.prepare("DELETE FROM doc_sync_proposals WHERE status = 'pending'").run();
         await env.DB.prepare(
-          "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(runId, docHash, "running", 0, "Sync check in progress...", now).run();
-
-        const { results: kbCards } = await env.DB.prepare(
-          "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
-        ).all();
+          "INSERT INTO doc_sync_runs (id, department, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(runId, targetDepts.join(", "), "", "running", 0, "Sync check in progress...", now).run();
 
         const steps = [];
-        const providerCards = (kbCards || []).filter((c) => /^peds_(pcp|spec)_/.test(c.id || ""));
-        const providerPairs = [];
-        for (const card of providerCards) {
-          const docBlock = extractProviderDocBlock(card, normalized);
-          if (docBlock) providerPairs.push({ cardId: card.id, entity: card.entity, docBlock });
-        }
-        const totalProvBatches = Math.ceil(providerPairs.length / 3);
-        for (let i = 0; i < providerPairs.length; i += 3) {
-          const batch = providerPairs.slice(i, i + 3);
-          const names = batch.map((b) => b.entity.replace(/,\s*(MD|DO|PA|NP).*$/i, "")).join(", ");
+        let totalLength = 0;
+
+        for (const dept of targetDepts) {
+          const exportUrl = DOC_SYNC_SOURCES[dept];
+          const res = await fetch(exportUrl, { redirect: "follow" });
+          if (!res.ok) return json({ error: `${dept} Google Doc fetch failed: HTTP ${res.status}` }, 502);
+          const normalized = (await res.text()).replace(/\r\n/g, "\n").trim();
+          const docHash = await sha256Hex(normalized);
+          totalLength += normalized.length;
+
+          const { results: kbCards } = await env.DB.prepare(
+            "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = ?"
+          ).bind(dept).all();
+
+          const providerCards = (kbCards || []).filter((c) => c.category === "Primary Care Provider" || c.category === "Specialist Provider");
+          const providerPairs = [];
+          for (const card of providerCards) {
+            const docBlock = extractProviderDocBlock(card, normalized);
+            if (docBlock) providerPairs.push({ cardId: card.id, entity: card.entity, docBlock });
+          }
+          const totalProvBatches = Math.ceil(providerPairs.length / 3);
+          for (let i = 0; i < providerPairs.length; i += 3) {
+            const batch = providerPairs.slice(i, i + 3);
+            const names = batch.map((b) => b.entity.replace(/,\s*(MD|DO|PA|NP|OD|DPM).*$/i, "")).join(", ");
+            steps.push({
+              type: "providers",
+              department: dept,
+              label: `[${dept}] Providers ${Math.floor(i / 3) + 1}/${totalProvBatches} (${names})`,
+              pairs: batch,
+            });
+          }
+
+          const chunks = splitDocIntoChunks(normalized, 3500);
+          for (let i = 0; i < chunks.length; i++) {
+            steps.push({
+              type: "chunk",
+              department: dept,
+              label: `[${dept}] Doc Section ${i + 1}/${chunks.length}`,
+              chunkText: chunks[i],
+            });
+          }
+
           steps.push({
-            type: "providers",
-            label: `Providers ${Math.floor(i / 3) + 1}/${totalProvBatches} (${names})`,
-            pairs: batch,
+            type: "deterministic",
+            department: dept,
+            label: `[${dept}] Exact Line-by-Line Safety Scan`,
+            docHash,
           });
         }
 
-        const chunks = splitDocIntoChunks(normalized, 3500);
-        for (let i = 0; i < chunks.length; i++) {
-          steps.push({
-            type: "chunk",
-            label: `Doc Section ${i + 1}/${chunks.length}`,
-            chunkText: chunks[i],
-          });
-        }
-
-        steps.push({
-          type: "deterministic",
-          label: "Exact Line-by-Line Safety Scan",
-          docHash,
-        });
-
-        return json({ runId, docHash, docLength: normalized.length, steps });
+        return json({ runId, docLength: totalLength, departments: targetDepts, steps });
       } catch (err) {
         return json({ error: err?.message || "Failed to plan sync" }, 500);
       }
@@ -630,11 +645,12 @@ export default {
         const body = await request.json().catch(() => null);
         const runId = typeof body?.runId === "string" ? body.runId.trim() : "";
         const step = body?.step;
+        const dept = typeof step?.department === "string" && DOC_SYNC_SOURCES[step.department] ? step.department : "Pediatrics";
         if (!runId || !step?.type) return json({ error: "runId and step are required" }, 400);
 
         const { results: kbCards } = await env.DB.prepare(
-          "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
-        ).all();
+          "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = ?"
+        ).bind(dept).all();
         const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
         const now = new Date().toISOString();
 
@@ -651,13 +667,13 @@ export default {
           const resList = await compareChunkWithWorkersAI(step.chunkText, kbCards || [], env);
           rawFound.push(...resList);
         } else if (step.type === "deterministic") {
-          const docRes = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
+          const docRes = await fetch(DOC_SYNC_SOURCES[dept], { redirect: "follow" });
           if (docRes.ok) {
             const normalized = (await docRes.text()).replace(/\r\n/g, "\n").trim();
             const docHash = await sha256Hex(normalized);
             const { results: existingProps } = await env.DB.prepare(
-              "SELECT * FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
-            ).bind(runId).all();
+              "SELECT * FROM doc_sync_proposals WHERE run_id = ? AND department = ? AND status = 'pending'"
+            ).bind(runId, dept).all();
             const alreadyText = (existingProps || []).map((p) => `${p.proposed_content} ${p.reason}`.toLowerCase()).join("\n");
             const uncovered = findUncoveredDocLines(normalized, kbCards || []);
             const grouped = new Map();
@@ -673,11 +689,11 @@ export default {
                 rawFound.push({
                   action: "ADD",
                   target_id: "",
-                  entity: "Uncovered Google Doc Rule(s)",
+                  entity: `Uncovered ${dept} Doc Rule(s)`,
                   category: "Special Operational Policies",
                   proposed_content: grp.lines.join("\n"),
-                  reason: `Exact scan found ${grp.lines.length} line(s) not in Pediatrics KB.`,
-                  affects_tree: true,
+                  reason: `Exact scan found ${grp.lines.length} line(s) not in ${dept} KB.`,
+                  affects_tree: dept === "Pediatrics",
                   affects_qa: true,
                 });
               } else {
@@ -694,14 +710,14 @@ export default {
               }
             }
             await env.DB.prepare(
-              "INSERT INTO app_settings (key, value, updated_at) VALUES ('gdoc_sync_last_hash', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-            ).bind(docHash, now).run();
+              "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+            ).bind(`gdoc_sync_last_hash::${dept}`, docHash, now).run();
           }
         }
 
         const { results: curPending } = await env.DB.prepare(
-          "SELECT action, target_id, entity FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
-        ).bind(runId).all();
+          "SELECT action, target_id, entity FROM doc_sync_proposals WHERE run_id = ? AND department = ? AND status = 'pending'"
+        ).bind(runId, dept).all();
         const seenKeys = new Set((curPending || []).map((p) => `${p.action}::${p.target_id || p.entity}`));
 
         const inserted = [];
@@ -720,6 +736,7 @@ export default {
           const prop = {
             id: `prop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
             run_id: runId,
+            department: dept,
             action,
             target_id: targetId,
             entity,
@@ -733,22 +750,22 @@ export default {
             created_at: now,
           };
           await env.DB.prepare(
-            "INSERT INTO doc_sync_proposals (id, run_id, action, target_id, entity, category, current_content, proposed_content, reason, affects_tree, affects_qa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
+            "INSERT INTO doc_sync_proposals (id, run_id, department, action, target_id, entity, category, current_content, proposed_content, reason, affects_tree, affects_qa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
           ).bind(
-            prop.id, prop.run_id, prop.action, prop.target_id, prop.entity, prop.category,
+            prop.id, prop.run_id, prop.department, prop.action, prop.target_id, prop.entity, prop.category,
             prop.current_content, prop.proposed_content, prop.reason, prop.affects_tree, prop.affects_qa, prop.created_at
           ).run();
           inserted.push(prop);
         }
 
-        if (step.type === "deterministic") {
+        if (body?.isFinalStep) {
           const countRow = await env.DB.prepare(
             "SELECT COUNT(*) AS cnt FROM doc_sync_proposals WHERE run_id = ? AND status = 'pending'"
           ).bind(runId).first();
           const totalCount = countRow?.cnt || 0;
           const summary = totalCount
-            ? `Found ${totalCount} proposed update(s) across full Google Doc.`
-            : "Checked all providers & doc sections — KB matches Google Doc.";
+            ? `Found ${totalCount} proposed update(s) across synced Google Docs.`
+            : "Checked all providers & doc sections — KB matches Google Docs.";
           await env.DB.prepare(
             "UPDATE doc_sync_runs SET status = ?, proposal_count = ?, summary = ? WHERE id = ?"
           ).bind(totalCount ? "changes_found" : "matched", totalCount, summary, runId).run();
@@ -803,7 +820,7 @@ export default {
           }
           await upsertKbItem({
             id: itemId,
-            department: "Pediatrics",
+            department: prop.department || existing?.department || "Pediatrics",
             category: finalCategory || existing?.category || "Special Operational Policies",
             entity: finalEntity || existing?.entity || itemId,
             keywords: existing?.keywords || "",
@@ -833,13 +850,19 @@ export default {
       }).format(new Date())
     );
     if (cairoHour === 13) {
-      ctx.waitUntil(runGoogleDocSync(env, { force: false }));
+      ctx.waitUntil((async () => {
+        for (const dept of Object.keys(DOC_SYNC_SOURCES)) {
+          await runGoogleDocSync(env, { force: false, department: dept }).catch(() => { });
+        }
+      })());
     }
   },
 };
 
-const PEDS_GDOC_EXPORT_URL =
-  "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt";
+const DOC_SYNC_SOURCES = {
+  Pediatrics: "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt",
+  Vision: "https://docs.google.com/document/d/1AbDHrI8CT1V8_XoAYidt1rRJOqcJ_AL29PVkQ40cJI0/export?format=txt",
+};
 
 async function upsertKbItem(item, env) {
   const dept = item.department || "Internal Medicine";
@@ -881,12 +904,14 @@ async function deleteKbItem(id, env) {
 async function ensureDocSyncTables(env) {
   await env.DB.batch([
     env.DB.prepare(
-      "CREATE TABLE IF NOT EXISTS doc_sync_runs (id TEXT PRIMARY KEY, doc_hash TEXT, status TEXT NOT NULL, proposal_count INTEGER DEFAULT 0, summary TEXT, created_at TEXT NOT NULL)"
+      "CREATE TABLE IF NOT EXISTS doc_sync_runs (id TEXT PRIMARY KEY, department TEXT DEFAULT 'Pediatrics', doc_hash TEXT, status TEXT NOT NULL, proposal_count INTEGER DEFAULT 0, summary TEXT, created_at TEXT NOT NULL)"
     ),
     env.DB.prepare(
-      "CREATE TABLE IF NOT EXISTS doc_sync_proposals (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, action TEXT NOT NULL, target_id TEXT, entity TEXT NOT NULL, category TEXT, current_content TEXT, proposed_content TEXT, reason TEXT, affects_tree INTEGER DEFAULT 0, affects_qa INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, resolved_at TEXT)"
+      "CREATE TABLE IF NOT EXISTS doc_sync_proposals (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, department TEXT DEFAULT 'Pediatrics', action TEXT NOT NULL, target_id TEXT, entity TEXT NOT NULL, category TEXT, current_content TEXT, proposed_content TEXT, reason TEXT, affects_tree INTEGER DEFAULT 0, affects_qa INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, resolved_at TEXT)"
     ),
   ]);
+  await env.DB.prepare("ALTER TABLE doc_sync_runs ADD COLUMN department TEXT DEFAULT 'Pediatrics'").run().catch(() => { });
+  await env.DB.prepare("ALTER TABLE doc_sync_proposals ADD COLUMN department TEXT DEFAULT 'Pediatrics'").run().catch(() => { });
 }
 
 async function sha256Hex(text) {
@@ -1062,34 +1087,37 @@ function findUncoveredDocLines(docText, kbCards) {
   return uncovered;
 }
 
-async function runGoogleDocSync(env, { force = false } = {}) {
+async function runGoogleDocSync(env, { force = false, department = "Pediatrics" } = {}) {
   await ensureDocSyncTables(env);
+  const dept = DOC_SYNC_SOURCES[department] ? department : "Pediatrics";
+  const exportUrl = DOC_SYNC_SOURCES[dept];
   const now = new Date().toISOString();
   const runId = `sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-  const res = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
+  const res = await fetch(exportUrl, { redirect: "follow" });
   if (!res.ok) {
     await env.DB.prepare(
-      "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(runId, "", "error", 0, `Google Doc fetch failed: HTTP ${res.status}`, now).run();
-    return { status: "error", error: `Google Doc fetch failed: HTTP ${res.status}` };
+      "INSERT INTO doc_sync_runs (id, department, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(runId, dept, "", "error", 0, `${dept} Google Doc fetch failed: HTTP ${res.status}`, now).run();
+    return { status: "error", error: `${dept} Google Doc fetch failed: HTTP ${res.status}` };
   }
 
   const rawText = await res.text();
   const normalized = rawText.replace(/\r\n/g, "\n").trim();
   const docHash = await sha256Hex(normalized);
 
-  const prevRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'gdoc_sync_last_hash'").first();
+  const hashKey = `gdoc_sync_last_hash::${dept}`;
+  const prevRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(hashKey).first();
   if (!force && prevRow?.value === docHash) {
     await env.DB.prepare(
-      "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(runId, docHash, "unchanged", 0, "Google Doc unchanged since last check.", now).run();
-    return { status: "unchanged", docHash, proposalCount: 0, runId };
+      "INSERT INTO doc_sync_runs (id, department, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(runId, dept, docHash, "unchanged", 0, `${dept} Google Doc unchanged since last check.`, now).run();
+    return { status: "unchanged", department: dept, docHash, proposalCount: 0, runId };
   }
 
   const { results: kbCards } = await env.DB.prepare(
-    "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
-  ).all();
+    "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = ?"
+  ).bind(dept).all();
   const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
 
   const allProposals = [];
@@ -1116,7 +1144,7 @@ async function runGoogleDocSync(env, { force = false } = {}) {
   };
 
   // 1. Surgical 1-to-1 Provider & Specialist comparison (batches of 3 pairs)
-  const providerCards = (kbCards || []).filter((c) => /^peds_(pcp|spec)_/.test(c.id || ""));
+  const providerCards = (kbCards || []).filter((c) => c.category === "Primary Care Provider" || c.category === "Specialist Provider");
   const providerPairs = [];
   for (const card of providerCards) {
     const docBlock = extractProviderDocBlock(card, normalized);
