@@ -2149,6 +2149,9 @@
       }
 
       let primaryCardHtml = '';
+      const sourceTagHtml = data.matched_source?.entity
+        ? `<div class="mb-1.5"><span class="inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/90 border border-[#C5DCF5] text-[#0F2A4A]">${escapeHtml(data.matched_source.entity)}</span></div>`
+        : '';
 
       if (data.stage === 'analyzing') {
         primaryCardHtml = `
@@ -2159,7 +2162,10 @@
       } else if (data.mode === 'fact_lookup' && data.direct_fact) {
         primaryCardHtml = `
           <div class="flex items-center justify-between gap-4 bg-[#E8F2FC] border border-[#C5DCF5] rounded-2xl px-5 py-4 shadow-sm">
-            <div class="text-xl font-bold text-slate-900 font-mono break-words">${escapeHtml(data.direct_fact.answer)}</div>
+            <div class="min-w-0">
+              ${sourceTagHtml}
+              <div class="text-xl font-bold text-slate-900 font-mono break-words">${escapeHtml(data.direct_fact.answer)}</div>
+            </div>
             <div class="flex items-center gap-2.5 shrink-0">
               <span class="text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-white/90 text-[#0F2A4A]">Confidence: ${formatPct(data.direct_fact.confidence)}</span>
               <button data-copy="${escapeHtml(data.direct_fact.answer)}" onclick="copyText(this.dataset.copy, this)" class="bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-medium px-3.5 py-1.5 rounded-lg transition">Copy</button>
@@ -2188,7 +2194,10 @@
         const rc = data.routing_classification;
         primaryCardHtml = `
           <div class="p-5 rounded-2xl bg-[#E8F2FC] border border-[#C5DCF5] flex items-center justify-between gap-4 shadow-sm">
-            <div class="text-base font-bold text-slate-900">${escapeHtml(rc.action)}</div>
+            <div class="min-w-0">
+              ${sourceTagHtml}
+              <div class="text-base font-bold text-slate-900">${escapeHtml(rc.action)}</div>
+            </div>
             <span class="text-xs font-mono font-medium px-2.5 py-0.5 rounded-lg bg-white/90 text-[#0F2A4A] shrink-0">Confidence: ${formatPct(rc.confidence)}</span>
           </div>`;
       }
