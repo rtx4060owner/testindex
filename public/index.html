@@ -1131,7 +1131,7 @@
               </button>
               <button id="adminTestJevBtn" type="button" onclick="testAdminJev()"
                 class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-                Test Jev
+                Test Jewel
               </button>
               <button id="adminClearAiCacheBtn" type="button" onclick="clearAdminAICache()"
                 class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
@@ -2369,7 +2369,7 @@
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok || !payload || payload.fallback) {
-        const err = new Error(payload?.error || 'Jev API unavailable');
+        const err = new Error(payload?.error || 'Jewel API unavailable');
         err.allowFallback = true;
         throw err;
       }
@@ -2402,7 +2402,7 @@
           engine: 'jev',
           isQaAnswer: true,
           matched_source: qaSource,
-          answer_verification: { supported: true, verdict: 'Jev Verified', confidence: relScore },
+          answer_verification: { supported: true, verdict: 'Jewel Verified', confidence: relScore },
         };
         if (payload.yesNo?.isYesNo) {
           const v = String(payload.yesNo.verdict || 'unsure').toLowerCase();
@@ -2435,7 +2435,7 @@
         matched_source: record,
         answer_verification: {
           supported: true,
-          verdict: 'Jev Verified',
+          verdict: 'Jewel Verified',
           confidence: relScore,
           reason: `Based on ${record.entity}: ${answerText}`,
         },
@@ -2506,7 +2506,7 @@
                 renderJewelResult(out, partial, deptName);
               });
               if (data?.answer_verification?.reason && String(data.answer_verification.reason).includes('Load Browser AI Models')) {
-                data.answer_verification.reason += ` (Jev error: ${jevErr?.message || 'request failed'})`;
+                data.answer_verification.reason += ` (Jewel error: ${jevErr?.message || 'request failed'})`;
               }
             } else {
               throw jevErr;
@@ -5342,9 +5342,9 @@
       if (!btn || !resEl) return;
 
       btn.disabled = true;
-      btn.textContent = 'Testing Jev...';
+      btn.textContent = 'Testing Jewel...';
       resEl.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono whitespace-pre-wrap text-slate-700';
-      resEl.textContent = 'Testing server-side Jev (/api/jewel/decide)...';
+      resEl.textContent = 'Testing server-side Jewel (/api/jewel/decide)...';
       resEl.classList.remove('hidden');
 
       try {
@@ -5374,17 +5374,17 @@
 
         resEl.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-mono whitespace-pre-wrap text-emerald-900';
         resEl.textContent = [
-          `Jev API OK (${data.model || 'jev-1.14.0'})`,
+          `Jewel API OK (${data.model || 'jev-1.14.0'})`,
           `Query: "${testQuery}" (${candidates.length} candidates)`,
           `Matched ID: ${data.matchedId || 'none'} | Relevant: ${data.isRelevant} (${Math.round((data.relevanceScore || 0) * 100)}%) | Confidence: ${Math.round((data.confidence || 0) * 100)}%`,
-          `Latency: ${totalMs} ms total (Worker->Jev: ${data.latencyMs ?? '?'} ms) | Tokens: ${data.usage?.input_tokens ?? '?'} in / ${data.usage?.output_tokens ?? '?'} out`,
+          `Latency: ${totalMs} ms total (Worker->Jewel: ${data.latencyMs ?? '?'} ms) | Tokens: ${data.usage?.input_tokens ?? '?'} in / ${data.usage?.output_tokens ?? '?'} out`,
         ].join('\n');
       } catch (err) {
         resEl.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono whitespace-pre-wrap text-rose-800';
-        resEl.textContent = `Jev test failed: ${err.message}`;
+        resEl.textContent = `Jewel test failed: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Test Jev';
+        btn.textContent = 'Test Jewel';
       }
     }
 
