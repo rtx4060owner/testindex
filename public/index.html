@@ -299,6 +299,7 @@
           <option value="ALL" class="text-slate-900">All</option>
           <option value="Internal Medicine" class="text-slate-900">Internal Medicine</option>
           <option value="Acute Care" class="text-slate-900">Acute Care</option>
+          <option value="Behavioral Health" class="text-slate-900">Behavioral Health</option>
           <option value="Pediatrics" class="text-slate-900">Pediatrics</option>
           <option value="Podiatry" class="text-slate-900">Podiatry</option>
           <option value="Vision" class="text-slate-900">Vision</option>
@@ -1014,6 +1015,7 @@
             class="h-10 w-full sm:w-64 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
             <option value="Internal Medicine">Internal Medicine</option>
             <option value="Acute Care">Acute Care</option>
+            <option value="Behavioral Health">Behavioral Health</option>
             <option value="Pediatrics">Pediatrics</option>
             <option value="Podiatry">Podiatry</option>
             <option value="Vision">Vision</option>
@@ -1051,6 +1053,7 @@
               <option value="ALL">All Departments</option>
               <option value="Internal Medicine">Internal Medicine</option>
               <option value="Acute Care">Acute Care</option>
+              <option value="Behavioral Health">Behavioral Health</option>
               <option value="Pediatrics">Pediatrics</option>
               <option value="Podiatry">Podiatry</option>
               <option value="Vision">Vision</option>
@@ -1173,6 +1176,7 @@
                 <option value="ALL">All Synced Docs</option>
                 <option value="Internal Medicine">Internal Medicine</option>
                 <option value="Acute Care">Acute Care</option>
+                <option value="Behavioral Health">Behavioral Health</option>
                 <option value="Pediatrics">Pediatrics</option>
                 <option value="Podiatry">Podiatry</option>
                 <option value="Vision">Vision</option>
@@ -1297,6 +1301,7 @@
               <select id="admDept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                 <option>Internal Medicine</option>
                 <option>Acute Care</option>
+                <option>Behavioral Health</option>
                 <option>Pediatrics</option>
                 <option>Podiatry</option>
                 <option>Vision</option>
@@ -1348,6 +1353,7 @@
             <option value="ALL">All Departments</option>
             <option>Internal Medicine</option>
             <option>Acute Care</option>
+            <option>Behavioral Health</option>
             <option>Pediatrics</option>
             <option>Podiatry</option>
             <option>Vision</option>
@@ -1402,6 +1408,7 @@
     const DEPARTMENTS = [
       { id: 'internal_medicine', dbName: 'Internal Medicine', title: 'Internal Medicine', description: 'Adult Primary Care, Specialty Referrals & Scheduling SOPs', image: '/icons/aizer-icons-v2_InternalMedicine.avif', icon: 'stethoscope', isActive: true },
       { id: 'acute_care', dbName: 'Acute Care', title: 'Acute Care', description: 'Walk-in Urgent Visits & Same-Day Triage', image: '/icons/aizer-icons-v2_AcuteCare.avif', icon: 'heart_pulse', isActive: true },
+      { id: 'behavioral_health', dbName: 'Behavioral Health', title: 'Behavioral Health', description: 'Psychiatry, Counseling & Therapy Scheduling', image: '/icons/aizer-icons-v2_BehavioralHealth.avif', icon: 'brain', isActive: true },
       { id: 'pediatrics', dbName: 'Pediatrics', title: 'Pediatrics', description: 'Well-Child Exams, Immunizations & Sick Visits', image: '/icons/aizer-icons-v2_Pediatrics.avif', icon: 'cube', isActive: true },
       { id: 'podiatry', dbName: 'Podiatry', title: 'Podiatry', description: 'Foot & Ankle Care, Diabetic Foot Exams', image: '/icons/aizer-icons-v2_Podiatry.avif', icon: 'foot', isActive: true },
       { id: 'vision', dbName: 'Vision', title: 'Vision', description: 'Optometry, Eye Exams & Optical Services', image: '/icons/aizer-icons-v2_Vision.avif', icon: 'eye', isActive: true },
@@ -5254,6 +5261,7 @@
             <select id="qeDept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option>Internal Medicine</option>
               <option>Acute Care</option>
+              <option>Behavioral Health</option>
               <option>Pediatrics</option>
               <option>Podiatry</option>
               <option>Vision</option>
@@ -6107,7 +6115,7 @@
       }
     }
 
-    const LOG_DEPARTMENTS = ['Internal Medicine', 'Acute Care', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health", 'General'];
+    const LOG_DEPARTMENTS = ['Internal Medicine', 'Acute Care', 'Behavioral Health', 'Pediatrics', 'Podiatry', 'Vision', "Women's Health", 'General'];
 
     async function saveEditedCaseLog(id) {
       const deptEl = document.getElementById(`editLogDept-${id}`);

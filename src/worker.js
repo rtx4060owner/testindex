@@ -829,6 +829,7 @@ export default {
 const DOC_SYNC_SOURCES = {
   "Internal Medicine": "https://docs.google.com/document/d/1xTFxPb3c-x5-h3nmx7l8RDJlfqIdIUTl8BT33iBLE80/export?format=txt",
   "Acute Care": "https://docs.google.com/document/d/1zF8Steh5BeujhphSk3xf5BhBdSl029BS9vE8AjPePss/export?format=txt",
+  "Behavioral Health": "https://docs.google.com/document/d/1E83xHDXz-B_IDpI2vXnL8bCf8yol7n0NGcQZRp_KLps/export?format=txt",
   Pediatrics: "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt",
   Podiatry: "https://docs.google.com/document/d/1niowNAqpEGH8dGnCWlc52pzaHg9k9iO8k1h63zmjLfk/export?format=txt",
   Vision: "https://docs.google.com/document/d/1AbDHrI8CT1V8_XoAYidt1rRJOqcJ_AL29PVkQ40cJI0/export?format=txt",
@@ -1487,6 +1488,34 @@ const BACKEND_QA_BANK = [
     tag: "MFM — Dr. Victor Rosenberg",
     keywords: "mfm rosenberg outside self referral suffern 845-764-9880 rebecca wood",
     answer: "Dr. Victor Rosenberg (MFM) sees internal established OB patients ONLY (no self-referrals/outside callers — direct outside callers to 845-764-9880). Internal referrals go via TE to Rebecca Wood / Portal MFM.",
+  },
+  {
+    id: "qa_bh_no_direct_book",
+    department: "Behavioral Health",
+    tag: "BH No Direct Scheduling",
+    keywords: "behavioral health schedule book directly portal bh te",
+    answer: "Inbound NEVER directly schedules Behavioral Health appointments — gather intake details and send a TE to Portal, BH so the BH/Outbound team can schedule.",
+  },
+  {
+    id: "qa_bh_refill_psychrn",
+    department: "Behavioral Health",
+    tag: "BH Psychiatric Med Refills",
+    keywords: "behavioral health psychiatry refill medication shadasha norfleet psychrn martin lowery",
+    answer: "Route ALL psychiatric medication refills & clinical calls to Queue, PSYCHRN / Norfleet, Shadasha SN (do NOT route to Martin Lowery; include 8-item checklist).",
+  },
+  {
+    id: "qa_bh_crisis_transfer",
+    department: "Behavioral Health",
+    tag: "BH Crisis Escalation",
+    keywords: "crisis cmt suicide domestic violence psychosis schreiber malkie outbound",
+    answer: "Active BH Crisis: Transfer immediately to the Outbound Team for CMT protocol (do NOT send a routine TE or leave on long hold). Urgent Psychiatry: Dr. Schreiber (845-806-1805 / Ext. 1450) | Counseling: Malkie Schick (214-734-7565 / Ext. 1400).",
+  },
+  {
+    id: "qa_bh_records_and_pa",
+    department: "Behavioral Health",
+    tag: "BH Medical Records & Prior Auths",
+    keywords: "behavioral health medical records ilene edwards 1006 prior auth rama omar",
+    answer: "BH Medical Records: Ilene Edwards at Ext. 1006 (do not disclose diagnoses/meds). BH Psychiatry Prior Auths: Send TE to Rama Omar.",
   },
 ];
 
