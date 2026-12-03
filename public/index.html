@@ -2373,12 +2373,14 @@
       const scored = atomicItems.map(item => {
         const r = item.record;
         const kwText = Array.isArray(r.keywords) ? r.keywords.join(' ') : (r.keywords || '');
-        const metaHay = `${r.entity || ''} ${r.category || ''} ${kwText}`.toLowerCase();
+        const entityHay = (r.entity || '').toLowerCase();
+        const kwHay = `${r.category || ''} ${kwText}`.toLowerCase();
         const subHay = item.text.toLowerCase();
         let score = 0;
         for (const t of qTokens) {
+          if (entityHay.includes(t)) score += 4;
           if (subHay.includes(t)) score += 3;
-          if (metaHay.includes(t)) score += 1;
+          if (kwHay.includes(t)) score += 2;
         }
         return { item, score };
       });

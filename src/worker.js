@@ -494,8 +494,24 @@ export default {
 
       const relevanceScore = typeof jevData.answers.is_relevant?.noul === "number" ? jevData.answers.is_relevant.noul : 0;
       const yesNoScore = typeof jevData.answers.is_yes_no?.noul === "number" ? jevData.answers.is_yes_no.noul : 0;
-      const bestChoice = jevData.answers.best_rule?.choice || "none_of_the_above";
-      const confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
+      let bestChoice = jevData.answers.best_rule?.choice || "none_of_the_above";
+      let confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
+      const probs = jevData.answers.best_rule?.probabilities || {};
+
+      if (bestChoice === "none_of_the_above" && relevanceScore >= 0.70) {
+        let topAlt = null;
+        let topProb = 0;
+        for (const [k, v] of Object.entries(probs)) {
+          if (k !== "none_of_the_above" && typeof v === "number" && v > topProb) {
+            topProb = v;
+            topAlt = k;
+          }
+        }
+        if (topAlt && topProb >= 0.25) {
+          bestChoice = topAlt;
+          confidence = topProb;
+        }
+      }
       const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.60) && bestChoice !== "none_of_the_above";
 
       let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
@@ -1425,7 +1441,7 @@ const BACKEND_QA_BANK = [
 ];
 
 function getMatchingBackendQAs(query, department, limit = 5) {
-  const stop = new Set(["a", "an", "the", "is", "are", "was", "were", "do", "does", "what", "whats", "when", "where", "who", "how", "to", "of", "in", "on", "at", "for", "with", "my", "our", "we", "i"]);
+  const stop = new Set(["a", "an", "the", "is", "are", "was", "were", "do", "does", "what", "whats", "when", "where", "who", "how", "to", "of", "in", "on", "at", "for", "with", "my", "our", "we", "i", "hey", "jewel", "quick", "question", "caller", "asking", "please", "check", "urgent", "mom", "dad", "parent"]);
   const tokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
   const eligible = BACKEND_QA_BANK.filter(q => q.department === "All" || q.department === department);
   const scored = eligible.map(q => {

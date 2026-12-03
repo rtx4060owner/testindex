@@ -34,8 +34,8 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Lazar Khaimov, DO",
-    "keywords": ["Lazar Khaimov", "DO", "Wednesday evening", "family physicals", "double PE", "Monday nights", "newborn", "Yiddish"],
-    "content": "Credentials: DO. Languages: English, Yiddish. Newborn Physicals: Any day, ideally the first appointment of the day. Booking Policy: Double PE booking allowed; double/triple sick-visit booking allowed (Exception: do NOT squeeze physicals on Monday nights due to limited availability). Wednesday Evening Family Physicals: Books 5–6 family members in sequence (first 5 slots are PE, remaining slots are sick visits).",
+    "keywords": ["Lazar Khaimov", "DO", "Wednesday evening", "family physicals", "double PE", "Monday nights", "newborn", "Yiddish", "girls", "12", "moloscum", "molluscum", "pandas"],
+    "content": "Credentials: DO.\nLanguages: English, Yiddish.\nNewborn Physicals: Any day, ideally the first appointment of the day.\nBooking Policy: Double PE booking allowed; double/triple sick-visit booking allowed (Exception: do NOT squeeze physicals on Monday nights due to limited availability).\nWednesday Evening Family Physicals: Books 5–6 family members in sequence (first 5 slots are PE, remaining slots are sick visits).\nGirls Physical Limit: Physical exams for girls no older than 12 years old.\nProcedures & Testing: Moloscum removal; Test for pandas.",
     "rules": {
       "languages": ["English", "Yiddish"],
       "double_pe": true,
