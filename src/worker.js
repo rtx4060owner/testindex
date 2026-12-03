@@ -915,26 +915,39 @@ ${JSON.stringify(compactCards)}
 OFFICIAL ${dept.toUpperCase()} GOOGLE DOC:
 ${docText}`;
 
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-goog-api-key": env.GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
+  const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"];
+  let data = null;
+  let lastErr = "Gemini API request failed";
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-goog-api-key": env.GEMINI_API_KEY,
         },
-      }),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.1,
+          },
+        }),
+      }
+    );
+    data = await res.json().catch(() => null);
+    if (res.ok) {
+      lastErr = null;
+      break;
     }
-  );
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `Gemini API HTTP ${res.status}`);
+    lastErr = data?.error?.message || `Gemini API HTTP ${res.status}`;
+    if (res.status !== 429 && res.status !== 503 && res.status < 500) {
+      break;
+    }
+  }
+  if (lastErr) {
+    throw new Error(lastErr);
   }
   const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
   const match = raw.match(/\{[\s\S]*\}/);
