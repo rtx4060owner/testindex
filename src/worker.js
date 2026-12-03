@@ -492,6 +492,10 @@ export default {
             type: "noul",
             instructions: `Is this user query asking about a ${department} clinic guideline, visit type, routing rule, referral, lab, form, or provider rule?`,
           },
+          is_yes_no: {
+            type: "noul",
+            instructions: "Is the user query phrased as a yes-or-no question (asking whether something is true, allowed, required, or done) rather than an open 'what/how/when/where' question?",
+          },
           best_rule: {
             type: "choice",
             instructions: `Which ${department} guideline best answers or routes the user query? Choose none_of_the_above if unrelated.`,
@@ -499,28 +503,59 @@ export default {
           },
         },
       });
-      const callJev = () => fetch("https://api.typesafe.ai/v1/systemone", {
+      const callJev = (bodyStr) => fetch("https://api.typesafe.ai/v1/systemone", {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${env.TYPESAFE_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: jevPayload,
+        body: bodyStr,
       });
-      let jevRes = await callJev();
+      let jevRes = await callJev(jevPayload);
       if (jevRes.status >= 500) {
-        jevRes = await callJev();
+        jevRes = await callJev(jevPayload);
       }
-      const latencyMs = Date.now() - t0;
       const jevData = await jevRes.json().catch(() => null);
       if (!jevRes.ok || !jevData?.answers) {
         return json({ error: jevData?.error || "Jev API request failed", status_code: jevRes.status, fallback: true }, 502);
       }
 
       const relevanceScore = typeof jevData.answers.is_relevant?.noul === "number" ? jevData.answers.is_relevant.noul : 0;
+      const yesNoScore = typeof jevData.answers.is_yes_no?.noul === "number" ? jevData.answers.is_yes_no.noul : 0;
       const bestChoice = jevData.answers.best_rule?.choice || "none_of_the_above";
       const confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
       const isRelevant = relevanceScore >= 0.35 && bestChoice !== "none_of_the_above";
+
+      let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
+      if (isRelevant && yesNoScore >= 0.6 && criteria[bestChoice]) {
+        const ynPayload = JSON.stringify({
+          model: "jev-latest",
+          state: `Guideline Rule: ${criteria[bestChoice]}\nUser Yes/No Question: ${query}`,
+          questions: {
+            verdict: {
+              type: "choice",
+              instructions: "Based strictly on the Guideline Rule above, what is the answer to the User Yes/No Question?",
+              criteria: {
+                yes: "YES — the guideline rule clearly confirms or supports the statement in the question.",
+                no: "NO — the guideline rule clearly contradicts or states the opposite of the question.",
+                unsure: "NOT SURE — the guideline rule does not clearly confirm or deny the question, or depends on missing details.",
+              },
+            },
+          },
+        });
+        let ynRes = await callJev(ynPayload);
+        if (ynRes.status >= 500) ynRes = await callJev(ynPayload);
+        const ynData = await ynRes.json().catch(() => null);
+        if (ynRes.ok && ynData?.answers?.verdict) {
+          yesNo = {
+            isYesNo: true,
+            score: yesNoScore,
+            verdict: ynData.answers.verdict.choice || "unsure",
+            confidence: typeof ynData.answers.verdict.confidence === "number" ? ynData.answers.verdict.confidence : 0.5,
+          };
+        }
+      }
+      const latencyMs = Date.now() - t0;
 
       return json({
         status: "ok",
@@ -530,6 +565,7 @@ export default {
         relevanceScore,
         matchedId: bestChoice === "none_of_the_above" ? null : bestChoice,
         confidence,
+        yesNo,
         probabilities: jevData.answers.best_rule?.probabilities || {},
         usage: jevData.usage || null,
       });

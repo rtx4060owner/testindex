@@ -2175,15 +2175,16 @@
         const yn = data.yes_no_gate.decision || '';
         let boxStyle = 'bg-emerald-50 text-emerald-950 border-emerald-200';
         let badgeStyle = 'bg-emerald-100 text-emerald-900';
-        if (yn.startsWith('NO')) {
+        if (yn.startsWith('NO ') || yn === 'NO') {
           boxStyle = 'bg-rose-50 text-rose-950 border-rose-200';
           badgeStyle = 'bg-rose-100 text-rose-900';
-        } else if (yn.startsWith('CONDITIONAL')) {
+        } else if (yn.startsWith('CONDITIONAL') || yn.startsWith('NOT SURE')) {
           boxStyle = 'bg-amber-50 text-amber-950 border-amber-200';
           badgeStyle = 'bg-amber-100 text-amber-900';
         }
         primaryCardHtml = `
           <div class="p-5 rounded-2xl border ${boxStyle} shadow-sm">
+            ${sourceTagHtml}
             <div class="flex items-center justify-between gap-3">
               <div class="text-base font-bold">${escapeHtml(yn)}</div>
               <span class="text-xs font-mono font-medium px-2.5 py-0.5 rounded-lg shrink-0 ${badgeStyle}">Confidence: ${formatPct(data.yes_no_gate.confidence)}</span>
@@ -2229,25 +2230,27 @@
         const matchedTree = matchPediatricsTreeState(data.query, data.matched_source);
         if (matchedTree && typeof evaluatePediatricsCockpit === 'function') {
           const tOut = evaluatePediatricsCockpit(matchedTree);
-          const tBullets = extractBulletLines(tOut.summary).slice(0, 3);
-          const encodedSt = encodeURIComponent(JSON.stringify(matchedTree));
-          treePlaybookHtml = `
-            <div class="p-4 rounded-2xl bg-emerald-50/75 border border-emerald-200 space-y-2.5 shadow-sm">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">Decision Tree Action</span>
-                  ${tOut.codeChip ? `<span class="text-[11px] font-bold text-[#0F2A4A] bg-white px-2 py-0.5 rounded-lg border border-emerald-200">${escapeHtml(tOut.codeChip)}</span>` : ''}
+          if (shouldShowDecisionTreeCard(data, tOut)) {
+            const tBullets = extractBulletLines(tOut.summary).slice(0, 3);
+            const encodedSt = encodeURIComponent(JSON.stringify(matchedTree));
+            treePlaybookHtml = `
+              <div class="p-4 rounded-2xl bg-emerald-50/75 border border-emerald-200 space-y-2.5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">Decision Tree Action</span>
+                    ${tOut.codeChip ? `<span class="text-[11px] font-bold text-[#0F2A4A] bg-white px-2 py-0.5 rounded-lg border border-emerald-200">${escapeHtml(tOut.codeChip)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${tOut.ecwNote ? `<button type="button" data-copy="${escapeHtml(tOut.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
+                    <button type="button" onclick="openTreeFromJewel('${encodedSt}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Tree &rarr;</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  ${tOut.ecwNote ? `<button type="button" data-copy="${escapeHtml(tOut.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
-                  <button type="button" onclick="openTreeFromJewel('${encodedSt}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Tree &rarr;</button>
-                </div>
-              </div>
-              <div class="text-sm font-extrabold text-emerald-950">${escapeHtml(tOut.title)}</div>
-              <ul class="space-y-1 text-xs text-emerald-950/90">
-                ${tBullets.map(b => `<li class="flex items-start gap-2"><span class="font-bold mt-0.5">&bull;</span><span>${escapeHtml(b)}</span></li>`).join('')}
-              </ul>
-            </div>`;
+                <div class="text-sm font-extrabold text-emerald-950">${escapeHtml(tOut.title)}</div>
+                <ul class="space-y-1 text-xs text-emerald-950/90">
+                  ${tBullets.map(b => `<li class="flex items-start gap-2"><span class="font-bold mt-0.5">&bull;</span><span>${escapeHtml(b)}</span></li>`).join('')}
+                </ul>
+              </div>`;
+          }
         }
       }
 
@@ -2265,6 +2268,26 @@
             ${renderGuidelineCard(data.matched_source, data.matched_source.category, true)}
           </div>
         </div>`;
+    }
+
+    function shouldShowDecisionTreeCard(data, tOut) {
+      if (!tOut || !tOut.title) return false;
+      if (data.mode === 'yes_no_gate') return false;
+      const src = data.matched_source || {};
+      const srcId = String(src.id || '');
+      const srcCat = String(src.category || '').toLowerCase();
+      if (/^peds_(pcp|spec|directory)_/.test(srcId) || srcCat.includes('provider') || srcCat.includes('specialist') || srcCat.includes('directory')) {
+        return false;
+      }
+      const treeHay = `${tOut.title || ''} ${tOut.codeChip || ''} ${tOut.summary || ''}`.toLowerCase();
+      const qTokens = String(data.query || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(t => t.length >= 3 && !JEV_STOPWORDS.has(t));
+      const hasTopicOverlap = qTokens.some(t => treeHay.includes(t));
+      if (!hasTopicOverlap) return false;
+      const isActionQuery = /\b(book|schedule|route|send|handle|triage|walk[- ]?in|refer|order|refill|form|note|ecw|visit|slot|slots)\b/i.test(data.query || '');
+      return data.mode === 'queue_routing' || Boolean(tOut.ecwNote) || isActionQuery;
     }
 
     const JEWEL_USE_JEV_DEFAULT = true;
@@ -2393,7 +2416,19 @@
         },
       };
 
-      if (queueVal) {
+      if (payload.yesNo?.isYesNo) {
+        const v = String(payload.yesNo.verdict || 'unsure').toLowerCase();
+        const ynConf = typeof payload.yesNo.confidence === 'number' ? payload.yesNo.confidence : conf;
+        let decisionLabel = 'NOT SURE — But you can check this rule';
+        if (v === 'yes') decisionLabel = 'YES';
+        else if (v === 'no') decisionLabel = 'NO';
+        base.mode = 'yes_no_gate';
+        base.yes_no_gate = {
+          decision: decisionLabel,
+          confidence: ynConf,
+          explanation: answerText,
+        };
+      } else if (queueVal) {
         base.mode = 'queue_routing';
         base.routing_classification = {
           action: /^route\b/i.test(queueVal) ? queueVal : `Route to ${queueVal}`,
