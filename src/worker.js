@@ -1356,6 +1356,34 @@ const BACKEND_QA_BANK = [
     keywords: "insurance uhc united healthcare cooper gottlieb copay check in",
     answer: "At Check-In: verify name, DOB, address, provider, visit type, active insurance (Dr. Cooper & Dr. Gottlieb do NOT accept UHC), review eCW Billing Alerts, collect copay, mark arrived.",
   },
+  {
+    id: "qa_vision_optical",
+    department: "Vision",
+    tag: "Local Optical Directory",
+    keywords: "optical aizer ctrue hoffmans phone glasses frames bakertown",
+    answer: "Local Optical Stores — Aizer Optical (Bakertown on-site): 845-517-1902 | Ctrue Optical: 845-367-6090 | Hoffmans Optical: 845-250-1155.",
+  },
+  {
+    id: "qa_vision_selfpay",
+    department: "Vision",
+    tag: "Vision Self-Pay & Scope",
+    keywords: "self pay self-pay 100 cost price optometry ophthalmology surgery",
+    answer: "Vision Self-Pay is fixed at $100. We are an Optometry-only practice (no Ophthalmology/surgery in-house).",
+  },
+  {
+    id: "qa_vision_contacts_vt",
+    department: "Vision",
+    tag: "Services Not Provided",
+    keywords: "contact lenses contacts vision therapy ahava rambam",
+    answer: "We do NOT fit/dispense Contact Lenses and do NOT offer Vision Therapy in-house (refer Vision Therapy to Ahava Medical or Rambam Health Care Campus).",
+  },
+  {
+    id: "qa_vision_transport",
+    department: "Vision",
+    tag: "Medicaid Transportation (Vision)",
+    keywords: "transportation medicaid 72 hours doaa kevin",
+    answer: "Vision Medicaid Transportation requires active Medicaid and must be requested >= 72 hours (3 business days) prior — send a TE to Doaa El Tahir or Kevin.",
+  },
 ];
 
 function getMatchingBackendQAs(query, department, limit = 5) {
