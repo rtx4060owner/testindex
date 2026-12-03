@@ -2,7 +2,7 @@
   {
     "id": "dental_booking_window_hours_queues",
     "department": "Dental",
-    "category": "Core Scheduling & Directory",
+    "category": "Directory & Locations",
     "entity": "90-Day Booking Window, Phone Hours, Queues & Contacts",
     "keywords": ["90 days", "3 months", "hours", "4:00 pm", "8:00 pm", "friday", "3:00 pm", "10:00 pm", "queues", "dental exam", "dental all other matters", "orthodontics", "q-dental cleaning", "complaints", "845-774-1699", "fax", "845-774-1607", "billing notes"],
     "content": "90-Day Booking Window Rule: Never book appointments more than 3 months (90 days) in advance (e.g., if today is Sept 7th, do NOT book past Dec 7th).\nPhone & Scheduling Hours: Mon–Thu schedule appointments until 4:00 PM; from 4:00 PM to 8:00 PM stop booking regular appointments and only answer phones (discuss emergencies, check charts, finish confirmations, send referrals/X-rays). Friday Closing: Queue shuts down at 3:00 PM (10:00 PM Egypt time).\nDepartment Queues: Dental Exam | Dental All Other Matters | Orthodontics | Q-Dental Cleaning.\nContacts & Notes: Patient Complaints / Feedback Line: 845-774-1699 | Aizer Fax Number: 845-774-1607. Always read provider notes in the dental exam if confused, and read billing notes before booking or while checking an appointment.",
@@ -17,7 +17,7 @@
   {
     "id": "dental_hygiene_cleaning_status",
     "department": "Dental",
-    "category": "Hygiene & Patient Status",
+    "category": "Core Scheduling Rules",
     "entity": "Hygiene Transfers, Cleaning Reschedules & 1-Year / 2-Year Rules",
     "keywords": ["hygiene", "cleaning", "q-dental cleaning", "6010", "reschedule", "cancel", "1 year", "6 months", "2 years", "inactive", "non-patient", "restricted"],
     "content": "Hygiene & Transfer Rules: Transfer cleaning requests to Q-Dental Cleaning (6010). Agents can ONLY cancel cleaning appointments — NEVER reschedule them (transfer to Q-Dental Cleaning to rebook). Over 1-Year Without Cleaning: Do NOT book any dental work if the patient passed 1 year without a cleaning — they must complete their hygiene cleaning first, then call back.\nPatient Status by Last Cleaning: Under 6 Months (Active Patient) = book dental appointments normally. 6 Months to 1 Year (Active — Due for Cleaning) = book normally AND remind patient they are due for cleaning (transfer to hygiene if they want to book). 1 to 2 Years (Restricted — Hygiene First) = transfer to hygiene; NOT allowed to book dental work until cleaning is completed. More Than 2 Years (Inactive / Non-Patient) = transfer to Q-Dental Cleaning to apply as a reactivated or new patient.",
@@ -30,7 +30,7 @@
   {
     "id": "dental_emergencies_walkin_sunday",
     "department": "Dental",
-    "category": "Emergencies & Walk-Ins",
+    "category": "Core Scheduling Rules",
     "entity": "Dental Emergencies (Mon–Fri Walk-In vs. Sunday Phone Booking)",
     "keywords": ["emergency", "emergencies", "walk-in", "walk in", "9:45", "10:30", "sunday", "swelling", "pus", "holiday sunday", "farkas", "first available", "inactive"],
     "content": "Monday–Friday Emergencies (Walk-Ins Only): Emergencies are ALWAYS walk-ins Mon–Fri — never pre-book them over the phone. Inactive & Non-Patients (Mon–Fri): Can be seen for walk-in emergencies strictly between 9:45 AM – 10:30 AM (must have/create an Aizer chart, bring Insurance Card and Photo ID, and children must be accompanied by a parent).\nSunday Emergencies (Phone Booking ONLY): Sunday is the ONLY day emergencies are booked by phone (not walk-in) and is reserved strictly for severe emergencies (e.g., facial swelling, yellow pus). Patients must call early in the morning on the same day. First-Available Rule: Give the caller the next available slot — do NOT hold or book a later time (tell them to call back later to check if anything is open). Holiday Sunday Exception: New patients without an eCW chart may be seen — create one on the spot. Sunday Side-Booking (Dr. Farkas): Can side-book after every 2nd patient on Sunday (2 assistants).",
@@ -42,7 +42,7 @@
   {
     "id": "dental_consent_arch_slot_rules",
     "department": "Dental",
-    "category": "Core Scheduling & Consent Rules",
+    "category": "Core Scheduling Rules",
     "entity": "Minor Consent, Arch Rules, Slot Swaps & Alternating/Last Slots",
     "keywords": ["consent", "minor", "12", "15", "sibling", "child", "1 hour", "60 min", "same arch", "opposite arch", "wu", "kats", "halberstam", "adler", "swap", "transfer slot", "alternating", "30", "45", "last appointment"],
     "content": "Consent & Minor Accompaniment: Kids aged 12+ can come to appointments alone; kids aged 15+ can accompany younger siblings (under 12). Child Appointment Length Limit: Patients under age 10–12 should NOT be scheduled for more than 1 hour (60 min).\nSame-Arch vs. Opposite-Arch Rule: Dr. Wu, Dr. Kats, and Dr. Halberstam only work on the same arch (never upper and lower in the same visit). Only book opposite-arch work if the patient is older than 12 AND confirms they are okay being numb in both arches.\nSwapping Appointments: Only transfer a slot from one patient to another if they are in the same family AND live in the same house.\nAlternating Slot Rule (Dr. Wu & Dr. Halberstam): Must alternate between 30-min and 45-min appointments (never book two 30-min or two 45-min slots back-to-back). Last Appointment of the Day: Final slot must be 45 minutes for Dr. Wu, Dr. Kats, Dr. Halberstam, and Dr. Adler.",
@@ -55,7 +55,7 @@
   {
     "id": "dental_procedures_durations_doctors",
     "department": "Dental",
-    "category": "Procedures & Providers",
+    "category": "Visit Types",
     "entity": "Wisdom Teeth, Root Canals (RCT) & Stainless Steel Crowns",
     "keywords": ["wisdom teeth", "extractions", "3rd molars", "8s", "allman", "sonenblick", "pasquali", "dr. o", "dpt", "x-ray", "$60", "implant", "molar root canal", "rct", "anterior", "premolar", "dr. sun", "baby root canal", "pulp", "stainless steel", "ss crown"],
     "content": "Wisdom Teeth / Extractions (3rd Molars / 8s): Upper 8s = 30 min; Lower 8s = 45 min; Upper + Lower 8s = 45 min; All 4 (8s) = 1 hr 15m – 1 hr 30m. Primary Doctor: Dr. Allman (also Dr. Sonenblick; Dr. O or Dr. Pasquali only if noted in Dental Exam). DPT X-Ray Cost: Sometimes needed to check nerve proximity (~$60 USD — always inform patient of the $60 cost if required). Dr. Allman can handle extractions next to implant crowns.\nMolar Root Canals (RCT): Primary Doctor: Dr. O. Any other doctor must be explicitly noted in chart as willing (usually Dr. Pasquali for lower molars ONLY — never upper molars; always consult Dr. Pasquali before sending him a molar RCT).\nAnterior & Premolar Root Canals: Standard RCT — most doctors perform these, preferably Dr. Sun (sometimes Dr. Farkas).\nBaby Root Canals & SS Crowns: Baby RCT + Filling = 45 min; Baby RCT + Filling + Stainless Steel (SS) Crown = 45 min. Stainless Steel (SS) Crown Only = 30 min (only book if treatment-planned by doctor; not all doctors perform SS crowns).",
@@ -68,7 +68,7 @@
   {
     "id": "dental_crowns_protocol",
     "department": "Dental",
-    "category": "Procedures & Providers",
+    "category": "Visit Types",
     "entity": "Crown Booking Protocol, Post-Op X-Rays & Dr. Sonenblick 3-Step Schedule",
     "keywords": ["crown", "3 weeks", "post-op", "x-ray", "jill", "jhawkes@aizerhealth.org", "p&c", "prep/temp/imp", "insert crown", "45 min", "60", "75", "halberstam", "chelsea", "farkas", "sun", "dr. o", "sonenblick"],
     "content": "Crown Scheduling & Post-Op X-Ray Rule: Wait AT LEAST 3 weeks after a root canal (RCT) is finished before booking a crown. Check provider's notes under the dental exam from Jill confirming post-op X-rays were received, reviewed, and approved by the doctor. If not on file, instruct the patient or outside RCT office to email post-op X-rays to JHawkes@aizerhealth.org.\nReason Field Codes: Write P&C, Prep/Temp/Imp, or Insert Crown depending on the step.\nStandard Crown Durations: Usually TWO 45-min appointments OR ONE 60–75 min appointment. (Dr. Halberstam doesn't like doing crowns per Chelsea, though schedulable with any provider. 75-minute crown appointments are NEVER for Dr. Farkas, Dr. Sun, or Dr. O.)\nDr. Sonenblick's 3-Step Crown Schedule: Visit 1 (60 min) = Post insertion + core build-up; Visit 2 (75 min) = Prep + Impression + Temp; Visit 3 (Insert) = patient called in once crown arrives from dental lab (typically 3–4 weeks).",
@@ -81,7 +81,7 @@
   {
     "id": "dental_side_booking_rules",
     "department": "Dental",
-    "category": "Procedures & Providers",
+    "category": "Special Operational Policies",
     "entity": "Side-Booking Rules by Doctor",
     "keywords": ["side-book", "side book", "side booking", "double book", "farkas", "dr. o", "kats", "sun", "rct", "crown", "assistants"],
     "content": "Golden Side-Booking Rule: NEVER side-book next to a root canal (RCT) or a crown (only rare exception is Dr. O — note banner states strictly at the beginning while Dr. O's rule notes sometimes next to the END only of crown appointments, never the beginning).\nDr. Farkas: Side-book between 30-minute appointments only, OR at the beginning between a 30-min and 45-min appointment (making sure the 45-min slot is NOT an RCT). Sunday Exception: Can side-book after every 2nd patient on Sunday (2 assistants). Never book any appointment for Dr. Farkas for more than 60 minutes (even RCT or Crown).\nDr. O: Side-book next to two 30-minute appointments (schedule layout differs from standard templates); may sometimes schedule next to the END only of crown appointments, never the beginning.\nDr. Kats: Usually between 45-minute appointments; ask her first before side-booking between 30-minute appointments.\nDr. Sun: Strictly between two 30-minute appointments only.\nAll Other Doctors: NO side-bookings allowed.",
@@ -92,7 +92,7 @@
   {
     "id": "dental_confirmations_eligibility_ecw",
     "department": "Dental",
-    "category": "Confirmations & Insurance eCW",
+    "category": "Special Operational Policies",
     "entity": "Daily Confirmations, Automatic/Manual Eligibility & Schedule Icons",
     "keywords": ["confirm", "confirmations", "9:15", "10:30", "monday", "friday", "eligibility", "e slot", "e button", "eligibility admin", "filter", "submit", "green checkmark", "yellow checkmark", "purple", "white", "source of payment", "17", "blue s", "self pay", "red x", "not going through", "mindy", "blimy"],
     "content": "Daily Confirmations: Confirm appointments daily between 9:15 AM – 10:30 AM (never before 9:15 AM so the automated bot finishes first). Confirm all Monday appointments on Friday.\nAutomatic Eligibility Check (eCW): Click the E button in the top-right bar of the Resource Schedule (N, 0, E, S) to open Eligibility Admin: (1) Choose the Provider first, (2) Select Appointment Dates (From/To — first slot only), (3) Click Filter, (4) Click Submit.\nManual Verification & Schedule Icons: Click directly on the patient's appointment (or use Check / Compare Eligibility Info ! / ReSubmit / Verify Manually). Green Checkmark (G) = normal eligible status. Yellow Checkmark (Y) = normal eligible status for Medicaid. Purple Background = eligibility ran through and is active. White Background = did not run through (ensure Source of Payment is set to 17). Blue Circle with white 'S' = Self Pay. Red Circle with white 'X' = Insurance Not Going Through. Chart & Insurance Issues: Message Mindy or Blimy.",
@@ -104,7 +104,7 @@
   {
     "id": "dental_insurance_chart_entry",
     "department": "Dental",
-    "category": "Confirmations & Insurance eCW",
+    "category": "Special Operational Policies",
     "entity": "New Patient Insurance Data Entry & Medicaid Straight Number",
     "keywords": ["fidelis", "dentaquest", "00", "molina", "affinity", "hyphen", "medicaid", "healthfirst", "united healthcare", "uhc", "source of payment", "17", "copay", "0.00", "relationship", "#1", "medicaid straight number", "additional information", "medicaid subscriber id"],
     "content": "Fidelis: Primary = Fidelis Managed Care | Dental = Dentaquest Fidelis Managed Care (Dental) — add 00 at the end of the subscriber number.\nMolina (Affinity) Managed Care: We ONLY accept Molina under Affinity (NOT under Fidelis). Set as both Primary and Dental | Source of Payment: 17 | Subscriber Number MUST include a hyphen (-) (may need website verification).\nMedicaid & HealthFirst: Set as both Primary and Dental | Source of Payment: 17. HealthFirst Rule: We ONLY accept HealthFirst if it is under Medicaid.\nUnited Healthcare (UHC): Select United Healthcare Managed Care, check both Primary and Dental, set Source of Payment: 17, Co-Pay: 0.00, Patient Relationship to Insured: #1 (Self), and enter Sub No (Subscriber Number).\nMedicaid Straight Number (eCW Entry): Always ask for the Medicaid straight number, open the Additional Information tab inside Insurance Detail (next to Subscriber/Benefits/Notes), and enter it under Medicaid Subscriber ID.",
