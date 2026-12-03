@@ -521,6 +521,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
+    if (reqPath === "/api/jewel/decide" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/jewel/decide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/api/logs" && req.method === "POST") {
       const user = requireUserAuth(req);
       const body = await readJsonBody(req);

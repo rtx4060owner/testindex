@@ -392,6 +392,15 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/jewel/decide" && method === "POST") {
+    const body = await request.text();
+    return proxyWorker("/jewel/decide", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
   if (reqPath === "/api/step-sim" && method === "GET") {
     const authErr = await requireUserAuth(request, env);
     if (authErr) return authErr;

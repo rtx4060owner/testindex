@@ -461,6 +461,75 @@ export default {
       return json({ disabled_departments });
     }
 
+    // 12. Ask Jewel (TypeSafe AI Jev System One)
+    if (url.pathname === "/jewel/decide" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      if (!env.TYPESAFE_API_KEY) {
+        return json({ error: "TYPESAFE_API_KEY not configured", fallback: true }, 503);
+      }
+      const body = await request.json().catch(() => null);
+      const query = typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
+      const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "Pediatrics";
+      const candidates = Array.isArray(body?.candidates) ? body.candidates.slice(0, 35) : [];
+      if (!query) return json({ error: "Query is required" }, 400);
+      if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
+
+      const criteria = {};
+      for (const c of candidates) {
+        if (!c || typeof c.id !== "string") continue;
+        const id = c.id.trim().slice(0, 120);
+        const label = typeof c.label === "string" && c.label.trim() ? c.label.trim().slice(0, 240) : id;
+        if (id) criteria[id] = label;
+      }
+      criteria["none_of_the_above"] = "Query is unrelated to these clinic guidelines or out of scope";
+
+      const t0 = Date.now();
+      const jevRes = await fetch("https://api.typesafe.ai/v1/systemone", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.TYPESAFE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "jev-latest",
+          state: `Department: ${department}\nUser query: ${query}`,
+          questions: {
+            is_relevant: {
+              type: "noul",
+              instructions: `Is this user query asking about a ${department} clinic guideline, visit type, routing rule, referral, lab, form, or provider rule?`,
+            },
+            best_rule: {
+              type: "choice",
+              instructions: `Which ${department} guideline best answers or routes the user query? Choose none_of_the_above if unrelated.`,
+              criteria,
+            },
+          },
+        }),
+      });
+      const latencyMs = Date.now() - t0;
+      const jevData = await jevRes.json().catch(() => null);
+      if (!jevRes.ok || !jevData?.answers) {
+        return json({ error: jevData?.error || "Jev API request failed", status_code: jevRes.status, fallback: true }, 502);
+      }
+
+      const relevanceScore = typeof jevData.answers.is_relevant?.noul === "number" ? jevData.answers.is_relevant.noul : 0;
+      const bestChoice = jevData.answers.best_rule?.choice || "none_of_the_above";
+      const confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
+      const isRelevant = relevanceScore >= 0.35 && bestChoice !== "none_of_the_above";
+
+      return json({
+        status: "ok",
+        model: jevData.model || "jev-1.14.0",
+        latencyMs,
+        isRelevant,
+        relevanceScore,
+        matchedId: bestChoice === "none_of_the_above" ? null : bestChoice,
+        confidence,
+        probabilities: jevData.answers.best_rule?.probabilities || {},
+        usage: jevData.usage || null,
+      });
+    }
+
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });
   },
 };

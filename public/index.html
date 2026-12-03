@@ -2254,6 +2254,111 @@
         </div>`;
     }
 
+    const JEWEL_USE_JEV_DEFAULT = true;
+
+    async function decideWithJev(query, deptName) {
+      if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKbData === 'function') {
+        await loadKbData();
+      }
+      const deptRecords = (kbRecords || []).filter(r => (r.department || 'Internal Medicine') === deptName);
+      if (deptRecords.length === 0) {
+        return { query, error: true, matched_source: null };
+      }
+
+      let pool = deptRecords;
+      if (deptRecords.length > 35) {
+        const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2);
+        pool = deptRecords
+          .map(r => {
+            const hay = `${r.entity || ''} ${r.category || ''} ${(r.keywords || []).join(' ')} ${r.content || ''}`.toLowerCase();
+            let hits = 0;
+            for (const t of qTokens) if (hay.includes(t)) hits++;
+            return { r, hits };
+          })
+          .sort((a, b) => b.hits - a.hits)
+          .slice(0, 35)
+          .map(x => x.r);
+      }
+
+      const candidates = pool.map(r => {
+        const queueVal = r.rules?.queue || r.rules?.routed_to || '';
+        const cleanContent = (r.content || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const label = [
+          r.entity || r.id,
+          r.category ? `[${r.category}]` : '',
+          queueVal ? `Queue: ${queueVal}` : '',
+          cleanContent,
+        ].filter(Boolean).join(' — ');
+        return { id: r.id, label };
+      });
+
+      const res = await fetch('/api/jewel/decide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, department: deptName, candidates }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || payload.fallback) {
+        const err = new Error(payload?.error || 'Jev API unavailable');
+        err.allowFallback = true;
+        throw err;
+      }
+
+      if (!payload.isRelevant || !payload.matchedId) {
+        return {
+          query,
+          mode: 'unknown',
+          engine: 'jev',
+          unknown: {
+            title: "I don't know the answer based on our guidelines",
+            message: `I couldn't find a confident match in ${deptName} for "${query}". Try rephrasing with more specific visit or routing details.`,
+          },
+          answer_verification: {
+            supported: false,
+            verdict: 'No Match',
+            confidence: payload.relevanceScore ?? 0,
+          },
+          matched_source: null,
+        };
+      }
+
+      const record = deptRecords.find(r => r.id === payload.matchedId) || pool[0];
+      const queueVal = record.rules?.queue || record.rules?.routed_to || (record.entity?.includes('→') ? record.entity.split('→').pop().trim() : '');
+      const firstLine = (record.content || '')
+        .split(/\n+/)
+        .map(s => s.replace(/^[-•*]\s*/, '').trim())
+        .find(Boolean) || record.entity;
+      const conf = typeof payload.confidence === 'number' ? payload.confidence : 0.9;
+      const relScore = typeof payload.relevanceScore === 'number' ? payload.relevanceScore : conf;
+
+      const base = {
+        query,
+        engine: 'jev',
+        matched_source: record,
+        answer_verification: {
+          supported: true,
+          verdict: 'Jev Verified',
+          confidence: relScore,
+          reason: `Based on ${record.entity}: ${firstLine}`,
+        },
+      };
+
+      if (queueVal) {
+        base.mode = 'queue_routing';
+        base.routing_classification = {
+          action: /^route\b/i.test(queueVal) ? queueVal : `Route to ${queueVal}`,
+          confidence: conf,
+        };
+      } else {
+        base.mode = 'fact_lookup';
+        base.direct_fact = {
+          answer: firstLine,
+          confidence: conf,
+        };
+      }
+      return base;
+    }
+
     async function executeDecision() {
       const reqId = ++jewelRequestSeq;
       const query = document.getElementById('askInput').value.trim();
@@ -2271,17 +2376,37 @@
 
       btn.disabled = true;
       btn.innerHTML = `<span class="w-4 h-4 border-2 border-[#0F2A4A] border-t-transparent rounded-full animate-spin"></span><span>Thinking...</span>`;
-      setJewelProgress(15, `Searching ${deptName} guidelines...`);
+      setJewelProgress(25, `Evaluating ${deptName} guidelines with Jewel...`);
       out.innerHTML = `<div class="text-sm text-slate-500 py-4">Checking ${escapeHtml(deptName)} rules...</div>`;
 
       try {
-        if (!window.aizerClientAI) throw new Error('Client AI module not ready');
-        const data = await window.aizerClientAI.decide(query, deptName, (partial) => {
-          if (reqId !== jewelRequestSeq) return;
-          if (partial.stage === 'analyzing') setJewelProgress(48, 'Matched guideline — analyzing answer...');
-          else if (partial.stage === 'verifying') setJewelProgress(78, 'Drafted answer — verifying...');
-          renderJewelResult(out, partial, deptName);
-        });
+        let data;
+        if (JEWEL_USE_JEV_DEFAULT) {
+          try {
+            setJewelProgress(55, `Matching ${deptName} policy...`);
+            data = await decideWithJev(query, deptName);
+          } catch (jevErr) {
+            if (window.aizerClientAI) {
+              setJewelProgress(35, `Switching to local Jewel fallback...`);
+              data = await window.aizerClientAI.decide(query, deptName, (partial) => {
+                if (reqId !== jewelRequestSeq) return;
+                if (partial.stage === 'analyzing') setJewelProgress(55, 'Matched guideline — analyzing answer...');
+                else if (partial.stage === 'verifying') setJewelProgress(80, 'Drafted answer — verifying...');
+                renderJewelResult(out, partial, deptName);
+              });
+            } else {
+              throw jevErr;
+            }
+          }
+        } else {
+          if (!window.aizerClientAI) throw new Error('Client AI module not ready');
+          data = await window.aizerClientAI.decide(query, deptName, (partial) => {
+            if (reqId !== jewelRequestSeq) return;
+            if (partial.stage === 'analyzing') setJewelProgress(48, 'Matched guideline — analyzing answer...');
+            else if (partial.stage === 'verifying') setJewelProgress(78, 'Drafted answer — verifying...');
+            renderJewelResult(out, partial, deptName);
+          });
+        }
         if (reqId === jewelRequestSeq) {
           setJewelProgress(100, 'Ready');
           setTimeout(() => { if (reqId === jewelRequestSeq) setJewelProgress(null); }, 400);
@@ -5125,7 +5250,12 @@
 
     async function refreshJewelSetupState() {
       const card = document.getElementById('jewelSetupCard');
-      if (!card || !window.aizerClientAI?.getCacheStatus) return;
+      if (!card) return;
+      if (typeof JEWEL_USE_JEV_DEFAULT !== 'undefined' && JEWEL_USE_JEV_DEFAULT) {
+        card.classList.add('hidden');
+        return;
+      }
+      if (!window.aizerClientAI?.getCacheStatus) return;
       const st = await window.aizerClientAI.getCacheStatus();
       if (st.allCached) {
         card.classList.add('hidden');
