@@ -531,6 +531,33 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
+    if (reqPath === "/api/admin/doc-sync" && req.method === "GET") {
+      requireAdmin(req);
+      return sendJson(res, 200, await fetchWorkerJson("/doc-sync"), req);
+    }
+
+    if (reqPath === "/api/admin/doc-sync/check" && req.method === "POST") {
+      requireAdmin(req);
+      const body = await readJsonBody(req).catch(() => ({}));
+      const data = await fetchWorkerJson("/doc-sync/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/admin/doc-sync/resolve" && req.method === "POST") {
+      requireAdmin(req);
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/doc-sync/resolve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/api/logs" && req.method === "POST") {
       const user = requireUserAuth(req);
       const body = await readJsonBody(req);

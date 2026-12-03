@@ -1156,6 +1156,31 @@
           </div>
         </div>
 
+        <!-- Google Doc Daily Sync (1:00 PM Cairo) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-slate-900">Google Doc SOP Sync (Daily 1:00 PM Cairo)</h2>
+                <span id="adminDocSyncBadge"
+                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not checked</span>
+              </div>
+              <p id="adminDocSyncMeta" class="text-xs text-slate-500 mt-0.5">
+                Compares Pediatrics KB against the official Google Doc and stages updates for your approval.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="loadAdminDocSync()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
+              <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
+                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check Now</button>
+            </div>
+          </div>
+          <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500">
+            Click Refresh or Check Now to view sync status.
+          </div>
+        </div>
+
         <!-- User Accounts Management Card (Cloudflare D1) -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4839,6 +4864,7 @@
       renderAdminList();
       if (typeof loadAdminUsers === 'function') loadAdminUsers();
       if (typeof loadAdminQueryLogs === 'function') loadAdminQueryLogs();
+      if (typeof loadAdminDocSync === 'function') loadAdminDocSync();
       if (pendingEditCardId) {
         const targetId = pendingEditCardId;
         pendingEditCardId = null;
@@ -5607,6 +5633,115 @@
     async function signOutUser() {
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
       window.location.reload();
+    }
+
+    async function loadAdminDocSync() {
+      const listEl = document.getElementById('adminDocSyncList');
+      const badgeEl = document.getElementById('adminDocSyncBadge');
+      const metaEl = document.getElementById('adminDocSyncMeta');
+      const key = sessionStorage.getItem('aizer_admin_key');
+      if (!listEl || !key) return;
+      listEl.textContent = 'Loading sync status...';
+      try {
+        const res = await fetch('/api/admin/doc-sync', { headers: { 'Authorization': `Bearer ${key}` } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const pending = Array.isArray(data.proposals) ? data.proposals : [];
+        if (badgeEl) {
+          if (pending.length > 0) {
+            badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold';
+            badgeEl.textContent = `${pending.length} pending`;
+          } else {
+            badgeEl.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold';
+            badgeEl.textContent = 'Up to date';
+          }
+        }
+        if (metaEl && data.lastRun) {
+          const dt = new Date(data.lastRun.created_at).toLocaleString();
+          metaEl.textContent = `Last check: ${dt} — ${data.lastRun.summary || data.lastRun.status}`;
+        }
+
+        if (pending.length === 0) {
+          listEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">No pending Google Doc mismatches.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = pending.map(p => {
+          const actionCls = p.action === 'ADD'
+            ? 'bg-emerald-100 text-emerald-800'
+            : (p.action === 'REMOVE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+          const treeTag = p.affects_tree ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-semibold">Review Decision Tree</span>` : '';
+          const qaTag = p.affects_qa ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">Review Quick Q&amp;As</span>` : '';
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${actionCls}">${escapeHtml(p.action)}</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(p.entity)}</span>
+                  ${p.target_id ? `<code class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${escapeHtml(p.target_id)}</code>` : ''}
+                  ${treeTag}${qaTag}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="resolveDocSyncProposal('${escapeHtml(p.id)}', 'approve')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">Approve &amp; Apply</button>
+                  <button type="button" onclick="resolveDocSyncProposal('${escapeHtml(p.id)}', 'dismiss')"
+                    class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold transition">Dismiss</button>
+                </div>
+              </div>
+              <div class="text-slate-600">${escapeHtml(p.reason || '')}</div>
+              ${p.current_content ? `<div class="p-2 rounded-lg bg-rose-50/60 border border-rose-200 text-[11px] text-rose-900"><strong>Current:</strong> ${escapeHtml(p.current_content)}</div>` : ''}
+              ${p.proposed_content ? `<div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-950"><strong>Proposed:</strong> ${escapeHtml(p.proposed_content)}</div>` : ''}
+            </div>`;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">Failed to load sync status: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function runAdminDocSyncCheck() {
+      const btn = document.getElementById('adminDocSyncCheckBtn');
+      const listEl = document.getElementById('adminDocSyncList');
+      const key = sessionStorage.getItem('aizer_admin_key');
+      if (!btn || !key) return;
+      btn.disabled = true;
+      btn.textContent = 'Checking Doc...';
+      if (listEl) listEl.textContent = 'Fetching Google Doc and comparing with Pediatrics KB (may take ~10–15s)...';
+      try {
+        const res = await fetch('/api/admin/doc-sync/check', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ force: true }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        await loadAdminDocSync();
+      } catch (err) {
+        if (listEl) listEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">Sync check failed: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Now';
+      }
+    }
+
+    async function resolveDocSyncProposal(id, decision) {
+      const key = sessionStorage.getItem('aizer_admin_key');
+      if (!key) return;
+      try {
+        const res = await fetch('/api/admin/doc-sync/resolve', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, decision }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        if (decision === 'approve' && typeof loadKB === 'function') {
+          await loadKB();
+        }
+        await loadAdminDocSync();
+      } catch (err) {
+        alert(`Failed to ${decision}: ${err.message}`);
+      }
     }
 
     let adminQueryLogsCache = [];

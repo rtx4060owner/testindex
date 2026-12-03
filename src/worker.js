@@ -144,33 +144,7 @@ export default {
       if (!item?.id || !item?.entity || !item?.content) {
         return json({ error: "id, entity, and content are required" }, 400);
       }
-      const dept = item.department || "Internal Medicine";
-      const category = item.category || "Special Operational Policies";
-      const keywordsArr = Array.isArray(item.keywords)
-        ? item.keywords
-        : String(item.keywords || "").split(",").map((k) => k.trim()).filter(Boolean);
-      const keywordsStr = keywordsArr.join(", ");
-      const rulesStr = JSON.stringify(item.rules && typeof item.rules === "object" ? item.rules : {});
-
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM kb_chunks WHERE id = ?").bind(item.id),
-        env.DB.prepare("DELETE FROM kb_fts WHERE id = ?").bind(item.id),
-        env.DB.prepare(
-          "INSERT INTO kb_chunks (id, department, category, entity, keywords, content, rules) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(item.id, dept, category, item.entity, keywordsStr, item.content, rulesStr),
-        env.DB.prepare(
-          "INSERT INTO kb_fts (id, department, category, entity, keywords, content) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(item.id, dept, category, item.entity, keywordsStr, item.content),
-      ]);
-
-      const textToEmbed = `[${dept}] ${category} - ${item.entity}. Keywords: ${keywordsStr}. ${item.content}`;
-      const emb = await env.AI.run("@cf/baai/bge-small-en-v1.5", { text: [textToEmbed] });
-      await env.VECTORIZE.upsert([{
-        id: item.id,
-        values: emb.data[0],
-        metadata: { department: dept, category, entity: item.entity },
-      }]);
-
+      await upsertKbItem(item, env);
       return json({ status: "saved", id: item.id });
     }
 
@@ -180,13 +154,7 @@ export default {
       const body = await request.json();
       const id = typeof body?.id === "string" ? body.id.trim() : "";
       if (!id) return json({ error: "id is required" }, 400);
-
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM kb_chunks WHERE id = ?").bind(id),
-        env.DB.prepare("DELETE FROM kb_fts WHERE id = ?").bind(id),
-      ]);
-      await env.VECTORIZE.deleteByIds([id]);
-
+      await deleteKbItem(id, env);
       return json({ status: "deleted", id });
     }
 
@@ -578,9 +546,314 @@ export default {
       });
     }
 
+    // 13. Google Doc Daily Sync (Admin)
+    if (url.pathname === "/doc-sync" && request.method === "GET") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureDocSyncTables(env);
+      const { results: runs } = await env.DB.prepare(
+        "SELECT * FROM doc_sync_runs ORDER BY created_at DESC LIMIT 10"
+      ).all();
+      const { results: proposals } = await env.DB.prepare(
+        "SELECT * FROM doc_sync_proposals WHERE status = 'pending' ORDER BY created_at DESC LIMIT 100"
+      ).all();
+      return json({
+        lastRun: runs?.[0] || null,
+        pendingCount: (proposals || []).length,
+        proposals: proposals || [],
+        runs: runs || [],
+      });
+    }
+
+    if (url.pathname === "/doc-sync/check" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      const body = await request.json().catch(() => ({}));
+      const result = await runGoogleDocSync(env, { force: body?.force !== false });
+      return json(result);
+    }
+
+    if (url.pathname === "/doc-sync/resolve" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureDocSyncTables(env);
+      const body = await request.json().catch(() => null);
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      const decision = body?.decision === "approve" ? "approve" : (body?.decision === "dismiss" ? "dismiss" : "");
+      if (!id || !decision) return json({ error: "id and decision (approve|dismiss) are required" }, 400);
+
+      const prop = await env.DB.prepare("SELECT * FROM doc_sync_proposals WHERE id = ?").bind(id).first();
+      if (!prop) return json({ error: "Proposal not found" }, 404);
+
+      if (decision === "approve") {
+        if (prop.action === "REMOVE" && prop.target_id) {
+          await deleteKbItem(prop.target_id, env);
+        } else if ((prop.action === "ADD" || prop.action === "UPDATE") && prop.proposed_content) {
+          let existing = null;
+          if (prop.target_id) {
+            existing = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(prop.target_id).first();
+          }
+          const itemId = prop.target_id || `peds_sync_${Date.now().toString(36)}`;
+          let parsedRules = {};
+          if (existing?.rules) {
+            try { parsedRules = JSON.parse(existing.rules); } catch {}
+          }
+          await upsertKbItem({
+            id: itemId,
+            department: "Pediatrics",
+            category: prop.category || existing?.category || "Special Operational Policies",
+            entity: prop.entity || existing?.entity || itemId,
+            keywords: existing?.keywords || "",
+            content: prop.proposed_content,
+            rules: parsedRules,
+          }, env);
+        }
+      }
+
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        "UPDATE doc_sync_proposals SET status = ?, resolved_at = ? WHERE id = ?"
+      ).bind(decision === "approve" ? "approved" : "dismissed", now, id).run();
+
+      return json({ status: decision === "approve" ? "approved" : "dismissed", id });
+    }
+
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });
   },
+
+  async scheduled(event, env, ctx) {
+    const cairoHour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Africa/Cairo",
+        hour: "numeric",
+        hour12: false,
+      }).format(new Date())
+    );
+    if (cairoHour === 13) {
+      ctx.waitUntil(runGoogleDocSync(env, { force: false }));
+    }
+  },
 };
+
+const PEDS_GDOC_EXPORT_URL =
+  "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt";
+
+async function upsertKbItem(item, env) {
+  const dept = item.department || "Internal Medicine";
+  const category = item.category || "Special Operational Policies";
+  const keywordsArr = Array.isArray(item.keywords)
+    ? item.keywords
+    : String(item.keywords || "").split(",").map((k) => k.trim()).filter(Boolean);
+  const keywordsStr = keywordsArr.join(", ");
+  const rulesStr = JSON.stringify(item.rules && typeof item.rules === "object" ? item.rules : {});
+
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM kb_chunks WHERE id = ?").bind(item.id),
+    env.DB.prepare("DELETE FROM kb_fts WHERE id = ?").bind(item.id),
+    env.DB.prepare(
+      "INSERT INTO kb_chunks (id, department, category, entity, keywords, content, rules) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(item.id, dept, category, item.entity, keywordsStr, item.content, rulesStr),
+    env.DB.prepare(
+      "INSERT INTO kb_fts (id, department, category, entity, keywords, content) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(item.id, dept, category, item.entity, keywordsStr, item.content),
+  ]);
+
+  const textToEmbed = `[${dept}] ${category} - ${item.entity}. Keywords: ${keywordsStr}. ${item.content}`;
+  const emb = await env.AI.run("@cf/baai/bge-small-en-v1.5", { text: [textToEmbed] });
+  await env.VECTORIZE.upsert([{
+    id: item.id,
+    values: emb.data[0],
+    metadata: { department: dept, category, entity: item.entity },
+  }]);
+}
+
+async function deleteKbItem(id, env) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM kb_chunks WHERE id = ?").bind(id),
+    env.DB.prepare("DELETE FROM kb_fts WHERE id = ?").bind(id),
+  ]);
+  await env.VECTORIZE.deleteByIds([id]);
+}
+
+async function ensureDocSyncTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS doc_sync_runs (id TEXT PRIMARY KEY, doc_hash TEXT, status TEXT NOT NULL, proposal_count INTEGER DEFAULT 0, summary TEXT, created_at TEXT NOT NULL)"
+    ),
+    env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS doc_sync_proposals (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, action TEXT NOT NULL, target_id TEXT, entity TEXT NOT NULL, category TEXT, current_content TEXT, proposed_content TEXT, reason TEXT, affects_tree INTEGER DEFAULT 0, affects_qa INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, resolved_at TEXT)"
+    ),
+  ]);
+}
+
+async function sha256Hex(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function splitDocIntoChunks(docText, maxLen = 7500) {
+  const blocks = String(docText || "").split(/\r?\n_{3,}\r?\n|\r?\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const chunks = [];
+  let cur = "";
+  for (const b of blocks) {
+    if ((cur + "\n\n" + b).length > maxLen && cur) {
+      chunks.push(cur);
+      cur = b;
+    } else {
+      cur = cur ? `${cur}\n\n${b}` : b;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+async function compareChunkWithWorkersAI(chunkText, kbCards, env) {
+  const chunkLower = chunkText.toLowerCase();
+  const scoredCards = kbCards
+    .map((c) => {
+      const tokens = `${c.entity} ${c.category}`.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+      let hits = 0;
+      for (const t of tokens) if (chunkLower.includes(t)) hits++;
+      return { c, hits };
+    })
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, 18)
+    .map((x) => ({
+      id: x.c.id,
+      entity: x.c.entity,
+      category: x.c.category,
+      content: x.c.content,
+    }));
+
+  const prompt = `You are auditing a Pediatrics clinic Knowledge Base against the latest official Google Doc SOP.
+Compare the GOOGLE DOC SECTION below with the EXISTING KB CARDS JSON.
+Report ONLY real factual mismatches (changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, added new rule/provider, or removed rule/provider). Ignore minor wording or formatting differences.
+
+Return STRICT JSON only (no markdown):
+{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD, or empty if REMOVE","reason":"short 1-sentence explanation of what changed","affects_tree":false,"affects_qa":false}]}
+If everything in this section matches the existing KB cards, return {"proposals":[]}.
+
+EXISTING KB CARDS:
+${JSON.stringify(scoredCards)}
+
+GOOGLE DOC SECTION:
+${chunkText}`;
+
+  const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    messages: [
+      { role: "system", content: "Return valid JSON only. Never invent changes." },
+      { role: "user", content: prompt },
+    ],
+    max_tokens: 1400,
+    temperature: 0.1,
+  });
+
+  const raw = String(aiRes?.response || "").trim();
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return [];
+  try {
+    const parsed = JSON.parse(match[0]);
+    return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+  } catch {
+    return [];
+  }
+}
+
+async function runGoogleDocSync(env, { force = false } = {}) {
+  await ensureDocSyncTables(env);
+  const now = new Date().toISOString();
+  const runId = `sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  const res = await fetch(PEDS_GDOC_EXPORT_URL, { redirect: "follow" });
+  if (!res.ok) {
+    await env.DB.prepare(
+      "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(runId, "", "error", 0, `Google Doc fetch failed: HTTP ${res.status}`, now).run();
+    return { status: "error", error: `Google Doc fetch failed: HTTP ${res.status}` };
+  }
+
+  const rawText = await res.text();
+  const normalized = rawText.replace(/\r\n/g, "\n").trim();
+  const docHash = await sha256Hex(normalized);
+
+  const prevRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'gdoc_sync_last_hash'").first();
+  if (!force && prevRow?.value === docHash) {
+    await env.DB.prepare(
+      "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(runId, docHash, "unchanged", 0, "Google Doc unchanged since last check.", now).run();
+    return { status: "unchanged", docHash, proposalCount: 0, runId };
+  }
+
+  const { results: kbCards } = await env.DB.prepare(
+    "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = 'Pediatrics'"
+  ).all();
+  const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
+
+  const chunks = splitDocIntoChunks(normalized, 7500);
+  const allProposals = [];
+  for (const ch of chunks.slice(0, 8)) {
+    const found = await compareChunkWithWorkersAI(ch, kbCards || [], env);
+    for (const p of found) {
+      const action = String(p?.action || "").toUpperCase();
+      if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
+      if (!p?.entity && !p?.target_id) continue;
+      const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
+      const existing = targetId ? cardMap.get(targetId) : null;
+      if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+      allProposals.push({
+        action,
+        target_id: targetId,
+        entity: String(p.entity || existing?.entity || targetId).slice(0, 160),
+        category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
+        current_content: existing?.content || "",
+        proposed_content: String(p.proposed_content || "").trim(),
+        reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
+        affects_tree: p.affects_tree ? 1 : 0,
+        affects_qa: p.affects_qa ? 1 : 0,
+      });
+    }
+  }
+
+  // Deduplicate by action + target_id/entity and replace old pending proposals from prior runs
+  const seen = new Set();
+  const deduped = [];
+  for (const p of allProposals) {
+    const key = `${p.action}::${p.target_id || p.entity}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(p);
+  }
+
+  await env.DB.prepare("DELETE FROM doc_sync_proposals WHERE status = 'pending'").run();
+  for (let i = 0; i < deduped.length; i++) {
+    const p = deduped[i];
+    const propId = `prop_${Date.now().toString(36)}_${i}`;
+    await env.DB.prepare(
+      "INSERT INTO doc_sync_proposals (id, run_id, action, target_id, entity, category, current_content, proposed_content, reason, affects_tree, affects_qa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
+    ).bind(
+      propId, runId, p.action, p.target_id, p.entity, p.category,
+      p.current_content, p.proposed_content, p.reason, p.affects_tree, p.affects_qa, now
+    ).run();
+  }
+
+  await env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_at) VALUES ('gdoc_sync_last_hash', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+  ).bind(docHash, now).run();
+
+  const summary = deduped.length
+    ? `Found ${deduped.length} proposed update(s) across ${chunks.length} doc sections.`
+    : `Checked ${chunks.length} doc sections — KB matches Google Doc.`;
+
+  await env.DB.prepare(
+    "INSERT INTO doc_sync_runs (id, doc_hash, status, proposal_count, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).bind(runId, docHash, deduped.length ? "changes_found" : "matched", deduped.length, summary, now).run();
+
+  return {
+    status: deduped.length ? "changes_found" : "matched",
+    docHash,
+    proposalCount: deduped.length,
+    summary,
+    runId,
+  };
+}
 
 const BACKEND_QA_BANK = [
   {

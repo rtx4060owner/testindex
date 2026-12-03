@@ -401,6 +401,34 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/admin/doc-sync" && method === "GET") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    return proxyWorker("/doc-sync", env);
+  }
+
+  if (reqPath === "/api/admin/doc-sync/check" && method === "POST") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/doc-sync/check", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body || "{}",
+    });
+  }
+
+  if (reqPath === "/api/admin/doc-sync/resolve" && method === "POST") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/doc-sync/resolve", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
   if (reqPath === "/api/step-sim" && method === "GET") {
     const authErr = await requireUserAuth(request, env);
     if (authErr) return authErr;

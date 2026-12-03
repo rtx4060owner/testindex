@@ -13,3 +13,6 @@ index_name = "aizer-kb-index"
 binding = "DB"
 database_name = "aizer-kb-db"
 database_id = "707d2fbf-b2cc-47fb-82cf-c2c8d60dfd15"
+
+[triggers]
+crons = ["0 10,11 * * *"]
