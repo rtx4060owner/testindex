@@ -1,57 +1,48 @@
 [
   {
-    "id": "wh_directory_hospitals",
+    "id": "wh_directory_and_contacts",
     "department": "Women's Health",
     "category": "Directory & Locations",
-    "entity": "Women's Health Department, Hospital & Imaging Directory",
-    "keywords": ["845-782-3242", "Ext. 5", "888-571-5933", "Good Samaritan", "GS Labor", "845-368-5044", "GSH Scheduling", "845-368-5028", "Dr. Rosenberg private office", "845-764-9880", "Surgical Shop", "Aishes Chayil", "Lennox Hill", "Mid Rockland", "Hudson Valley Imaging"],
-    "content": "Department Direct Line: 845-782-3242 (Ext. 5) | Fax: (888) 571-5933. Good Samaritan (GS) Hospital (25 Lafayette Ave, Suffern, NY): General (845) 368-5000; GS Labor & Delivery Phone (845) 368-5044 / Fax (845) 368-5358; GSH Scheduling Phone (845) 368-5028 / Fax (845) 368-5315. Dr. Victor Rosenberg Private Office (625 Rockaway Tpke, Suite 2, Lawrence, NY): Phone 516-501-9840 / Suffern: 845-764-9880 / Fax 516-501-9850 / vrosenberg@rosenbergmfm.com. External Facilities: Surgical Shop Monroe (845) 783-1420; Surgical Shop Monsey (845) 425-2617; Aishes Chayil (845) 783-1800; HVR / Lennox Hill Monroe (845) 783-3444; Mid Rockland Imaging (845) 634-9729; Hudson Valley Imaging (845) 220-2222.",
+    "entity": "Women's Health Direct Line, Hospitals, Imaging & Pharmacies",
+    "keywords": ["845-782-3242", "888-571-5933", "ext 5", "good samaritan", "gs hospital", "labor and delivery", "rosenberg", "surgical shop", "aishes chayil", "hvr", "mid rockland", "hudson valley", "labcorp", "kj pharmacy", "health mart", "greenbaums"],
+    "content": "Women's Health Dept Phone & Fax: Direct Line 845-782-3242 (Ext. 5) | Fax (888) 571-5933.\nGood Samaritan Hospital (GS): General (845) 368-5000 (25 Lafayette Ave, Suffern, NY 10901) | Labor & Delivery Phone (845) 368-5044, Fax (845) 368-5358 | GSH Scheduling Phone (845) 368-5028, Fax (845) 368-5315.\nDr. Rosenberg's Private Office: 625 Rockaway Tpke, Suite 2, Lawrence, NY 11559 — Phone 516-501-9840 (Suffern: 845-764-9880), Fax 516-501-9850, Email vrosenberg@rosenbergmfm.com.\nExternal Imaging & LabCorp: HVR / Lennox Hill Monroe (845) 783-3444 (Fax 783-9561) | Mid Rockland Imaging (845) 634-9729 (Fax 634-9018) | Hudson Valley Imaging (845) 220-2222 (Fax 220-2241) | LabCorp Fax (845) 547-2311.\nSurgical Shops & Pharmacies: Surgical Shop Monroe (845) 783-1420 (Fax 320-2111) | Monsey (845) 425-2617 (Fax 363-0900) | Aishes Chayil (845) 783-1800 (Fax 781-8232) | KJ Pharmacy (845) 783-3399 | Health Mart (845) 774-1464 | Greenbaums (845) 356-9300.",
     "rules": {
       "phone": "845-782-3242 (Ext. 5)",
-      "fax": "(888) 571-5933",
-      "gs_labor_delivery": "(845) 368-5044",
-      "rosenberg_suffern": "845-764-9880"
+      "fax": "(888) 571-5933"
     }
   },
   {
     "id": "wh_late_and_transfer_policies",
     "department": "Women's Health",
     "category": "Core Scheduling Rules",
-    "entity": "Patient Late Policy (15m / 36w Exception), Sonography Late & OB Transfers",
-    "keywords": ["late policy", "15 minutes late", "36 weeks", "9th month", "Taylor", "Miranda", "sonography late", "30 minutes", "Anatomy scan", "transferring prenatal", "prior records", "32 weeks", "Dr. Victor Rosenberg"],
-    "content": "Patient Late Policy (15+ Min Rule): Patients arriving 15 minutes or more late must be rescheduled (message Teams if help is needed). Mandatory 36+ Weeks / Emergency Exception: If a patient is 36 weeks or more pregnant (9th month) or has an emergency, we MUST still see them even if late (remind them of policy for next visit). Calling Ahead Running Late: OB patients move to a later same-day slot or next day; GYN patients check via Teams first. If Taylor or Miranda approves keeping a late visit, document their approval in the Reason field. Notify patients via 4 steps: when scheduling, automated reminders, reading scripted sheet on manual confirmation calls, and front desk pamphlets. Sonography Late Policy: 15-minute cutoff for New OB, Growth, GYN, and Repeated Anatomy scans; 30-minute cutoff for 1-hour Anatomy scans; Urgent/Same-Day sonograms must always be seen regardless of arrival time. Transferring Prenatal (OB) Policy: Must send prior prenatal records FIRST before scheduling; must transfer prior to 32 weeks of pregnancy (exceptions require Dr. Victor Rosenberg's approval).",
+    "entity": "Late Arrival, Sonography Late & OB Transfer Policies",
+    "keywords": ["late policy", "15 minutes", "30 minutes", "36 weeks", "9th month", "taylor", "miranda", "sonography", "anatomy scan", "transfer", "32 weeks", "prior records"],
+    "content": "15+ Minutes Late Rule: Patients arriving 15+ minutes late must be rescheduled (message Teams if help is needed finding a slot).\n9th Month (36+ Weeks) or Emergency Exception: If 36+ weeks pregnant or an emergency, MUST still be seen even if late (remind of policy for next time).\nCalling Ahead Running Late: OB patient -> move to later same-day opening or next day; GYN patient -> check via Teams before moving/keeping. If Taylor or Miranda approves keeping a late visit, write their approval in the Reason field.\nSonography Late Cutoffs: 15-min cutoff for New OB, Growth, GYN, and Repeated Anatomy scans; 30-min cutoff for 1-hour Anatomy scans; Urgent/Same-Day sonograms are ALWAYS seen regardless of arrival time.\nTransferring Prenatal (OB) Patients: Prior prenatal records are REQUIRED first before scheduling, AND patient must transfer PRIOR to 32 weeks of pregnancy (exceptions require Dr. Victor Rosenberg's approval).",
     "rules": {
-      "clinic_late_cutoff_min": 15,
-      "anatomy_sono_late_cutoff_min": 30,
-      "must_see_late": "36+ Weeks Pregnant or Emergency",
-      "ob_transfer_cutoff_weeks": 32,
-      "ob_transfer_prerequisite": "Prior Records Required First"
+      "late_cutoff": "15 min (30 min for Anatomy Scan; 36+ weeks/urgent always seen)",
+      "ob_transfer_cutoff": "Prior to 32 weeks + prior records required"
     }
   },
   {
     "id": "wh_triage_bleeding_fetal_contractions",
     "department": "Women's Health",
     "category": "Core Scheduling Rules",
-    "entity": "Urgent OB Triage: Early Bleeding, Fetal Movement & Contractions",
-    "keywords": ["bleeding in early pregnancy", "under 6 weeks", "OB Urgent channel", "decreased fetal movement", "28-40 weeks", "NST", "BPP", "contractions", "21-32 weeks", "32-36 weeks", "37 weeks", "Portal OB", "Intermedia"],
-    "content": "1. Bleeding in Early Pregnancy: Under 6 weeks requires pregnancy confirmation bloodwork first. Message the OB Urgent channel immediately and ask: (1) How many weeks pregnant? (2) How long bleeding? (3) How heavy? (4) Any pain or blood clots and how bad? 2. Decreased Fetal Movement: 0-27 Weeks -> ask frequency/strength, vaginal bleeding, severe belly pain, cramping, or contractions; send to OB channel and wait for nurse instructions. Third Trimester (28-40 Weeks) -> advise patient to come in right away for evaluation, schedule Non-Stress Test (NST) and Biophysical Profile (BPP), and message OB channel to alert nurse. 3. Contractions by Gestational Age: 21-32 Weeks & 32-36 Weeks -> check frequency/strength, discharge/bleeding, pelvic pressure, or decreased baby movement -> send TE to Portal OB AND message high-priority Intermedia channel. 37+ Weeks -> check if strong/frequent, water breaking, intense pelvic/rectal pressure, bloody show, or mucus plug -> message Intermedia chat AND send TE to Portal OB.",
+    "entity": "Urgent OB Triage: Bleeding, Fetal Movement & Contractions",
+    "keywords": ["bleeding", "early pregnancy", "6 weeks", "fetal movement", "kick counts", "nst", "bpp", "contractions", "water breaking", "intermedia", "portal ob"],
+    "content": "Bleeding in Early Pregnancy (< 6 Weeks Rule): Prior to 6 weeks, patient must have confirmation of pregnancy bloodwork first. Message the OB Urgent channel immediately and ask: (1) Weeks pregnant? (2) How long bleeding? (3) How heavy? (4) Any pain or blood clots?\nDecreased Fetal Movement (0–27 Weeks): Ask frequency/strength of movement, vaginal bleeding, severe belly pain, cramping, or contractions -> send to OB channel and wait for nurse instructions.\nDecreased Fetal Movement (28–40 Weeks / 3rd Trimester): Ask movement vs normal pattern + contractions/bleeding/pain -> advise patient to come in RIGHT AWAY, schedule NST + BPP, and message OB channel to alert nurse.\nContractions (21–32 Weeks & 32–36 Weeks): Ask frequency/strength, regular vs irregular, discharge/bleeding/pelvic pressure/cramping (plus fetal movement at 32–36w) -> send TE to Portal OB AND message high-priority Intermedia channel.\nContractions (37+ Weeks): Ask strength/frequency, water breaking (gush of fluid), intense pelvic/rectal pressure, bloody show, or mucus plug -> message Intermedia chat AND send TE to Portal OB.",
     "rules": {
-      "under_6w_bleeding": "Pregnancy Bloodwork Required First",
-      "fetal_movement_28_40w": "Come In Immediately -> Book NST + BPP",
-      "contractions_routing": "Portal OB TE + Intermedia Chat"
+      "queue": "Portal OB + OB Urgent / Intermedia Channel"
     }
   },
   {
-    "id": "wh_triage_breast_gyn_infections",
+    "id": "wh_triage_breast_cycle_uti",
     "department": "Women's Health",
     "category": "Core Scheduling Rules",
-    "entity": "Triage: Mastitis, Breast Lump, Heavy Bleeding, UTI & Vaginitis",
-    "keywords": ["mastitis", "after 3:00 PM", "Acute Care", "engorgement", "breast lump", "heavy periods", "soaking through", "irregular bleeding", "UTI", "vaginitis", "Portal OB"],
-    "content": "Breast Concerns: Mastitis (breast infection) -> ask Left/Right breast, pain, swelling, redness, warmth, fever/chills, breastfeeding/injury; if severe/fever advise immediate care; send TE to Portal OB and book same-day with Women's Health or Adult Med (if after 3:00 PM, send to Acute Care). Engorgement -> ask fullness/swelling/discomfort -> send TE to Portal OB. Breast Lump -> ask location, size, texture, onset, nipple discharge/skin changes -> NOT an emergency; schedule at next available GYN opening. Menstrual / Heavy Bleeding: Red Flag if soaking through a pad/tampon every hour or passing large clots (seek immediate medical attention). For irregular bleeding, bleeding between cycles, or heavy periods -> ask duration/amount, LMP, pregnancy test result, and birth control use -> send TE to Portal OB. UTI vs. Vaginitis: Ask urinary burning/fever/bloody urine (UTI) or odor/yellow-green discharge/itching (Vaginitis) -> send TE to Portal OB.",
+    "entity": "Triage: Mastitis, Engorgement, Breast Lump, Heavy Bleeding & UTI/Vaginitis",
+    "keywords": ["mastitis", "engorgement", "breast lump", "irregular bleeding", "heavy periods", "uti", "vaginitis", "after 3 pm", "acute care", "portal ob"],
+    "content": "Mastitis (Breast Infection): Ask pain, swelling, redness, warmth, duration, Left/Right breast, fever/chills/body aches, breastfeeding, or injury -> if severe/fever advise immediate care; send TE to Portal OB; book same-day with Women's Health or Adult Med (if after 3:00 PM, send to Acute Care).\nEngorgement: Ask fullness, swelling, discomfort -> send TE to Portal OB.\nBreast Lump: Ask location, size, texture, onset, nipple discharge/skin changes -> NOT an emergency; schedule next available GYN opening for provider breast exam.\nIrregular / Heavy Menstrual Bleeding: Red Flag if soaking a pad/tampon every hour or passing large clots (seek immediate care); ask duration/amount, LMP, pregnancy test result, birth control, clots/pain -> send TE to Portal OB.\nUTI vs. Vaginitis: For UTI (burning/pain, fever/chills/nausea, bloody/cloudy urine) or Vaginitis (odor/thick yellow-green discharge, vulvar itching/burning/redness) -> send TE to Portal OB.",
     "rules": {
-      "mastitis_after_3pm": "Send to Acute Care",
-      "breast_lump": "Next Available GYN Opening (Not Emergency)",
-      "heavy_bleeding_red_flag": "Soaking Pad/Tampon Every Hour -> Immediate Care"
+      "queue": "Portal OB"
     }
   },
   {
@@ -59,83 +50,68 @@
     "department": "Women's Health",
     "category": "Telephone Encounter (TE) Routing",
     "entity": "Women's Health TE Queues & Staff Routing Directory",
-    "keywords": ["Portal OB", "Devisha Cooper", "D&C", "Hysteroscopy", "C-section", "IOL", "Rebecca Wood", "MFM", "Taylor Jennings", "Arwa Adel", "medicalrecords@aizerhealth.org"],
-    "content": "1. Portal OB (OB/GYN Nurses): Medication requests & refills (confirm medication + pharmacy), all clinical questions, nurse callbacks, provider questions, LabCorp/Quest inquiries, Induction of Labor (IOL) questions, and lab work requests/appointments (if no lab order in chart). 2. Devisha Cooper (Prevention Coordinator): All surgical/procedure questions (D&C, Hysteroscopy, C-section — EXCEPT IOL), disability forms, and patients requesting their own medical records. 3. Rebecca Wood (MFM Nurse): All established Maternal-Fetal Medicine (MFM) patient questions and MFM referrals. 4. Taylor Jennings (Nursing Team Lead): Outside providers calling to speak with an Aizer provider, scheduling difficulties, patient complaints, and requests for an Annual GYN with Dr. Bank, Dr. Gresseau, or Dr. Allen. 5. Arwa Adel (Medical Records): All external medical records or medical clearance requests -> send TE or email medicalrecords@aizerhealth.org.",
+    "keywords": ["portal ob", "devisha cooper", "rebecca wood", "taylor jennings", "arwa adel", "refills", "iol", "d&c", "hysteroscopy", "c-section", "disability", "mfm"],
+    "content": "Portal OB (OB/GYN Nurses): Medication requests & refills (confirm medication + pharmacy), all clinical questions/nurse callbacks/provider questions, LabCorp/Quest & Induction of Labor (IOL) questions, and lab work requests if no order is in chart.\nDevisha Cooper (Prevention Coordinator): All surgical/procedure questions (D&C, Hysteroscopy, C-section — except IOL), disability forms, and patients requesting their own medical records.\nRebecca Wood (MFM Nurse): All established Maternal-Fetal Medicine (MFM) patient questions & MFM referrals.\nTaylor Jennings (Nursing Team Lead): Outside providers calling to speak with an Aizer provider, scheduling difficulties & patient complaints, and Annual GYN requests with Dr. Bank, Dr. Gresseau, or Dr. Allen.\nArwa Adel (Medical Records): All external medical records or medical clearance requests -> send TE or email medicalrecords@aizerhealth.org.",
     "rules": {
-      "portal_ob": "Meds, Clinical Questions, IOL & Lab Orders",
-      "devisha_cooper": "Surgeries (D&C, Hyst, C-Section) & Disability Forms",
-      "rebecca_wood": "MFM Questions & Referrals",
-      "taylor_jennings": "Outside MDs, Complaints & Bank/Gresseau/Allen Annuals",
-      "arwa_adel": "External Medical Records / Clearances"
+      "queue": "Portal OB / Devisha Cooper / Rebecca Wood / Taylor Jennings / Arwa Adel"
     }
   },
   {
-    "id": "wh_dr_sema_bank_protocols",
+    "id": "wh_dr_bank_gyn_fertility",
     "department": "Women's Health",
-    "category": "Core Scheduling Rules",
-    "entity": "Dr. Sema Bank — GYN & Fertility Waitlist Protocols",
-    "keywords": ["Sema Bank", "GYN visits", "Taylor", "45+", "GYN Sonogram first", "Fertility", "Miranda", "3-4 months", "5 answers", "up-to-date Annual"],
-    "content": "GYN Visits with Dr. Sema Bank (30 min — Scheduled by Taylor ONLY via TE): Non-annual GYN requests must be triaged by a nurse for urgency first (if urgent, book next available GYN provider; if non-urgent, send TE to Taylor). Annuals: If no concerns, schedule if open (book as last appointment of the day if uncomplicated); if she has a concern, book the Annual and document it. Age 45+: Schedule a GYN Sonogram FIRST, then the office visit. Postpartum IUD: Book on a GYN day only. Fertility Visits with Dr. Bank (45 min — Scheduled by Miranda ONLY via TE): Current wait time is 3-4 months; patient MUST have an up-to-date Annual first. Include these 5 answers in TE to Miranda: (1) Last 3 menstrual cycles, (2) Has children & how many, (3) Trouble getting pregnant in the past, (4) Past fertility treatments, (5) How long trying to conceive.",
+    "category": "Specialist Provider",
+    "entity": "Dr. Sema Bank — GYN & Fertility Waitlist Protocol",
+    "keywords": ["sema bank", "bank", "taylor", "miranda", "fertility", "45 min", "3-4 months", "age 45", "postpartum iud"],
+    "content": "Dr. Bank GYN Visits (30 min — Taylor ONLY via TE): Non-annual GYN requests must be triaged by a nurse first (if urgent book next available GYN provider; if non-urgent send TE to Taylor).\nDr. Bank Annuals: If uncomplicated/no concerns, book as last appointment of the day if open; if Age 45+, schedule a GYN Sonogram first, then office visit; Postpartum IUD on GYN day only.\nDr. Bank Fertility Visits (45 min — Miranda ONLY via TE): 3–4 month wait time; patient must have an up-to-date Annual first. Include 5 answers in TE to Miranda: (1) Last 3 menstrual cycles, (2) Has children / how many?, (3) Trouble getting pregnant in past?, (4) Past fertility treatments?, (5) How long trying to conceive?.",
     "rules": {
-      "non_annual_gyn": "Scheduled by Taylor ONLY via TE",
-      "age_45_plus": "Book GYN Sonogram First",
-      "fertility_booking": "Miranda ONLY (3-4 Mo Waitlist, Annual Required)"
+      "queue": "Taylor (GYN TE) / Miranda (Fertility TE)"
     }
   },
   {
     "id": "wh_gyn_visit_types",
     "department": "Women's Health",
     "category": "Visit Types",
-    "entity": "GYN Visit Types, Procedures & ECW Entry Codes",
-    "keywords": ["ANN GYN", "Depo Shot", "Frieda", "GYN URG", "Confirmation of Pregnancy", "max 5/day", "OB POST", "6-8 weeks", "IUD Insert", "4-6 weeks", "Nexplanon", "Double Nexplanon", "GYN HYST", "Kallah", "3 months prior"],
-    "content": "Annual GYN (30 min, no double book | Type: ANN GYN, Reason: annual exam): Must be >1 year since last Annual; Providers: Frieda, Scott, Weinstein, Lorraine, Herrera. Standard GYN Visit (15 min; 30 min for Frieda/Lorraine | Type: GYN): For irregular bleeding, infections, infertility (Depo Shot -> book with Frieda for 30 min). GYN Urgent (Type: GYN URG): Requires nurse or Teams/Intermedia approval. Confirmation of Pregnancy (15 min, max 5/day | Type: GYN, Reason: confirmation of pregnancy): Book with Frieda or on GYN day between 30-min visits (never back-to-back); if LMP unknown, ask if pregnancy test taken (Yes -> book; No -> TE to nurse). Postpartum Visit (15 min, 1 hr apart | Type: OB POST): Book 6-8 weeks post-delivery; include delivery date, baby weight, delivery type, and delivering provider. IUD Insertion & Check (30 min Frieda/Lorraine, 15 min others | Type: GYN, Reason: IUD Insert): Abstain x2 weeks if not on contraception; book IUD Insert Sono 30 min after GYN visit (Allen, Stanislawski, Herrera do NOT require post-insert sono); all patients get a 30-min IUD check sono 4-6 weeks later. GYN Procedures (D&C, Colposcopy, Nexplanon — 30 min single book | Type: GYN): Providers: Gresseau, Bank, Laborde, Stanislawski, Herrera, Lorraine (if Frieda, book when Herrera is on site); Double Nexplanon removal: Gresseau, Herrera, Lorraine only. Hysteroscopy (45 min | Type: GYN HYST): Scheduled by Taylor ONLY with Dr. Bank or Dr. Herrera. Kallah Visits (Type: GYN, Reason: KALLAH): ONLY Frieda and Dr. Bank; book 3 months prior to wedding; document last 3 LMP dates and wedding date.",
-    "rules": {
-      "depo_shot": "Frieda (30 min)",
-      "preg_confirm_max_day": 5,
-      "postpartum_window": "6-8 Weeks Post-Delivery",
-      "hysteroscopy": "Taylor ONLY (Bank or Herrera)",
-      "kallah_providers": ["Frieda Klein", "Dr. Sema Bank"]
-    }
+    "entity": "GYN Visit Types, Codes & Procedures (IUD, Nexplanon, Hysteroscopy, Kallah)",
+    "keywords": ["ann gyn", "annual gyn", "depo", "gyn urg", "confirmation of pregnancy", "ob post", "postpartum", "iud", "nexplanon", "colposcopy", "hysteroscopy", "kallah"],
+    "content": "Annual GYN (ANN GYN, 30 min, no double book, Reason: annual exam): Must be > 1 year since last Annual; providers: Frieda, Scott, Weinstein, Lorraine, Herrera (Dr. Bank/Gresseau/Allen via Taylor).\nStandard GYN & Urgent (GYN 15m / 30m Frieda-Lorraine; GYN URG per nurse/Teams approval): For bleeding, infections, infertility; Depo Shot = Frieda (30 min).\nConfirmation of Pregnancy (GYN, 15 min, max 5/day, Reason: confirmation of pregnancy): Frieda or GYN day, between 30-min visits (never back-to-back); if LMP unknown ask if pregnancy test taken (Yes -> book; No -> TE to nurse).\nPostpartum Visit (OB POST, 15 min, 1 hr apart): 6–8 weeks after delivery; Reason must list delivery date, baby weight, delivery type, and delivering provider (e.g. 7/15, 7.12LB, Scott).\nIUD Insertion & Check (GYN, Reason: IUD Insert): Document LMP; abstain x2 weeks if not on contraception; book IUD Insert Sono 30 min after GYN visit (Allen, Stanislawski, Herrera do NOT need post-insert sono); all get 30-min IUD Check sono 4–6 weeks later.\nGYN Procedures (D&C, Colposcopy, Nexplanon — 30 min single book): Check LMP (abstain x2w for Nexplanon); providers: Gresseau, Bank, Laborde, Stanislawski, Herrera, Lorraine (if Frieda, book when Herrera on site). Double Nexplanon removal: Gresseau, Herrera, Lorraine only.\nHysteroscopy (GYN HYST, 45 min, Taylor ONLY): Dr. Bank or Dr. Herrera only.\nKallah Visits (GYN, Reason: KALLAH — last 3 LMP dates): ONLY Frieda and Dr. Bank, booked 3 months prior to wedding; document last 3 LMPs and wedding date.",
+    "rules": {}
   },
   {
-    "id": "wh_ob_visits_labs_mfm",
+    "id": "wh_ob_visit_types_and_labs",
     "department": "Women's Health",
     "category": "Visit Types",
-    "entity": "OB Prenatal Visits, Lab Schedule & Dr. Rosenberg MFM Protocol",
-    "keywords": ["NEW OB SO", "NEW OB", "OB VER", "8-12 weeks", "Viability Scan", "6-10 weeks", "OB CHK", "GBS", "36-37 weeks", "OB GCT", "Glucose", "24-29 weeks", "no appts after 3 PM", "BPP SONO", "OB CHK NST", "GTT", "MFM", "845-764-9880"],
-    "content": "First / New OB (8-12 weeks | 30m Sono + 30m OB): Step 1 NEW OB SO (Reason: OB ultrasound, Dx: LMP) BEFORE Step 2 NEW OB (Status: OB VER); Reason must include LMP, pregnancy # (including miscarriages), and last delivering doctor. Viability Scan (6-10 weeks, 30m | Type: SONO GYN, Dx: VIABILITY): Schedule 30 min before GYN visit (approval preferred). Routine OB Check / RTO (15m | Type: OB CHK): q4w (<=26w), q2w (>32w), q1w (>36w). Group B Strep / GBS (36-37 weeks, 15m | Type: OB CHK, Reason: GBS). Glucose / Sugar Test / GCT (24-29 weeks, 15m | Type: OB GCT): Book at least 30 min apart (Mon-Thu 8:30 AM-3:00 PM; Fri 8:30 AM-12:00 PM; NO appts after 3 PM); eat 1 carb + 1 protein + 1 fat 3+ hrs before, then fast 2 hours prior (water only). OB Urgent Add-On (15m | Type: OB URG): Document clinical reason + approving nurse/provider. NST & BPP (40+ weeks): Step 1 BPP SONO (30m) FIRST -> Step 2 OB CHK NST (30m, Status: OB VER). OB Labs: Check Patient HUB -> Labs for active orders (order date with no collected date); lab-only visits (15m) go on OB Lab schedule; 2HR/3HR GTT is booked by nurses only (fast from midnight). MFM — Dr. Victor Rosenberg (Mon & Thu, 8 AM-5 PM): Internal established OB patients ONLY (NO direct booking, NO self-referrals/outside patients—direct outside callers to Suffern office 845-764-9880); route TE to Portal MFM or Rebecca Wood (preconception has ~8-week waitlist).",
-    "rules": {
-      "new_ob_timing": "8-12 Weeks (Sono Before OB)",
-      "gct_cutoff": "No Appts After 3:00 PM (Mon-Thu) / 12:00 PM (Fri)",
-      "gtt_2hr_3hr": "Booked by Nurses Only",
-      "mfm_booking": "Internal Established OB Only via Rebecca Wood"
-    }
+    "entity": "OB (Prenatal) Visits, GCT Sugar Test, NST/BPP & Lab Rules",
+    "keywords": ["new ob", "ob ver", "viability", "ob chk", "rto", "gbs", "gct", "glucose", "sugar test", "ob urg", "nst", "bpp", "gtt", "ob lab"],
+    "content": "First / New OB (8–12 weeks, 30m Sono + 30m OB): Book NEW OB SO (Reason: OB ultrasound, Dx: LMP) BEFORE NEW OB (Status: OB VER); Reason must include LMP, pregnancy # (incl. miscarriages), and doctor who delivered last baby.\nViability Scan (6–10 weeks, 30m SONO GYN, Dx: VIABILITY): Schedule 30 min before GYN visit (approval preferred).\nRoutine OB Check (OB CHK, 15 min) & GBS (36–37 weeks): q4w (<=26w), q2w (>32w), q1w (>36w); GBS at 36–37w (Reason: GBS).\nGlucose / Sugar Test (OB GCT, 24–29 weeks, 15 min): Book >= 30 min apart (Mon–Thu 8:30 AM–3:00 PM; Fri 8:30 AM–12:00 PM — NO appts after 3 PM); prep: eat 1 carb + 1 protein + 1 fat 3+ hrs before, then fast 2 hrs (water only); goes to lab -> MD -> lab 1 hr later.\nOB Urgent (OB URG, 15 min): Document clinical reason AND approving nurse/provider in Reason field.\nNST & BPP (40+ weeks, 30m BPP SONO + 30m OB CHK NST): Schedule BPP SONO first, then OB CHK NST (Status: OB VER).\nOB Lab Rules: Check Patient HUB -> Labs (order date with no collected date = active; if none, TE to Portal OB). Lab-only (15 min) goes on OB Lab schedule; GTT (2HR/3HR) is booked by nurses only (fast from midnight).",
+    "rules": {}
   },
   {
-    "id": "wh_sonogram_types",
+    "id": "wh_sonograms_reference",
     "department": "Women's Health",
-    "category": "Nurse & Lab Services",
-    "entity": "Sonogram Types, Durations & Timing Rules",
-    "keywords": ["SONO OB", "Follicle", "Miranda", "Growth Scan", "32-34 weeks", "BPP", "Anatomy Scan", "1 hour", "20-24 weeks", "F/U Anatomy", "IUD Insert", "IUD Check"],
-    "content": "SONO OB (30 min): Anything OB-related per provider/nurse. Follicle Scan (30 min): Scheduled by Miranda (sonogram only). OB Urgent Sono (30 min): Requires nurse/provider approval. Growth / BPP Scan (30 min): Scheduled before BPP visit. Growth Scan (Standard): Scheduled between 32-34 weeks (provider visit same day if patient insists). BPP (Standard): Paired with NST or OB Check at 40+ weeks. Anatomy Scan (1 hour): Scheduled at 20-24 weeks + provider visit (late cutoff is 30 min). F/U Anatomy Scan (30 min): 1-2 weeks after original Anatomy Scan (sonogram only, no provider visit). IUD Insert GYN Sono (30 min): Book after provider visit, set status to OB VER. IUD Check GYN Sono (30 min): 4-6 weeks post-insertion (sonogram only). GYN Urgent Sono (30 min): Per nurse/provider approval, schedule before provider visit.",
+    "category": "Nurse & Laboratory Services",
+    "entity": "Sonogram (Ultrasound) Types & Durations Reference",
+    "keywords": ["sono ob", "follicle", "growth scan", "bpp", "anatomy scan", "20-24 weeks", "1 hour", "iud sono", "gyn urgent"],
+    "content": "SONO OB / OB Urgent / Growth-BPP / IUD Insert / IUD Check / GYN Urgent / Follicle / F/U Anatomy Scans: 30 minutes each (Follicle scheduled by Miranda; IUD Insert booked AFTER provider visit with OB VER; IUD Check 4–6 weeks post-insert; GYN Urgent booked BEFORE provider visit; F/U Anatomy 1–2 weeks after Anatomy Scan with no provider visit).\nGrowth Scan: Scheduled at 32–34 weeks (same-day provider visit if patient insists).\nAnatomy Scan: 1 hour, scheduled at 20–24 weeks + provider visit (late cutoff is 30 min).",
+    "rules": {}
+  },
+  {
+    "id": "wh_mfm_rosenberg",
+    "department": "Women's Health",
+    "category": "Referrals & Prior Authorizations",
+    "entity": "MFM — Dr. Victor Rosenberg Protocol",
+    "keywords": ["victor rosenberg", "mfm", "maternal fetal", "845-764-9880", "rebecca wood", "8-week", "outside"],
+    "content": "MFM Schedule & Eligibility: Dr. Victor Rosenberg (Mon & Thu, 8 AM–5 PM) sees INTERNAL established OB patients ONLY — we do NOT book directly and do NOT accept self-referrals or outside patients (direct outside callers to his Suffern private office: 845-764-9880).\nMFM Referral Workflow: Route TE to Portal MFM or Rebecca Wood with exact clinical reason (preconception has ~8-week waitlist); Rebecca calls patient to schedule, and pregnant MFM patients must also have an ultrasound scheduled.",
     "rules": {
-      "anatomy_scan": "1 Hour at 20-24 Weeks",
-      "growth_scan": "32-34 Weeks",
-      "follicle_scan": "Scheduled by Miranda (30 min)"
+      "queue": "Rebecca Wood / Portal MFM"
     }
   },
   {
     "id": "wh_providers_and_sonographers",
     "department": "Women's Health",
     "category": "Primary Care Provider",
-    "entity": "Women's Health Providers & Sonographers Directory",
-    "keywords": ["Aaron Herrera", "Victor Rosenberg", "Lorraine Lamm", "Sema Bank", "Melissa Weinstein", "Scott Stanislawski", "Freida Klein", "Joel Allen", "Shirley Gresseau", "Michael Abrahams", "Elve Laborde", "Ashley Sullivan", "sonographers"],
-    "content": "OB / GYN / MFM / Midwife Providers: Aaron Herrera, MD (OB — Medical Director, NPI: 136.682.6133); Dr. Victor Rosenberg, MD (MFM — Sonography Director, NPI: 116.440.3457); Lorraine Lamm (Midwife — Director, License: 001710, NPI: 108.308.6896); Sema Bank, MD (OB/GYN — Infertility, License: 240915, NPI: 137.655.3206); Melissa Weinstein, DO (OB/GYN, License: 2151101, NPI: 119.472.7271); Scott Stanislawski, MD (OB/GYN, NPI: 1619307394); Freida Klein, RPA (GYN, License: 005391, NPI: 186.147.0494); Joel Allen, MD (OB/GYN — Per Diem, License: 124962, NPI: 176.055.6955); Shirley Gresseau, MD (OB/GYN — Per Diem, License: 203959, NPI: 150.897.2811); Michael Abrahams, MD (OB/GYN — Per Diem, NPI: 125.532.1121); Elve Laborde, MD (OB/GYN — Per Diem, NPI: 119.496.0351). Sonographers Team: Ashley Sullivan (Team Lead), Mariah Lynch, Svetlana Shmulenson, Amanda Margolis, Stephanie Cifers (Per Diem), Megan Fisher (Per Diem), Tova Neuhauser (Per Diem), Tasha Crump (Per Diem), Stephanie Danielewski (Per Diem), Sheryl Longsworth (Per Diem).",
-    "rules": {
-      "ob_director": "Aaron Herrera, MD",
-      "mfm_sono_director": "Dr. Victor Rosenberg, MD",
-      "midwife_director": "Lorraine Lamm",
-      "sonography_lead": "Ashley Sullivan"
-    }
+    "entity": "Women's Health Providers (NPI/License) & Sonographers Roster",
+    "keywords": ["aaron herrera", "victor rosenberg", "lorraine lamm", "sema bank", "melissa weinstein", "scott stanislawski", "freida klein", "joel allen", "shirley gresseau", "michael abrahams", "elve laborde", "ashley sullivan", "sonographer"],
+    "content": "OB/GYN/MFM/Midwife Providers: Aaron Herrera, MD (OB Medical Director, NPI 136.682.6133) | Dr. Victor Rosenberg, MD (MFM/Sonography Director, NPI 116.440.3457) | Lorraine Lamm (Midwife Director, Lic 001710, NPI 108.308.6896) | Sema Bank, MD (OB/GYN Infertility, Lic 240915, NPI 137.655.3206) | Melissa Weinstein, DO (OB/GYN, Lic 2151101, NPI 119.472.7271) | Scott Stanislawski, MD (OB/GYN, NPI 1619307394) | Freida Klein, RPA (GYN, Lic 005391, NPI 186.147.0494) | Per Diem OB/GYNs: Joel Allen MD (Lic 124962, NPI 176.055.6955), Shirley Gresseau MD (Lic 203959, NPI 150.897.2811), Michael Abrahams MD (NPI 125.532.1121), Elve Laborde MD (NPI 119.496.0351).\nSonographers Team: Ashley Sullivan (Team Lead), Mariah Lynch, Svetlana Shmulenson, Amanda Margolis; Per Diem: Stephanie Cifers, Megan Fisher, Tova Neuhauser, Tasha Crump, Stephanie Danielewski, Sheryl Longsworth.",
+    "rules": {}
   }
 ]

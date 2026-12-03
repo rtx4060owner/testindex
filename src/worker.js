@@ -533,7 +533,7 @@ export default {
           confidence = topProb;
         }
       }
-      const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.60) && bestChoice !== "none_of_the_above";
+      const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.60 || (relevanceScore >= 0.15 && confidence >= 0.45)) && bestChoice !== "none_of_the_above";
 
       let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
       if (isRelevant && yesNoScore >= 0.6 && criteria[bestChoice]) {
@@ -832,6 +832,7 @@ const DOC_SYNC_SOURCES = {
   Pediatrics: "https://docs.google.com/document/d/1D29Jcm5n3tYHSBRWJHNj16H_NRDlDsD8w1NKfqTlHEM/export?format=txt",
   Podiatry: "https://docs.google.com/document/d/1niowNAqpEGH8dGnCWlc52pzaHg9k9iO8k1h63zmjLfk/export?format=txt",
   Vision: "https://docs.google.com/document/d/1AbDHrI8CT1V8_XoAYidt1rRJOqcJ_AL29PVkQ40cJI0/export?format=txt",
+  "Women's Health": "https://docs.google.com/document/d/13bWHM9AyJ4n4gQ2Hu8yKfahGlprBxJTXsYkN0lCKsxI/export?format=txt",
 };
 
 async function upsertKbItem(item, env) {
@@ -1458,6 +1459,34 @@ const BACKEND_QA_BANK = [
     tag: "Internal Medicine TE Routing",
     keywords: "amed_nursing amed_pss prior auth 2020 transportation refill",
     answer: "Medication Prior Auths & 2020 Transportation Forms go to AMED_PSS Queue (NOT Nursing). Medication refills (PE UTD) & clinical triage go to AMED_Nursing Queue.",
+  },
+  {
+    id: "qa_wh_directory",
+    department: "Women's Health",
+    tag: "Women's Health Phone & Fax",
+    keywords: "women's health ob gyn phone fax 845-782-3242 888-571-5933 ext 5",
+    answer: "Women's Health Direct Line: 845-782-3242 (Ext. 5) | Fax: (888) 571-5933.",
+  },
+  {
+    id: "qa_wh_late_policy",
+    department: "Women's Health",
+    tag: "Women's Health Late Policy",
+    keywords: "late policy 15 minutes 36 weeks 9th month sonography 30 minutes",
+    answer: "Women's Health Late Rule: 15+ min late must reschedule (30 min for 1-hr Anatomy Scan). EXCEPTION: 36+ weeks (9th month) or emergencies/urgent sonograms MUST always be seen even if late.",
+  },
+  {
+    id: "qa_wh_transfer_32w",
+    department: "Women's Health",
+    tag: "OB Transfer Cutoff (<32 Weeks)",
+    keywords: "transfer prenatal ob 32 weeks records rosenberg",
+    answer: "Transferring OB patients MUST send prior prenatal records first AND transfer prior to 32 weeks of pregnancy (exceptions require Dr. Victor Rosenberg's approval).",
+  },
+  {
+    id: "qa_wh_mfm_rosenberg",
+    department: "Women's Health",
+    tag: "MFM — Dr. Victor Rosenberg",
+    keywords: "mfm rosenberg outside self referral suffern 845-764-9880 rebecca wood",
+    answer: "Dr. Victor Rosenberg (MFM) sees internal established OB patients ONLY (no self-referrals/outside callers — direct outside callers to 845-764-9880). Internal referrals go via TE to Rebecca Wood / Portal MFM.",
   },
 ];
 
