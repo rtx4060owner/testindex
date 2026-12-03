@@ -494,7 +494,7 @@ export default {
         questions: {
           is_relevant: {
             type: "noul",
-            instructions: `Is this user query asking about a ${department} clinic guideline, visit type, routing rule, referral, lab, form, or provider rule?`,
+            instructions: `Is this user query asking about a ${department} or Aizer Health clinic guideline, phone/fax/directory, hours, location, visit type, routing rule, referral, lab, form, or provider rule?`,
           },
           is_yes_no: {
             type: "noul",
@@ -528,7 +528,7 @@ export default {
       const yesNoScore = typeof jevData.answers.is_yes_no?.noul === "number" ? jevData.answers.is_yes_no.noul : 0;
       const bestChoice = jevData.answers.best_rule?.choice || "none_of_the_above";
       const confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
-      const isRelevant = relevanceScore >= 0.35 && bestChoice !== "none_of_the_above";
+      const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.60) && bestChoice !== "none_of_the_above";
 
       let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
       if (isRelevant && yesNoScore >= 0.6 && criteria[bestChoice]) {
