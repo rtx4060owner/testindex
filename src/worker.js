@@ -592,42 +592,11 @@ export default {
           const docHash = await sha256Hex(normalized);
           totalLength += normalized.length;
 
-          const { results: kbCards } = await env.DB.prepare(
-            "SELECT id, department, category, entity, keywords, content, rules FROM kb_chunks WHERE department = ?"
-          ).bind(dept).all();
-
-          const providerCards = (kbCards || []).filter((c) => c.category === "Primary Care Provider" || c.category === "Specialist Provider");
-          const providerPairs = [];
-          for (const card of providerCards) {
-            const docBlock = extractProviderDocBlock(card, normalized);
-            if (docBlock) providerPairs.push({ cardId: card.id, entity: card.entity, docBlock });
-          }
-          const totalProvBatches = Math.ceil(providerPairs.length / 3);
-          for (let i = 0; i < providerPairs.length; i += 3) {
-            const batch = providerPairs.slice(i, i + 3);
-            const names = batch.map((b) => b.entity.replace(/,\s*(MD|DO|PA|NP|OD|DPM).*$/i, "")).join(", ");
-            steps.push({
-              type: "providers",
-              department: dept,
-              label: `[${dept}] Providers ${Math.floor(i / 3) + 1}/${totalProvBatches} (${names})`,
-              pairs: batch,
-            });
-          }
-
-          const chunks = splitDocIntoChunks(normalized, 3500);
-          for (let i = 0; i < chunks.length; i++) {
-            steps.push({
-              type: "chunk",
-              department: dept,
-              label: `[${dept}] Doc Section ${i + 1}/${chunks.length}`,
-              chunkText: chunks[i],
-            });
-          }
-
           steps.push({
-            type: "deterministic",
+            type: "gemini_full",
             department: dept,
-            label: `[${dept}] Exact Line-by-Line Safety Scan`,
+            label: `[${dept}] Full Gemini Audit (${normalized.length.toLocaleString()} chars)`,
+            docText: normalized,
             docHash,
           });
         }
@@ -655,7 +624,15 @@ export default {
         const now = new Date().toISOString();
 
         const rawFound = [];
-        if (step.type === "providers" && Array.isArray(step.pairs)) {
+        if (step.type === "gemini_full" && typeof step.docText === "string") {
+          const resList = await runGeminiSyncAudit(dept, step.docText, kbCards || [], env);
+          rawFound.push(...resList);
+          if (step.docHash) {
+            await env.DB.prepare(
+              "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+            ).bind(`gdoc_sync_last_hash::${dept}`, step.docHash, now).run();
+          }
+        } else if (step.type === "providers" && Array.isArray(step.pairs)) {
           const pairs = step.pairs
             .map((p) => ({ card: cardMap.get(p.cardId), docBlock: p.docBlock }))
             .filter((p) => p.card && p.docBlock);
@@ -666,53 +643,6 @@ export default {
         } else if (step.type === "chunk" && typeof step.chunkText === "string") {
           const resList = await compareChunkWithWorkersAI(step.chunkText, kbCards || [], env);
           rawFound.push(...resList);
-        } else if (step.type === "deterministic") {
-          const docRes = await fetch(DOC_SYNC_SOURCES[dept], { redirect: "follow" });
-          if (docRes.ok) {
-            const normalized = (await docRes.text()).replace(/\r\n/g, "\n").trim();
-            const docHash = await sha256Hex(normalized);
-            const { results: existingProps } = await env.DB.prepare(
-              "SELECT * FROM doc_sync_proposals WHERE run_id = ? AND department = ? AND status = 'pending'"
-            ).bind(runId, dept).all();
-            const alreadyText = (existingProps || []).map((p) => `${p.proposed_content} ${p.reason}`.toLowerCase()).join("\n");
-            const uncovered = findUncoveredDocLines(normalized, kbCards || []);
-            const grouped = new Map();
-            for (const u of uncovered) {
-              const checkTokens = u.line.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4 || /^\d+$/.test(t));
-              if (checkTokens.length > 0 && checkTokens.every((t) => alreadyText.includes(t))) continue;
-              const key = u.bestCard?.id || "__new_section__";
-              if (!grouped.has(key)) grouped.set(key, { card: u.bestCard, lines: [] });
-              grouped.get(key).lines.push(u.line);
-            }
-            for (const [key, grp] of grouped.entries()) {
-              if (key === "__new_section__" || !grp.card) {
-                rawFound.push({
-                  action: "ADD",
-                  target_id: "",
-                  entity: `Uncovered ${dept} Doc Rule(s)`,
-                  category: "Special Operational Policies",
-                  proposed_content: grp.lines.join("\n"),
-                  reason: `Exact scan found ${grp.lines.length} line(s) not in ${dept} KB.`,
-                  affects_tree: dept === "Pediatrics",
-                  affects_qa: true,
-                });
-              } else {
-                rawFound.push({
-                  action: "UPDATE",
-                  target_id: grp.card.id,
-                  entity: grp.card.entity,
-                  category: grp.card.category,
-                  proposed_content: `${grp.card.content}\n${grp.lines.join("\n")}`.trim(),
-                  reason: `Missing line(s) detected by exact scan: ${grp.lines.slice(0, 2).join(" | ").slice(0, 180)}`,
-                  affects_tree: false,
-                  affects_qa: false,
-                });
-              }
-            }
-            await env.DB.prepare(
-              "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-            ).bind(`gdoc_sync_last_hash::${dept}`, docHash, now).run();
-          }
         }
 
         const { results: curPending } = await env.DB.prepare(
@@ -955,6 +885,68 @@ function extractProviderDocBlock(card, docText) {
   return docText.slice(start, end).trim();
 }
 
+async function runGeminiSyncAudit(dept, docText, kbCards, env) {
+  if (!env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY secret is not configured on Worker");
+  }
+  const compactCards = (kbCards || []).map((c) => ({
+    id: c.id,
+    entity: c.entity,
+    category: c.category,
+    content: c.content,
+  }));
+
+  const prompt = `You are auditing the ${dept} Knowledge Base against the official ${dept} Google Doc SOP.
+Compare the ENTIRE GOOGLE DOC below against ALL EXISTING KB CARDS JSON.
+
+CRITICAL RULES:
+1. Report ONLY real factual mismatches: missing clinical/scheduling rules, missing provider restrictions or procedures (e.g. age limits, Moloscum removal, Test for pandas), changed phone/ext/fax numbers, changed hours/days, changed slot durations, changed routing queues, or added/removed providers or visit types.
+2. IGNORE raw Google Doc table headers and template boilerplate (such as "Provider Name", "Credentials & Hospital", "Acceptance Status", "Exact Inbound Instructions", "Exact Scheduling Instructions", "Exact Staff Instructions", "Document all relevant information").
+3. IGNORE minor phrasing differences if the exact same fact/rule is already covered in the card.
+4. For every UPDATE or ADD, format "proposed_content" cleanly as one concise "Topic Label: rule details." per line separated by "\\n" (never raw unformatted doc fragments). Preserve all existing accurate rules in the card and merge in the missing/updated ones.
+
+Return STRICT JSON only:
+{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty string for ADD","entity":"card title","category":"card category","proposed_content":"clean newline-separated Topic: rule. lines","reason":"short 1-sentence explanation of the exact mismatch","affects_tree":false,"affects_qa":false}]}
+If everything in the Google Doc is already accurately covered, return {"proposals":[]}.
+
+EXISTING KB CARDS (${compactCards.length} cards):
+${JSON.stringify(compactCards)}
+
+OFFICIAL ${dept.toUpperCase()} GOOGLE DOC:
+${docText}`;
+
+  const res = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-goog-api-key": env.GEMINI_API_KEY,
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+        },
+      }),
+    }
+  );
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `Gemini API HTTP ${res.status}`);
+  }
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return [];
+  try {
+    const parsed = JSON.parse(match[0]);
+    return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+  } catch {
+    return [];
+  }
+}
+
 async function runWorkersAiJson(prompt, env) {
   const runModel = async (model) => env.AI.run(model, {
     messages: [
@@ -1146,69 +1138,8 @@ async function runGoogleDocSync(env, { force = false, department = "Pediatrics" 
     }
   };
 
-  // 1. Surgical 1-to-1 Provider & Specialist comparison (batches of 3 pairs)
-  const providerCards = (kbCards || []).filter((c) => c.category === "Primary Care Provider" || c.category === "Specialist Provider");
-  const providerPairs = [];
-  for (const card of providerCards) {
-    const docBlock = extractProviderDocBlock(card, normalized);
-    if (docBlock) providerPairs.push({ card, docBlock });
-  }
-  for (let i = 0; i < providerPairs.length; i += 3) {
-    const batch = providerPairs.slice(i, i + 3);
-    const resList = await compareProviderBatchWithAI(batch, env);
-    collectProposals(resList);
-  }
-
-  // 2. General SOP / Visit Types / Rules comparison across ALL doc chunks (no truncation)
-  const chunks = splitDocIntoChunks(normalized, 3500);
-  for (let i = 0; i < chunks.length; i += 3) {
-    const batch = chunks.slice(i, i + 3);
-    const batchResults = await Promise.all(
-      batch.map((ch) => compareChunkWithWorkersAI(ch, kbCards || [], env))
-    );
-    for (const found of batchResults) collectProposals(found);
-  }
-
-  // 3. 100% Deterministic Line-by-Line Safety Net (catches any missing word/number/bullet AI skipped)
-  const uncovered = findUncoveredDocLines(normalized, kbCards || []);
-  const alreadyCoveredText = allProposals.map((p) => `${p.proposed_content} ${p.reason}`.toLowerCase()).join("\n");
-  const groupedMissing = new Map();
-  for (const u of uncovered) {
-    const lineLower = u.line.toLowerCase();
-    const checkTokens = lineLower.split(/[^a-z0-9]+/).filter((t) => t.length >= 4 || /^\d+$/.test(t));
-    const alreadyInAiProposal = checkTokens.length > 0 && checkTokens.every((t) => alreadyCoveredText.includes(t));
-    if (alreadyInAiProposal) continue;
-    const key = u.bestCard?.id || "__new_section__";
-    if (!groupedMissing.has(key)) groupedMissing.set(key, { card: u.bestCard, lines: [] });
-    groupedMissing.get(key).lines.push(u.line);
-  }
-  for (const [key, grp] of groupedMissing.entries()) {
-    if (key === "__new_section__" || !grp.card) {
-      allProposals.push({
-        action: "ADD",
-        target_id: "",
-        entity: "Uncovered Google Doc Rule(s)",
-        category: "Special Operational Policies",
-        current_content: "",
-        proposed_content: grp.lines.join("\n"),
-        reason: `Deterministic scan found ${grp.lines.length} line(s) in Google Doc not present in Pediatrics KB.`,
-        affects_tree: 1,
-        affects_qa: 1,
-      });
-    } else {
-      allProposals.push({
-        action: "UPDATE",
-        target_id: grp.card.id,
-        entity: grp.card.entity,
-        category: grp.card.category,
-        current_content: grp.card.content,
-        proposed_content: `${grp.card.content}\n${grp.lines.join("\n")}`.trim(),
-        reason: `Missing line(s) detected by exact scan: ${grp.lines.slice(0, 2).join(" | ").slice(0, 180)}`,
-        affects_tree: 0,
-        affects_qa: 0,
-      });
-    }
-  }
+  const found = await runGeminiSyncAudit(dept, normalized, kbCards || [], env);
+  collectProposals(found);
 
   // Deduplicate by action + target_id/entity and replace old pending proposals from prior runs
   const seen = new Set();
