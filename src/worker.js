@@ -566,9 +566,13 @@ export default {
 
     if (url.pathname === "/doc-sync/check" && request.method === "POST") {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
-      const body = await request.json().catch(() => ({}));
-      const result = await runGoogleDocSync(env, { force: body?.force !== false });
-      return json(result);
+      try {
+        const body = await request.json().catch(() => ({}));
+        const result = await runGoogleDocSync(env, { force: body?.force !== false });
+        return json(result);
+      } catch (err) {
+        return json({ status: "error", error: err?.message || "Sync check failed" }, 500);
+      }
     }
 
     if (url.pathname === "/doc-sync/resolve" && request.method === "POST") {
@@ -715,12 +719,12 @@ async function compareChunkWithWorkersAI(chunkText, kbCards, env) {
       return { c, hits };
     })
     .sort((a, b) => b.hits - a.hits)
-    .slice(0, 18)
+    .slice(0, 10)
     .map((x) => ({
       id: x.c.id,
       entity: x.c.entity,
       category: x.c.category,
-      content: x.c.content,
+      content: String(x.c.content || "").slice(0, 400),
     }));
 
   const prompt = `You are auditing a Pediatrics clinic Knowledge Base against the latest official Google Doc SOP.
@@ -737,19 +741,19 @@ ${JSON.stringify(scoredCards)}
 GOOGLE DOC SECTION:
 ${chunkText}`;
 
-  const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-    messages: [
-      { role: "system", content: "Return valid JSON only. Never invent changes." },
-      { role: "user", content: prompt },
-    ],
-    max_tokens: 1400,
-    temperature: 0.1,
-  });
-
-  const raw = String(aiRes?.response || "").trim();
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return [];
   try {
+    const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+      messages: [
+        { role: "system", content: "Return valid JSON only. Never invent changes." },
+        { role: "user", content: prompt },
+      ],
+      max_tokens: 900,
+      temperature: 0.1,
+    });
+
+    const raw = String(aiRes?.response || "").trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return [];
     const parsed = JSON.parse(match[0]);
     return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
   } catch {
@@ -787,28 +791,33 @@ async function runGoogleDocSync(env, { force = false } = {}) {
   ).all();
   const cardMap = new Map((kbCards || []).map((c) => [c.id, c]));
 
-  const chunks = splitDocIntoChunks(normalized, 7500);
+  const chunks = splitDocIntoChunks(normalized, 5500).slice(0, 9);
   const allProposals = [];
-  for (const ch of chunks.slice(0, 8)) {
-    const found = await compareChunkWithWorkersAI(ch, kbCards || [], env);
-    for (const p of found) {
-      const action = String(p?.action || "").toUpperCase();
-      if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
-      if (!p?.entity && !p?.target_id) continue;
-      const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
-      const existing = targetId ? cardMap.get(targetId) : null;
-      if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
-      allProposals.push({
-        action,
-        target_id: targetId,
-        entity: String(p.entity || existing?.entity || targetId).slice(0, 160),
-        category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
-        current_content: existing?.content || "",
-        proposed_content: String(p.proposed_content || "").trim(),
-        reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
-        affects_tree: p.affects_tree ? 1 : 0,
-        affects_qa: p.affects_qa ? 1 : 0,
-      });
+  for (let i = 0; i < chunks.length; i += 3) {
+    const batch = chunks.slice(i, i + 3);
+    const batchResults = await Promise.all(
+      batch.map((ch) => compareChunkWithWorkersAI(ch, kbCards || [], env))
+    );
+    for (const found of batchResults) {
+      for (const p of found) {
+        const action = String(p?.action || "").toUpperCase();
+        if (!["ADD", "UPDATE", "REMOVE"].includes(action)) continue;
+        if (!p?.entity && !p?.target_id) continue;
+        const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
+        const existing = targetId ? cardMap.get(targetId) : null;
+        if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+        allProposals.push({
+          action,
+          target_id: targetId,
+          entity: String(p.entity || existing?.entity || targetId).slice(0, 160),
+          category: String(p.category || existing?.category || "Special Operational Policies").slice(0, 100),
+          current_content: existing?.content || "",
+          proposed_content: String(p.proposed_content || "").trim(),
+          reason: String(p.reason || "Mismatch detected with Google Doc SOP").slice(0, 300),
+          affects_tree: p.affects_tree ? 1 : 0,
+          affects_qa: p.affects_qa ? 1 : 0,
+        });
+      }
     }
   }
 
