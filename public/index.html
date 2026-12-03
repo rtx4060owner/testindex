@@ -5851,8 +5851,16 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         document.getElementById(`syncProp_${id}`)?.remove();
-        if (decision === 'approve' && typeof loadKB === 'function') {
-          await loadKB();
+        if (decision === 'approve') {
+          const kbRes = await fetch('/kb').catch(() => null);
+          if (kbRes?.ok) {
+            const kbData = await kbRes.json().catch(() => null);
+            if (Array.isArray(kbData?.items)) {
+              kbRecords = kbData.items;
+              if (typeof renderAdminList === 'function') renderAdminList();
+              window.aizerClientAI?.invalidateKbCache?.();
+            }
+          }
         }
         await loadAdminDocSync();
       } catch (err) {
