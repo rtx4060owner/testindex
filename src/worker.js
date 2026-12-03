@@ -449,7 +449,7 @@ export default {
       if (!query) return json({ error: "Query is required" }, 400);
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
-      const qaCandidates = getMatchingBackendQAs(query, department, 5);
+      const qaCandidates = getMatchingBackendQAs(query, department, 8);
       const semanticCandidates = await getSemanticAtomicCandidates(query, department, env, 10).catch(() => []);
       const criteria = {};
       for (const qa of qaCandidates) {
@@ -1282,9 +1282,9 @@ const BACKEND_QA_BANK = [
   {
     id: "qa_stat_abnormal_labs",
     department: "Pediatrics",
-    tag: "Stat Abnormal Lab Results",
-    keywords: "stat abnormal lab results bilirubin labcorp sherri ext 1800",
-    answer: "Stat Abnormal Lab Results (e.g., LabCorp Bilirubin): DO NOT CREATE A TE — immediately call Sherri in the Lab at Ext. 1800 (always answered).",
+    tag: "Stat Abnormal Lab (Call Sherri Ext. 1800)",
+    keywords: "stat abnormal lab results bilirubin labcorp sherri ext 1800 book handle critical",
+    answer: "Stat Abnormal Lab (e.g., LabCorp Bilirubin): Do NOT book an appointment or create a TE — immediately call Sherri in the Lab at Ext. 1800 (always answered).",
   },
   {
     id: "qa_phone_greeting",
@@ -1369,6 +1369,111 @@ const BACKEND_QA_BANK = [
     tag: "Insurance & Check-In",
     keywords: "insurance uhc united healthcare cooper gottlieb copay check in",
     answer: "At Check-In: verify name, DOB, address, provider, visit type, active insurance (Dr. Cooper & Dr. Gottlieb do NOT accept UHC), review eCW Billing Alerts, collect copay, mark arrived.",
+  },
+  {
+    id: "qa_book_nb_pe",
+    department: "Pediatrics",
+    tag: "Book Newborn Physical (NB PE <= 7 wks)",
+    keywords: "book newborn physical nb pe 7 weeks polinger frommer chart family",
+    answer: "Newborn Physical (NB PE <= 7 wks): Book as NB PE (Dr. Polinger 5m Wed; Dr. Frommer 20m Thu; others convert regular PE to NB PE). At >= 7 wks book regular PE. Verify child/parent chart and write 'NB PE, #Lab ID number, delivery hospital' in eCW.",
+  },
+  {
+    id: "qa_book_blood_work",
+    department: "Pediatrics",
+    tag: "Blood Work / Culture (Peds Lab)",
+    keywords: "book blood work culture lab peds nursing marisa kraft direct schedule",
+    answer: "Blood Work / Culture (Peds Lab): Do NOT directly book lab appointments in eCW — route to the Nursing Team / PEDS Marisa Kraft (Nursing Inquiries) so nurses verify orders first.",
+  },
+  {
+    id: "qa_book_vaccines_routine",
+    department: "Pediatrics",
+    tag: "Book Routine Vaccines / Shots",
+    keywords: "book routine vaccines shots immunizations pe required marisa kraft nursing",
+    answer: "Routine Vaccines / Shots: Do NOT directly book in eCW. Verify PE is up to date first, then route TE to PEDS Marisa Kraft / Nursing Inquiries so nurses verify orders.",
+  },
+  {
+    id: "qa_book_flu_rsv_shots",
+    department: "Pediatrics",
+    tag: "Book Flu / RSV / Allergy / Antibiotic Shot",
+    keywords: "book flu rsv allergy antibiotic shot injection pe exempt monitoring 30",
+    answer: "Flu / RSV / Allergy / Antibiotic Shots: Do NOT directly book in eCW — route to Nursing Inquiries / PEDS Marisa Kraft. PE is NOT required (exempt); requires 30-min post-shot monitoring.",
+  },
+  {
+    id: "qa_book_peds_specialist",
+    department: "Pediatrics",
+    tag: "Book Pediatric Specialist",
+    keywords: "book pediatric specialist hayley live transfer te referral pe",
+    answer: "Pediatric Specialist Booking: Verify active referral and up-to-date PE, then transfer the caller LIVE to Hayley. NEVER assign or route TEs directly to specialists.",
+  },
+  {
+    id: "qa_book_peds_cardiology",
+    department: "Pediatrics",
+    tag: "Book Pediatric Cardiology (Dr. Cooper)",
+    keywords: "book pediatric cardiology cardiologist cooper hayley uhc thursday forest",
+    answer: "Pediatric Cardiology (Dr. Rubin S. Cooper): 1st Thu at 49 Forest Rd (FR), 30-min slot. Requires active referral + up-to-date PE (NO UHC; MVP only with secondary Medicaid). Transfer booking call LIVE to Hayley (never assign TEs).",
+  },
+  {
+    id: "qa_book_peds_pulmonology",
+    department: "Pediatrics",
+    tag: "Book Pediatric Pulmonology (Krishnan / Welter)",
+    keywords: "pediatric pulmonology pulmonologist krishnan welter tuesday hayley",
+    answer: "Pediatric Pulmonology: Dr. Krishnan (1 Tue/mo, 40m NP / 30m FU) or Dr. Welter (2nd Tue, 60m NP / 40m FU). Requires active referral + up-to-date PE; transfer booking call LIVE to Hayley (never assign TEs).",
+  },
+  {
+    id: "qa_book_peds_allergy",
+    department: "Pediatrics",
+    tag: "Book Pediatric Allergy (Hochfelder / Siegel)",
+    keywords: "book pediatric allergy allergist hochfelder siegel food challenge hayley",
+    answer: "Pediatric Allergy (Dr. Hochfelder / Dr. Siegel): Monthly, 30-min slots (1st hour reserved strictly for Food Challenge; no double-booking without MD + Hayley approval). Requires active referral + up-to-date PE; transfer LIVE to Hayley.",
+  },
+  {
+    id: "qa_book_peds_rheumatology",
+    department: "Pediatrics",
+    tag: "Book Pediatric Rheumatology (Dr. Gottlieb)",
+    keywords: "book pediatric rheumatology rheumatologist gottlieb uhc hayley tuesday",
+    answer: "Pediatric Rheumatology (Dr. Beth Gottlieb): 1st Tue, 40m NP / 20m FU (follow-ups prioritized). Requires active referral + up-to-date PE (does NOT accept UHC). Transfer booking call LIVE to Hayley (never assign TEs).",
+  },
+  {
+    id: "qa_book_peds_ent",
+    department: "Pediatrics",
+    tag: "Book Pediatric ENT (DeSerres / Lando)",
+    keywords: "book pediatric ent deserres lando sibling hayley",
+    answer: "Pediatric ENT Visit (Dr. DeSerres 1st Tue / Dr. Lando 3rd Wed, 20-min slots): Requires active referral + up-to-date PE (sibling double-booking allowed; outside referrals need MD approval). Transfer booking call LIVE to Hayley.",
+  },
+  {
+    id: "qa_book_ent_nutrition_referral",
+    department: "Pediatrics",
+    tag: "ENT or Nutritionist Referral",
+    keywords: "book ent nutritionist nutrition referral hayley newton te pe",
+    answer: "ENT or Nutritionist Referral: Verify Physical Exam (PE) is up to date, then send a TE to Hayley Newton with requested specialty, parent call-back number, and PE confirmation.",
+  },
+  {
+    id: "qa_book_general_referral",
+    department: "Pediatrics",
+    tag: "General Specialist Referral",
+    keywords: "book general specialist referral anisa azeez te pe",
+    answer: "General Specialist Referral: Verify Physical Exam (PE) is up to date, then send a TE to Anisa Azeez (Referral Specialist) with requested specialty, parent call-back number, and PE confirmation.",
+  },
+  {
+    id: "qa_book_digital_imaging",
+    department: "Pediatrics",
+    tag: "Digital Imaging / X-Ray Order",
+    keywords: "book digital imaging xray x-ray order marisa kraft te pe",
+    answer: "Digital Imaging / X-Ray Order: Verify PE is up to date; do NOT schedule imaging slots directly — send a TE to PEDS Marisa Kraft with parent call-back number and PE confirmation.",
+  },
+  {
+    id: "qa_book_forms",
+    department: "Pediatrics",
+    tag: "PE / School / WIC / Early Head Start Forms",
+    keywords: "book pe school early head start wic medication form drop off alexa puccini",
+    answer: "Forms Handling: Check chart for UTD PE/immunizations first. Standard PE forms -> Alexa Puccini or Peds TE Inbox; Early Head Start -> Peds TE Inbox ONLY; WIC -> OV (HEMO) or Peds TE Queue; drop-off -> West Nursing Bin (48h turnaround).",
+  },
+  {
+    id: "qa_book_lactation",
+    department: "Pediatrics",
+    tag: "Book Lactation (Maria Riley / PCP)",
+    keywords: "book lactation prenatal postpartum maria riley tuesday pcp baby",
+    answer: "Lactation Consult: Route to Maria Riley first (Tue 9:00 AM–4:30 PM, 1-hour OV) or 30-min PCP OV if insisted (never delay for overdue PE; 15-min late = reschedule). Postpartum: baby MUST accompany mother & do not feed 2–3h prior.",
   },
   {
     id: "qa_vision_optical",

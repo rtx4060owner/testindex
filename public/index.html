@@ -2119,38 +2119,101 @@
     function matchPediatricsTreeState(query, matchedSource) {
       const id = matchedSource?.id || '';
       const q = (query || '').toLowerCase();
+      const isFluOrRsv = /\b(flu|rsv|allergy shot|antibiotic shot|antibiotic injection)\b/.test(q);
+      const isBloodWork = /\b(blood ?work|blood test|culture|peds lab)\b/.test(q) && !q.includes('stat');
+      const isStatLab = q.includes('stat') || q.includes('bilirubin');
+      const specSub = q.includes('cardio') ? 'cardiology'
+        : (q.includes('krishnan') ? 'pulm_krishnan'
+        : (q.includes('welter') || q.includes('pulmon') ? 'pulm_welter'
+        : (q.includes('allerg') ? 'allergy'
+        : (q.includes('rheum') || q.includes('gottlieb') ? 'rheum'
+        : (q.includes('ent') || q.includes('deserres') || q.includes('lando') ? 'ent' : undefined)))));
+
       const idMap = {
         peds_te_medication_refills: { visit: 'te_form', te_form: 'refill', pe_status: 'utd' },
-        peds_te_shots_imaging: { visit: 'te_form', te_form: 'imaging', pe_status: 'utd' },
+        qa_med_refill: { visit: 'te_form', te_form: 'refill', pe_status: 'utd' },
+        peds_te_shots_imaging: isFluOrRsv
+          ? { visit: 'vaccines', vaccines: 'flu_rsv' }
+          : { visit: 'te_form', te_form: 'imaging', pe_status: 'utd' },
+        qa_book_digital_imaging: { visit: 'te_form', te_form: 'imaging', pe_status: 'utd' },
+        qa_book_blood_work: { visit: 'te_form', te_form: 'lab_blood' },
         peds_te_ent_nutrition_referrals: { visit: 'te_form', te_form: 'ent_nutr_ref', pe_status: 'utd' },
+        qa_book_ent_nutrition_referral: { visit: 'te_form', te_form: 'ent_nutr_ref', pe_status: 'utd' },
         peds_te_general_referrals: { visit: 'te_form', te_form: 'gen_ref', pe_status: 'utd' },
+        qa_book_general_referral: { visit: 'te_form', te_form: 'gen_ref', pe_status: 'utd' },
         peds_te_controlled_weight: { visit: 'te_form', te_form: 'controlled_wt', pe_status: 'utd' },
         peds_forms_dropoff_routing: { visit: 'te_form', te_form: 'forms' },
-        peds_clinical_forms_stat_labs: q.includes('stat') || q.includes('bilirubin')
+        qa_book_forms: { visit: 'te_form', te_form: 'forms' },
+        qa_wic_form: { visit: 'te_form', te_form: 'forms' },
+        qa_nys_med_form: { visit: 'te_form', te_form: 'forms' },
+        qa_form_dropoff: { visit: 'te_form', te_form: 'forms' },
+        peds_clinical_forms_stat_labs: isStatLab
           ? { visit: 'te_form', te_form: 'stat_lab' }
-          : { visit: 'te_form', te_form: 'forms' },
+          : (q.includes('record') || q.includes('address') || q.includes('letter')
+            ? { visit: 'te_form', te_form: 'records' }
+            : { visit: 'te_form', te_form: 'forms' }),
+        qa_stat_abnormal_labs: { visit: 'te_form', te_form: 'stat_lab' },
+        qa_medical_records: { visit: 'te_form', te_form: 'records' },
         peds_visit_pe: { visit: 'pe' },
         peds_visit_nb_pe: { visit: 'nb_pe', nb_child_chart: 'yes' },
+        qa_book_nb_pe: { visit: 'nb_pe', nb_child_chart: 'yes' },
+        qa_nb_pe_cutoff: { visit: 'nb_pe', nb_child_chart: 'yes' },
+        qa_pe_duration: { visit: 'pe' },
+        qa_sibling_cap: { visit: 'pe' },
         peds_visit_same_day: { visit: 'same_day' },
+        qa_walkin_policy: { visit: 'same_day' },
+        qa_infant_fever: { visit: 'infant_fever' },
         peds_visit_ov: { visit: 'ov' },
         peds_visit_pre_op: { visit: 'pre_op', pe_status: 'utd' },
         peds_visit_hos_fu: { visit: 'hos_fu' },
         peds_visit_lactation: { visit: 'lactation', lactation: q.includes('prenatal') ? 'prenatal' : 'postpartum' },
+        peds_lactation_postpartum_rules: { visit: 'lactation', lactation: 'postpartum' },
+        peds_spec_maria_riley: { visit: 'lactation', lactation: q.includes('prenatal') ? 'prenatal' : 'postpartum' },
+        qa_book_lactation: { visit: 'lactation', lactation: q.includes('prenatal') ? 'prenatal' : 'postpartum' },
         peds_visit_tongue_tie: { visit: 'tongue_tie', tongue_tie: q.includes('over') || q.includes('>') ? 'over_5wks' : 'under_5wks' },
-        peds_immunizations_labs_monitoring: q.includes('flu') || q.includes('rsv')
-          ? { visit: 'vaccines', vaccines: 'flu_rsv' }
-          : { visit: 'vaccines', vaccines: 'routine_vax', pe_status: 'utd' },
-        peds_specialist_call_handling: { visit: 'specialty', pe_status: 'utd' },
+        peds_immunizations_labs_monitoring: isBloodWork
+          ? { visit: 'te_form', te_form: 'lab_blood' }
+          : (isFluOrRsv ? { visit: 'vaccines', vaccines: 'flu_rsv' } : { visit: 'vaccines', vaccines: 'routine_vax', pe_status: 'utd' }),
+        qa_book_vaccines_routine: { visit: 'vaccines', vaccines: 'routine_vax', pe_status: 'utd' },
+        qa_book_flu_rsv_shots: { visit: 'vaccines', vaccines: 'flu_rsv' },
+        peds_specialist_call_handling: { visit: 'specialty', ...(specSub ? { specialty: specSub } : {}), pe_status: 'utd' },
+        qa_book_peds_specialist: { visit: 'specialty', ...(specSub ? { specialty: specSub } : {}), pe_status: 'utd' },
+        qa_book_peds_cardiology: { visit: 'specialty', specialty: 'cardiology', pe_status: 'utd' },
+        qa_book_peds_pulmonology: { visit: 'specialty', specialty: specSub || 'pulm_krishnan', pe_status: 'utd' },
+        peds_spec_rubin_cooper: { visit: 'specialty', specialty: 'cardiology', pe_status: 'utd' },
+        peds_spec_sankaran_krishnan: { visit: 'specialty', specialty: 'pulm_krishnan', pe_status: 'utd' },
+        peds_spec_john_welter: { visit: 'specialty', specialty: 'pulm_welter', pe_status: 'utd' },
+        qa_book_peds_allergy: { visit: 'specialty', specialty: 'allergy', pe_status: 'utd' },
+        peds_spec_jillian_hochfelder: { visit: 'specialty', specialty: 'allergy', pe_status: 'utd' },
+        peds_spec_subhadra_siegel: { visit: 'specialty', specialty: 'allergy', pe_status: 'utd' },
+        qa_book_peds_rheumatology: { visit: 'specialty', specialty: 'rheum', pe_status: 'utd' },
+        peds_spec_beth_gottlieb: { visit: 'specialty', specialty: 'rheum', pe_status: 'utd' },
+        qa_book_peds_ent: { visit: 'specialty', specialty: 'ent', pe_status: 'utd' },
+        peds_spec_lianne_deserres: { visit: 'specialty', specialty: 'ent', pe_status: 'utd' },
+        peds_spec_tali_lando: { visit: 'specialty', specialty: 'ent', pe_status: 'utd' },
       };
       if (idMap[id]) return idMap[id];
-      if (q.includes('refill') || q.includes('medication')) return { visit: 'te_form', te_form: 'refill', pe_status: 'utd' };
-      if (q.includes('stat lab') || q.includes('bilirubin')) return { visit: 'te_form', te_form: 'stat_lab' };
       if (q.includes('infant fever') || (q.includes('fever') && q.includes('week'))) return { visit: 'infant_fever' };
+      if (isStatLab) return { visit: 'te_form', te_form: 'stat_lab' };
+      if (q.includes('medical record') || q.includes('proof of address') || q.includes('ss letter')) return { visit: 'te_form', te_form: 'records' };
+      if (q.includes('refill') || q.includes('medication')) return { visit: 'te_form', te_form: 'refill', pe_status: 'utd' };
+      if (q.includes('imaging') || q.includes('x-ray') || q.includes('xray')) return { visit: 'te_form', te_form: 'imaging', pe_status: 'utd' };
+      if (isBloodWork) return { visit: 'te_form', te_form: 'lab_blood' };
+      if (q.includes('nutrition') || (q.includes('ent') && q.includes('referral'))) return { visit: 'te_form', te_form: 'ent_nutr_ref', pe_status: 'utd' };
+      if (q.includes('referral')) return { visit: 'te_form', te_form: 'gen_ref', pe_status: 'utd' };
+      if (q.includes('controlled') || q.includes('weight check')) return { visit: 'te_form', te_form: 'controlled_wt', pe_status: 'utd' };
+      if (q.includes('form') || q.includes('wic') || q.includes('early head start')) return { visit: 'te_form', te_form: 'forms' };
       if (q.includes('same-day') || q.includes('same day') || q.includes('sick visit')) return { visit: 'same_day' };
       if (q.includes('newborn')) return { visit: 'nb_pe', nb_child_chart: 'yes' };
       if (q.includes('pre-op') || q.includes('pre op')) return { visit: 'pre_op', pe_status: 'utd' };
-      if (q.includes('lactation')) return { visit: 'lactation', lactation: 'postpartum' };
-      if (q.includes('tongue tie')) return { visit: 'tongue_tie', tongue_tie: 'under_5wks' };
+      if (q.includes('hospital') || /\ber\b/.test(q)) return { visit: 'hos_fu' };
+      if (q.includes('lactation')) return { visit: 'lactation', lactation: q.includes('prenatal') ? 'prenatal' : 'postpartum' };
+      if (q.includes('tongue tie')) return { visit: 'tongue_tie', tongue_tie: q.includes('over') || q.includes('>') ? 'over_5wks' : 'under_5wks' };
+      if (isFluOrRsv) return { visit: 'vaccines', vaccines: 'flu_rsv' };
+      if (q.includes('vaccine') || q.includes('shot') || q.includes('immuniz')) return { visit: 'vaccines', vaccines: 'routine_vax', pe_status: 'utd' };
+      if (specSub || q.includes('specialist')) return { visit: 'specialty', ...(specSub ? { specialty: specSub } : {}), pe_status: 'utd' };
+      if (q.includes('office visit') || q.includes('follow-up') || q.includes('follow up') || /\bov\b/.test(q)) return { visit: 'ov' };
+      if (q.includes('physical exam') || /\bpe\b/.test(q)) return { visit: 'pe' };
       return null;
     }
 
@@ -2321,20 +2384,25 @@
     function shouldShowDecisionTreeCard(data, tOut) {
       if (!tOut || !tOut.title) return false;
       if (data.mode === 'yes_no_gate') return false;
+      const isActionQuery = /\b(book|schedule|route|send|handle|triage|walk[- ]?in|refer|order|refill|form|note|ecw|visit|slot|slots)\b/i.test(data.query || '');
       const src = data.matched_source || {};
       const srcId = String(src.id || '');
       const srcCat = String(src.category || '').toLowerCase();
-      if (/^peds_(pcp|spec|directory)_/.test(srcId) || srcCat.includes('provider') || srcCat.includes('specialist') || srcCat.includes('directory')) {
+      const isStatLabDir = srcId === 'peds_directory_extensions' && isActionQuery && /\b(stat|bilirubin)\b/i.test(data.query || '');
+      const isPcpOrDir = !isStatLabDir && (/^peds_(pcp|directory)_/.test(srcId) || srcCat.includes('directory') || (srcCat.includes('provider') && !/^peds_spec_/.test(srcId)));
+      if (isPcpOrDir) {
         return false;
       }
-      const treeHay = `${tOut.title || ''} ${tOut.codeChip || ''} ${tOut.summary || ''}`.toLowerCase();
+      if (!isActionQuery && (/^peds_spec_/.test(srcId) || srcCat.includes('specialist'))) {
+        return false;
+      }
+      const treeHay = `${tOut.tag || ''} ${tOut.title || ''} ${tOut.codeChip || ''} ${tOut.summary || ''} ${(tOut.checklist || []).join(' ')} ${src.entity || ''}`.toLowerCase();
       const qTokens = String(data.query || '')
         .toLowerCase()
         .split(/[^a-z0-9]+/)
         .filter(t => t.length >= 3 && !JEV_STOPWORDS.has(t));
       const hasTopicOverlap = qTokens.some(t => treeHay.includes(t));
       if (!hasTopicOverlap) return false;
-      const isActionQuery = /\b(book|schedule|route|send|handle|triage|walk[- ]?in|refer|order|refill|form|note|ecw|visit|slot|slots)\b/i.test(data.query || '');
       return data.mode === 'queue_routing' || Boolean(tOut.ecwNote) || isActionQuery;
     }
 
