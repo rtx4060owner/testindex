@@ -960,7 +960,7 @@ Look carefully for ANY missing rule, missing bullet (e.g. age limits, procedures
 Ignore minor wording differences, but DO report any missing rule or changed detail.
 
 Return STRICT JSON only:
-{"proposals":[{"action":"UPDATE","target_id":"card id","entity":"card entity","category":"card category","proposed_content":"complete updated card content merging existing rules + new/changed rules from Google Doc","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
+{"proposals":[{"action":"UPDATE","target_id":"card id","entity":"card entity","category":"card category","proposed_content":"complete updated card content merging existing rules + new/changed rules from Google Doc, formatted as one clear 'Topic Label: rule details.' per line separated by \\n","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
 If all cards match their Google Doc entry completely, return {"proposals":[]}.
 
 PAIRS TO AUDIT:
@@ -1000,7 +1000,7 @@ Compare the GOOGLE DOC SECTION below with the EXISTING KB CARDS JSON.
 Report EVERY factual mismatch, missing bullet, missing sentence, changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, added rule/provider, or removed rule/provider. Do not skip small bullets.
 
 Return STRICT JSON only (no markdown):
-{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD, or empty if REMOVE","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
+{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD (formatted as one clear 'Topic Label: rule details.' per line separated by \\n), or empty if REMOVE","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
 If every single rule in this section is already covered in EXISTING KB CARDS, return {"proposals":[]}.
 
 EXISTING KB CARDS:
