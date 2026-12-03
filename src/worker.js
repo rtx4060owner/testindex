@@ -1442,7 +1442,15 @@ const BACKEND_QA_BANK = [
 
 function getMatchingBackendQAs(query, department, limit = 5) {
   const stop = new Set(["a", "an", "the", "is", "are", "was", "were", "do", "does", "what", "whats", "when", "where", "who", "how", "to", "of", "in", "on", "at", "for", "with", "my", "our", "we", "i", "hey", "jewel", "quick", "question", "caller", "asking", "please", "check", "urgent", "mom", "dad", "parent"]);
-  const tokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
+  const syn = { digits: "phone", bili: "bilirubin", rx: "medication", med: "medication", meds: "medication", nb: "newborn", pe: "physical", wks: "weeks", uhc: "united", sundays: "sunday", fridays: "friday" };
+  const rawTokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
+  const tokens = [...new Set(rawTokens.flatMap(t => {
+    const arr = [t];
+    if (syn[t]) arr.push(syn[t]);
+    if (t.length >= 7) arr.push(t.slice(0, 6));
+    else if (t.length >= 5 && t.endsWith("s")) arr.push(t.slice(0, -1));
+    return arr;
+  }))];
   const eligible = BACKEND_QA_BANK.filter(q => q.department === "All" || q.department === department);
   const scored = eligible.map(q => {
     const hay = `${q.tag} ${q.keywords} ${q.answer}`.toLowerCase();

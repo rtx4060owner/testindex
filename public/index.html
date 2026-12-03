@@ -2359,6 +2359,43 @@
       }));
     }
 
+    const JEV_SYNONYMS = {
+      cardiologist: ['cardiology', 'heart'],
+      allergist: ['allergy'],
+      rheumatologist: ['rheumatology'],
+      dermatologist: ['dermatology', 'skin'],
+      ent: ['otolaryngology', 'ear', 'nose', 'throat'],
+      pediatrician: ['pediatrics', 'peds'],
+      podiatrist: ['podiatry', 'foot'],
+      optometrist: ['optometry', 'vision', 'eye'],
+      ophthalmologist: ['ophthalmology', 'surgery'],
+      nutritionist: ['nutrition'],
+      digits: ['phone', 'number'],
+      bili: ['bilirubin'],
+      rx: ['medication', 'refill', 'prescription'],
+      med: ['medication'],
+      meds: ['medication'],
+      nb: ['newborn'],
+      pe: ['physical'],
+      fu: ['follow'],
+      wks: ['weeks'],
+      uhc: ['united', 'healthcare'],
+    };
+
+    function expandJevTokens(query) {
+      const raw = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !JEV_STOPWORDS.has(t));
+      const out = new Set();
+      for (const t of raw) {
+        out.add(t);
+        if (JEV_SYNONYMS[t]) {
+          for (const s of JEV_SYNONYMS[t]) out.add(s);
+        }
+        if (t.length >= 7) out.add(t.slice(0, 6));
+        else if (t.length >= 5 && t.endsWith('s')) out.add(t.slice(0, -1));
+      }
+      return [...out];
+    }
+
     async function decideWithJev(query, deptName) {
       if ((!Array.isArray(kbRecords) || kbRecords.length === 0) && typeof loadKB === 'function') {
         await loadKB();
@@ -2369,7 +2406,7 @@
       }
 
       const atomicItems = deptRecords.flatMap(splitRecordIntoAtomicSubRules);
-      const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !JEV_STOPWORDS.has(t));
+      const qTokens = expandJevTokens(query);
       const scored = atomicItems.map(item => {
         const r = item.record;
         const kwText = Array.isArray(r.keywords) ? r.keywords.join(' ') : (r.keywords || '');
