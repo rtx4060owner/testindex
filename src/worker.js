@@ -1228,14 +1228,14 @@ const BACKEND_QA_BANK = [
     department: "All",
     tag: "Aizer Health Directory",
     keywords: "our phone number clinic main call contact telephone",
-    answer: "Aizer Health Main Phone: 845-782-3242 (Pediatrics Fax: 845-782-2145 | Internal Medicine Fax: 855-592-1423).",
+    answer: "Aizer Health Main Phone: 845-782-3242 | Pediatrics Fax: 845-782-2145.",
   },
   {
     id: "qa_clinic_fax",
     department: "All",
-    tag: "Aizer Health Directory",
-    keywords: "fax number pediatrics internal medicine vision",
-    answer: "Fax Numbers — Pediatrics: 845-782-2145 | Internal Medicine: 855-592-1423 | Vision: 845-250-1155.",
+    tag: "Pediatrics Directory",
+    keywords: "fax number pediatrics",
+    answer: "Pediatrics Fax: 845-782-2145.",
   },
   {
     id: "qa_locations_addresses",
@@ -1355,13 +1355,6 @@ const BACKEND_QA_BANK = [
     tag: "Insurance & Check-In",
     keywords: "insurance uhc united healthcare cooper gottlieb copay check in",
     answer: "At Check-In: verify name, DOB, address, provider, visit type, active insurance (Dr. Cooper & Dr. Gottlieb do NOT accept UHC), review eCW Billing Alerts, collect copay, mark arrived.",
-  },
-  {
-    id: "qa_vision_phone",
-    department: "Vision",
-    tag: "Vision Directory",
-    keywords: "vision phone fax eye optometry",
-    answer: "Vision Department — Phone: 845-517-1902 / 845-367-6090 | Fax: 845-250-1155.",
   },
 ];
 
