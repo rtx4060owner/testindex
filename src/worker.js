@@ -785,21 +785,21 @@ async function compareChunkWithWorkersAI(chunkText, kbCards, env) {
       return { c, hits };
     })
     .sort((a, b) => b.hits - a.hits)
-    .slice(0, 10)
+    .slice(0, 12)
     .map((x) => ({
       id: x.c.id,
       entity: x.c.entity,
       category: x.c.category,
-      content: String(x.c.content || "").slice(0, 500),
+      content: String(x.c.content || "").slice(0, 1400),
     }));
 
   const prompt = `You are auditing a Pediatrics clinic Knowledge Base against the latest official Google Doc SOP.
 Compare the GOOGLE DOC SECTION below with the EXISTING KB CARDS JSON.
-Report ONLY real factual mismatches (changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, missing rule/bullet, added new rule/provider, or removed rule/provider). Ignore minor wording differences.
+Report EVERY factual mismatch, missing bullet, missing sentence, changed phone/ext, changed hours/days, changed routing queue, changed age/cutoff/duration, added rule/provider, or removed rule/provider. Do not skip small bullets.
 
 Return STRICT JSON only (no markdown):
-{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD, or empty if REMOVE","reason":"short 1-sentence explanation of what changed","affects_tree":false,"affects_qa":false}]}
-If everything in this section matches the existing KB cards, return {"proposals":[]}.
+{"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty for ADD","entity":"card title","category":"card category","proposed_content":"full updated card content if UPDATE/ADD, or empty if REMOVE","reason":"exact missing or changed rule(s)","affects_tree":false,"affects_qa":false}]}
+If every single rule in this section is already covered in EXISTING KB CARDS, return {"proposals":[]}.
 
 EXISTING KB CARDS:
 ${JSON.stringify(scoredCards)}
@@ -808,6 +808,56 @@ GOOGLE DOC SECTION:
 ${chunkText}`;
 
   return runWorkersAiJson(prompt, env);
+}
+
+function findUncoveredDocLines(docText, kbCards) {
+  const stop = new Set([
+    "the","and","for","with","that","this","from","only","will","are","was","were","have","has","not","but","can","all","any","when","where","who","what","how","into","than","then","also","may","must","does","should","always","never","make","sure","check","book","visit","visits","patient","patients","provider","providers","pediatrics","aizer","health","guidelines","rules","specific","scheduling","languages","credentials","hospital","name","english","yiddish","spanish","hebrew"
+  ]);
+  const headerIgnore = /^(provider name|credentials\s*&?\s*hospital|languages|specific scheduling guidelines\s*&?\s*rules|_+|\*+)$/i;
+
+  const cardTexts = (kbCards || []).map((c) => ({
+    card: c,
+    lower: `${c.entity || ""} ${c.category || ""} ${c.keywords || ""} ${c.content || ""}`.toLowerCase(),
+  }));
+  const fullKbLower = cardTexts.map((x) => x.lower).join("\n");
+
+  const rawLines = String(docText || "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[\t*•\-–—\s]+/, "").trim())
+    .filter((l) => l.length >= 12 && !headerIgnore.test(l));
+
+  const uncovered = [];
+  for (const line of rawLines) {
+    const tokens = line
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => (t.length >= 4 || /^\d+$/.test(t)) && !stop.has(t));
+    if (tokens.length < 2) continue;
+
+    // Check if ALL key tokens appear in the full KB somewhere, AND check best single-card match
+    let bestCard = null;
+    let bestRatio = 0;
+    for (const ct of cardTexts) {
+      let hits = 0;
+      for (const t of tokens) if (ct.lower.includes(t)) hits++;
+      const ratio = hits / tokens.length;
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        bestCard = ct.card;
+      }
+    }
+    const missingFromEntireKb = tokens.filter((t) => !fullKbLower.includes(t));
+    if (bestRatio < 0.65 || missingFromEntireKb.length > 0) {
+      uncovered.push({
+        line,
+        bestCard,
+        bestRatio,
+        missingTokens: missingFromEntireKb,
+      });
+    }
+  }
+  return uncovered;
 }
 
 async function runGoogleDocSync(env, { force = false } = {}) {
@@ -876,14 +926,55 @@ async function runGoogleDocSync(env, { force = false } = {}) {
     collectProposals(resList);
   }
 
-  // 2. General SOP / Visit Types / Rules comparison across doc chunks
-  const chunks = splitDocIntoChunks(normalized, 4500).slice(0, 10);
+  // 2. General SOP / Visit Types / Rules comparison across ALL doc chunks (no truncation)
+  const chunks = splitDocIntoChunks(normalized, 3500);
   for (let i = 0; i < chunks.length; i += 3) {
     const batch = chunks.slice(i, i + 3);
     const batchResults = await Promise.all(
       batch.map((ch) => compareChunkWithWorkersAI(ch, kbCards || [], env))
     );
     for (const found of batchResults) collectProposals(found);
+  }
+
+  // 3. 100% Deterministic Line-by-Line Safety Net (catches any missing word/number/bullet AI skipped)
+  const uncovered = findUncoveredDocLines(normalized, kbCards || []);
+  const alreadyCoveredText = allProposals.map((p) => `${p.proposed_content} ${p.reason}`.toLowerCase()).join("\n");
+  const groupedMissing = new Map();
+  for (const u of uncovered) {
+    const lineLower = u.line.toLowerCase();
+    const checkTokens = lineLower.split(/[^a-z0-9]+/).filter((t) => t.length >= 4 || /^\d+$/.test(t));
+    const alreadyInAiProposal = checkTokens.length > 0 && checkTokens.every((t) => alreadyCoveredText.includes(t));
+    if (alreadyInAiProposal) continue;
+    const key = u.bestCard?.id || "__new_section__";
+    if (!groupedMissing.has(key)) groupedMissing.set(key, { card: u.bestCard, lines: [] });
+    groupedMissing.get(key).lines.push(u.line);
+  }
+  for (const [key, grp] of groupedMissing.entries()) {
+    if (key === "__new_section__" || !grp.card) {
+      allProposals.push({
+        action: "ADD",
+        target_id: "",
+        entity: "Uncovered Google Doc Rule(s)",
+        category: "Special Operational Policies",
+        current_content: "",
+        proposed_content: grp.lines.join("\n"),
+        reason: `Deterministic scan found ${grp.lines.length} line(s) in Google Doc not present in Pediatrics KB.`,
+        affects_tree: 1,
+        affects_qa: 1,
+      });
+    } else {
+      allProposals.push({
+        action: "UPDATE",
+        target_id: grp.card.id,
+        entity: grp.card.entity,
+        category: grp.card.category,
+        current_content: grp.card.content,
+        proposed_content: `${grp.card.content}\n${grp.lines.join("\n")}`.trim(),
+        reason: `Missing line(s) detected by exact scan: ${grp.lines.slice(0, 2).join(" | ").slice(0, 180)}`,
+        affects_tree: 0,
+        affects_qa: 0,
+      });
+    }
   }
 
   // Deduplicate by action + target_id/entity and replace old pending proposals from prior runs
