@@ -2369,25 +2369,11 @@
         if (matchedTree && typeof evaluatePediatricsCockpit === 'function') {
           const tOut = evaluatePediatricsCockpit(matchedTree);
           if (shouldShowDecisionTreeCard(data, tOut)) {
-            const tBullets = extractBulletLines(tOut.summary).slice(0, 3);
             const encodedSt = encodeURIComponent(JSON.stringify(matchedTree));
-            treePlaybookHtml = `
-              <div class="p-4 rounded-2xl bg-emerald-50/75 border border-emerald-200 space-y-2.5 shadow-sm">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">Decision Tree Action</span>
-                    ${tOut.codeChip ? `<span class="text-[11px] font-bold text-[#0F2A4A] bg-white px-2 py-0.5 rounded-lg border border-emerald-200">${escapeHtml(tOut.codeChip)}</span>` : ''}
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    ${tOut.ecwNote ? `<button type="button" data-copy="${escapeHtml(tOut.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
-                    <button type="button" onclick="openTreeFromJewel('${encodedSt}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Tree &rarr;</button>
-                  </div>
-                </div>
-                <div class="text-sm font-extrabold text-emerald-950">${escapeHtml(tOut.title)}</div>
-                <ul class="space-y-1 text-xs text-emerald-950/90">
-                  ${tBullets.map(b => `<li class="flex items-start gap-2"><span class="font-bold mt-0.5">&bull;</span><span>${escapeHtml(b)}</span></li>`).join('')}
-                </ul>
-              </div>`;
+            treePlaybookHtml = renderTreeOutcomeCard(tOut, matchedTree.visit, {
+              encodedState: encodedSt,
+              isJewel: true,
+            });
           }
         }
       }
@@ -4631,6 +4617,131 @@
       box.classList.remove('hidden');
     }
 
+    function renderTreeOutcomeCard(outcome, visitKey, opts = {}) {
+      const summaryBullets = extractBulletLines(outcome.summary);
+      const isRouteOutcome = visitKey === 'te_form' || outcome.tag?.includes('ROUTE');
+      let overline = isRouteOutcome ? 'Route to' : (outcome.status === 'STOP' ? 'Immediate Action' : (outcome.status === 'WARNING' ? 'Evaluate & Refer' : 'Book'));
+      let cleanTitle = outcome.title;
+      if (/^route to:\s*/i.test(cleanTitle)) {
+        overline = 'Route to';
+        cleanTitle = cleanTitle.replace(/^route to:\s*/i, '');
+      } else if (/^book\s+/i.test(cleanTitle)) {
+        overline = 'Book';
+        cleanTitle = cleanTitle.replace(/^book\s+/i, '');
+      }
+
+      const allRawLines = [...summaryBullets, ...(outcome.checklist || [])];
+      const peLine = allRawLines.find(l => /^pe (required|check):/i.test(l));
+      let pePillText = '';
+      let pePillCls = 'bg-slate-100 text-slate-700';
+      let peRequiredFlag = false;
+      if ((peLine && /\b(not required|exempt|no)\b/i.test(peLine)) || /exempt|not required/i.test(outcome.title)) {
+        pePillText = 'PE exempt';
+        pePillCls = 'bg-sky-50 text-sky-800';
+      } else if ((peLine && /\b(yes|required|verified|utd)\b/i.test(peLine)) || /pe utd required/i.test(outcome.codeChip || '') || visitKey === 'specialty' || visitKey === 'pre_op') {
+        pePillText = 'PE required';
+        pePillCls = 'bg-teal-50 text-teal-800';
+        peRequiredFlag = true;
+      }
+
+      const codeText = (outcome.codeChip || '').trim();
+      const shortCodePill = /^TE\s*·/i.test(codeText) ? 'TE' : codeText;
+
+      const numberedSteps = [];
+      const amberPills = [];
+      const pushStep = (txt) => {
+        const clean = String(txt || '').replace(/^[•\-\s]+/, '').trim();
+        if (!clean || clean.length < 4) return;
+        if (!numberedSteps.some(x => x.toLowerCase() === clean.toLowerCase())) numberedSteps.push(clean);
+      };
+      const pushAmber = (txt) => {
+        const clean = String(txt || '').trim();
+        if (!clean || clean.length > 42) return;
+        if (!amberPills.some(x => x.toLowerCase() === clean.toLowerCase())) amberPills.push(clean);
+      };
+
+      const fullText = allRawLines.join(' ');
+      if (/high priority/i.test(fullText)) pushAmber('High priority if out of meds');
+      if (/do not accept uhc/i.test(fullText)) pushAmber('Does NOT accept UHC');
+      if (/never direct[- ]?book|do not directly schedule/i.test(fullText)) pushAmber('Never direct-book');
+      if (/15-?min late\s*=\s*reschedule/i.test(fullText)) pushAmber('15-min late = reschedule');
+      if (/baby must accompany/i.test(fullText)) pushAmber('Baby must accompany');
+      if (/parent or adult \(18\+\) required/i.test(fullText)) pushAmber('18+ adult required');
+      if (/not pre-bookable|same-day only/i.test(fullText)) pushAmber('Same-day only');
+      if (/first hour.*food challenge/i.test(fullText)) pushAmber('1st hr = Food Challenge');
+      if (/do not book a 2nd same-day/i.test(fullText)) pushAmber('No 2nd same-day PCP');
+
+      for (const raw of allRawLines) {
+        if (/^(destination|pe required|pe check):/i.test(raw)) continue;
+        const body = raw.replace(/^(protocol|requirements|documentation|action|reason|next step|accompaniment|observation|lactation prep|lactation policy|newborn chart|2nd pcp rule|exemptions|routing rule|30-minute monitoring window \(no pe required\)):\s*/i, '').trim();
+        const parts = body.split(/;\s+|,\s+(?:and\s+)?(?=(?:copy|tag|check|verify|include|write|send|confirm|ask|book|advise|transfer|collect|mark|do not|never)\b)/i);
+        for (const p of parts) {
+          const trimmed = p.trim().replace(/\.$/, '');
+          if (!trimmed) continue;
+          if (/^tag as high priority/i.test(trimmed)) continue;
+          pushStep(trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
+        }
+      }
+      if (peRequiredFlag && !numberedSteps.some(s => /physical exam|\bpe\b/i.test(s))) {
+        pushStep('Verify the Physical Exam is up to date');
+      }
+
+      const cardAccent = outcome.status === 'STOP'
+        ? 'border-rose-200 ring-1 ring-rose-100'
+        : (outcome.status === 'WARNING' ? 'border-amber-200 ring-1 ring-amber-100' : 'border-slate-200');
+
+      const actionBtns = opts.isJewel
+        ? `
+          ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
+          ${opts.encodedState ? `<button type="button" onclick="openTreeFromJewel('${opts.encodedState}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Tree &rarr;</button>` : ''}
+        `
+        : `
+          ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
+          ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
+          ${opts.simId ? `<button type="button" data-sim-id="${escapeHtml(opts.simId)}" data-sim-title="${escapeHtml(outcome.title)}" onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this" class="w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">?</button>` : ''}
+        `;
+
+      return `
+        <div class="rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-slate-500">${escapeHtml(overline)}</div>
+                <h2 class="text-xl font-extrabold text-slate-900 leading-snug mt-0.5">${escapeHtml(cleanTitle)}</h2>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${actionBtns}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${shortCodePill ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(shortCodePill)}</span>` : ''}
+              ${pePillText ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${pePillCls} text-xs font-semibold">${escapeHtml(pePillText)}</span>` : ''}
+              ${amberPills.map(ap => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">${escapeHtml(ap)}</span>`).join('')}
+            </div>
+
+            ${opts.rightTogglesHtml || ''}
+          </div>
+
+          ${numberedSteps.length ? `
+            <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
+              ${numberedSteps.map((step, idx) => `
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <span class="text-sm text-slate-800 leading-relaxed">${escapeHtml(step)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${!opts.isJewel && outcome.insuranceBadge ? `
+            <div class="pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-500">
+              ${escapeHtml(outcome.insuranceBadge)}
+            </div>
+          ` : ''}
+        </div>`;
+    }
+
     function renderDecisionCockpit() {
       const container = document.getElementById('treeCockpitContainer');
       if (!container || !treeConfig) return;
@@ -4908,83 +5019,6 @@
 
       const outcomeSimId = `peds_outcome_${cockpitState.visit || 'general'}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-      const summaryBullets = extractBulletLines(outcome.summary);
-
-      // Parse structured header, pills, numbered steps, and callout pills
-      const isRouteOutcome = cockpitState.visit === 'te_form' || outcome.tag?.includes('ROUTE');
-      let overline = isRouteOutcome ? 'Route to' : (outcome.status === 'STOP' ? 'Immediate Action' : (outcome.status === 'WARNING' ? 'Evaluate & Refer' : 'Book'));
-      let cleanTitle = outcome.title;
-      if (/^route to:\s*/i.test(cleanTitle)) {
-        overline = 'Route to';
-        cleanTitle = cleanTitle.replace(/^route to:\s*/i, '');
-      } else if (/^book\s+/i.test(cleanTitle)) {
-        overline = 'Book';
-        cleanTitle = cleanTitle.replace(/^book\s+/i, '');
-      }
-
-      const allRawLines = [...summaryBullets, ...(outcome.checklist || [])];
-      const peLine = allRawLines.find(l => /^pe (required|check):/i.test(l));
-      let pePillText = '';
-      let pePillCls = 'bg-slate-100 text-slate-700';
-      let peRequiredFlag = false;
-      if ((peLine && /\b(not required|exempt|no)\b/i.test(peLine)) || /exempt|not required/i.test(outcome.title)) {
-        pePillText = 'PE exempt';
-        pePillCls = 'bg-sky-50 text-sky-800';
-      } else if ((peLine && /\b(yes|required|verified|utd)\b/i.test(peLine)) || /pe utd required/i.test(outcome.codeChip || '') || cockpitState.visit === 'specialty' || cockpitState.visit === 'pre_op') {
-        pePillText = 'PE required';
-        pePillCls = 'bg-teal-50 text-teal-800';
-        peRequiredFlag = true;
-      }
-
-      const codeText = (outcome.codeChip || '').replace(/^TE\s*·\s*/i, 'TE · ').trim();
-      const shortCodePill = /^TE\s*·/i.test(codeText) ? 'TE' : codeText;
-
-      const numberedSteps = [];
-      const amberPills = [];
-      const pushStep = (txt) => {
-        const clean = String(txt || '').replace(/^[•\-\s]+/, '').trim();
-        if (!clean || clean.length < 4) return;
-        if (!numberedSteps.some(x => x.toLowerCase() === clean.toLowerCase())) numberedSteps.push(clean);
-      };
-      const pushAmber = (txt) => {
-        const clean = String(txt || '')
-          .replace(/^(billing alert|schedule alert|protocol|important|note):\s*/i, '')
-          .replace(/^tag as\s+/i, '')
-          .replace(/\.$/, '')
-          .trim();
-        if (!clean) return;
-        if (!amberPills.some(x => x.toLowerCase() === clean.toLowerCase())) amberPills.push(clean);
-      };
-
-      for (const raw of allRawLines) {
-        if (/^(destination|pe required|pe check):/i.test(raw)) continue;
-        const body = raw.replace(/^(protocol|requirements|documentation|action|reason|next step|accompaniment|observation|lactation prep|lactation policy|newborn chart|2nd pcp rule|exemptions):\s*/i, '').trim();
-        if (/^(billing alert|schedule alert|2nd pcp rule):/i.test(raw)) {
-          pushAmber(raw);
-          continue;
-        }
-        const parts = body.split(/;\s+|,\s+(?:and\s+)?(?=(?:copy|tag|check|verify|include|write|send|confirm|ask|book|advise|transfer|collect|mark|do not|never)\b)/i);
-        for (const p of parts) {
-          const trimmed = p.trim().replace(/\.$/, '');
-          if (!trimmed) continue;
-          if (/\b(high priority|do not |never |late = reschedule|must accompany|no exceptions|lack[s]? specialty)\b/i.test(trimmed)) {
-            const shortHighlight = /high priority/i.test(trimmed)
-              ? 'High priority if out of meds'
-              : trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-            pushAmber(shortHighlight);
-          } else {
-            pushStep(trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
-          }
-        }
-      }
-      if (peRequiredFlag && !numberedSteps.some(s => /physical exam|\bpe\b/i.test(s))) {
-        pushStep('Verify the Physical Exam is up to date');
-      }
-
-      const cardAccent = outcome.status === 'STOP'
-        ? 'border-rose-200 ring-1 ring-rose-100'
-        : (outcome.status === 'WARNING' ? 'border-amber-200 ring-1 ring-amber-100' : 'border-slate-200');
-
       const renderRightToggle = (key, label, options) => {
         const activeVal = cockpitState[key];
         return `
@@ -5023,50 +5057,7 @@
         : '';
 
       outcomeEl.innerHTML = `
-        <div class="rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
-          <div class="space-y-2.5">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-xs font-medium text-slate-500">${escapeHtml(overline)}</div>
-                <h2 class="text-xl font-extrabold text-slate-900 leading-snug mt-0.5">${escapeHtml(cleanTitle)}</h2>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
-                ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
-                <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
-                  onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
-                  class="w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
-                  ?
-                </button>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${shortCodePill ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(shortCodePill)}</span>` : ''}
-              ${pePillText ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${pePillCls} text-xs font-semibold">${escapeHtml(pePillText)}</span>` : ''}
-              ${amberPills.map(ap => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">${escapeHtml(ap)}</span>`).join('')}
-            </div>
-
-            ${rightTogglesHtml}
-          </div>
-
-          ${numberedSteps.length ? `
-            <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
-              ${numberedSteps.map((step, idx) => `
-                <div class="flex items-start gap-3">
-                  <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                  <span class="text-sm text-slate-800 leading-relaxed">${escapeHtml(step)}</span>
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
-
-          ${outcome.insuranceBadge ? `
-            <div class="pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-500">
-              ${escapeHtml(outcome.insuranceBadge)}
-            </div>
-          ` : ''}
-        </div>
+        ${renderTreeOutcomeCard(outcome, cockpitState.visit, { simId: outcomeSimId, rightTogglesHtml })}
 
         ${providers.length ? `
           <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2">
