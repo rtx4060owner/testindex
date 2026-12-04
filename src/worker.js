@@ -694,7 +694,9 @@ export default {
           if (!p?.entity && !p?.target_id) continue;
           const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
           const existing = targetId ? cardMap.get(targetId) : null;
-          if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+          const proposedText = String(p.proposed_content || "").trim();
+          if ((action === "UPDATE" || action === "ADD") && !proposedText) continue;
+          if (action === "UPDATE" && existing && existing.content.trim() === proposedText) continue;
           const entity = String(p.entity || existing?.entity || targetId).slice(0, 160);
           const key = `${action}::${targetId || entity}`;
           if (seenKeys.has(key)) continue;
@@ -944,6 +946,7 @@ CRITICAL RULES:
 2. IGNORE raw Google Doc table headers and template boilerplate (such as "Provider Name", "Credentials & Hospital", "Acceptance Status", "Exact Inbound Instructions", "Exact Scheduling Instructions", "Exact Staff Instructions", "Document all relevant information").
 3. IGNORE minor phrasing differences if the exact same fact/rule is already covered in the card.
 4. For every UPDATE or ADD, format "proposed_content" cleanly as one concise "Topic Label: rule details." per line separated by "\\n" (never raw unformatted doc fragments). Preserve all existing accurate rules in the card and merge in the missing/updated ones.
+5. NEVER return an empty "proposed_content" for UPDATE or ADD — it MUST contain the complete updated card text. Use ONLY standard categories: "Visit Types", "Core Scheduling Rules", "Directory & Locations", "Nurse & Lab Services", "Telephone Encounter (TE) Routing", "Referrals & Prior Authorizations", "Special Operational Policies", "Primary Care Provider", or "Specialist Provider".
 
 Return STRICT JSON only:
 {"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty string for ADD","entity":"card title","category":"card category","proposed_content":"clean newline-separated Topic: rule. lines","reason":"short 1-sentence explanation of the exact mismatch","affects_tree":false,"affects_qa":false}]}
@@ -1176,7 +1179,9 @@ async function runGoogleDocSync(env, { force = false, department = "Pediatrics" 
       if (!p?.entity && !p?.target_id) continue;
       const targetId = typeof p.target_id === "string" ? p.target_id.trim() : "";
       const existing = targetId ? cardMap.get(targetId) : null;
-      if (action === "UPDATE" && existing && existing.content.trim() === String(p.proposed_content || "").trim()) continue;
+      const proposedText = String(p.proposed_content || "").trim();
+      if ((action === "UPDATE" || action === "ADD") && !proposedText) continue;
+      if (action === "UPDATE" && existing && existing.content.trim() === proposedText) continue;
       allProposals.push({
         action,
         target_id: targetId,
