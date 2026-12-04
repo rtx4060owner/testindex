@@ -5018,25 +5018,15 @@
           ` : ''}
         </div>
 
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
-          <div class="space-y-2">
+        ${providers.length ? `
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Eligible Providers</span>
-              ${providers.length ? '<span class="text-[10px] font-medium text-[#1565C0]">Click a doctor for KB card</span>' : ''}
+              <span class="text-[10px] font-medium text-[#1565C0]">Click a doctor for KB card</span>
             </div>
             ${providersHtml}
           </div>
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            ${cockpitState.pe_status === 'past_due' && cockpitState.visit !== 'pe'
-          ? `<button type="button" onclick="setCockpitChoice('visit', 'pe')"
-                   class="px-3 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition cursor-pointer">Book Physical Exam (PE) Instead</button>`
-          : ''}
-            <button type="button" data-topic="${escapeHtml(outcome.title)}" onclick="askJewelFromTree(this.dataset.topic)"
-              class="px-3 py-1.5 rounded-xl bg-[#E8F2FC] hover:bg-[#D5E8FA] text-[#0F2A4A] text-xs font-semibold transition cursor-pointer">Ask Jewel About This</button>
-            <button type="button" onclick="resetDecisionTree()"
-              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">Start New Case</button>
-          </div>
-        </div>
+        ` : ''}
         ${(() => {
           const liveMatches = findLiveKbMatchesForTree(cockpitState, outcome);
           if (!liveMatches.length) return '';
