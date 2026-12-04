@@ -262,16 +262,11 @@
       transform: scale(0.97);
     }
 
-    .jewel-dept-tab {
-      will-change: transform;
-      transition: background-color 0.24s ease, color 0.24s ease, border-color 0.24s ease, box-shadow 0.28s ease;
-    }
-
     @media (prefers-reduced-motion: reduce) {
       .section-enter, .kb-dept-switch, .jewel-pop, .cockpit-fade-up {
         animation: none !important;
       }
-      .dept-card, .cockpit-drawer, .jewel-dept-tab {
+      .dept-card, .cockpit-drawer {
         transition: none !important;
       }
     }
@@ -594,7 +589,7 @@
         class="cloud-surface border border-white/15 rounded-3xl p-6 sm:p-7 shadow-[0_24px_60px_-15px_rgba(15,42,74,0.35)] w-full">
         <div class="relative z-10 space-y-5">
           <div id="jewelDeptSelector"
-            class="flex items-center justify-start gap-2 pb-2.5 border-b border-white/15 overflow-x-auto no-scrollbar"></div>
+            class="flex items-center justify-between gap-2 border-b border-white/15 overflow-x-auto no-scrollbar"></div>
 
           <div
             class="flex items-center h-14 bg-white/10 border border-white/20 rounded-2xl p-1.5 pl-4 gap-3 focus-within:bg-white/15 focus-within:border-white/45 transition">
@@ -1858,84 +1853,36 @@
       }).join('');
     }
 
-    function getOrderedJewelDepartments() {
+    function renderJewelDeptSelector() {
+      const container = document.getElementById('jewelDeptSelector');
       const activeDepts = getActiveDepartments();
-      if (!activeDepts.length) return [];
-      if (!activeDepts.some(d => d.id === selectedJewelDept)) {
+      if (activeDepts.length && !activeDepts.some(d => d.id === selectedJewelDept)) {
         selectedJewelDept = activeDepts[0].id;
       }
-      const selected = activeDepts.find(d => d.id === selectedJewelDept);
-      const rest = activeDepts.filter(d => d.id !== selectedJewelDept);
-      return selected ? [selected, ...rest] : activeDepts;
-    }
-
-    function renderJewelDeptSelector(animateFlip = false) {
-      const container = document.getElementById('jewelDeptSelector');
-      if (!container) return;
-
-      const prevPositions = new Map();
-      if (animateFlip) {
-        container.querySelectorAll('[data-dept-id]').forEach(btn => {
-          prevPositions.set(btn.dataset.deptId, btn.getBoundingClientRect().left);
-        });
-      }
-
-      const orderedDepts = getOrderedJewelDepartments();
-      container.innerHTML = orderedDepts.map(dept => {
+      container.innerHTML = activeDepts.map(dept => {
         const isSelected = dept.id === selectedJewelDept;
         const cls = isSelected
-          ? 'bg-white/18 border-white/35 text-white font-semibold shadow-[0_6px_18px_-6px_rgba(56,189,248,0.45)]'
-          : 'bg-transparent border-transparent text-white/65 hover:text-white hover:bg-white/10';
+          ? 'border-b-2 border-white text-white font-semibold'
+          : 'border-b-2 border-transparent text-white/65 hover:text-white';
         return `
-          <button type="button" data-dept-id="${dept.id}" onclick="selectJewelDepartment('${dept.id}')" class="jewel-dept-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[13px] whitespace-nowrap shrink-0 cursor-pointer ${cls}">
+          <button type="button" onclick="selectJewelDepartment('${dept.id}')" class="inline-flex items-center gap-2 px-2 pb-3 pt-1 text-[13px] whitespace-nowrap shrink-0 transition ${cls}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_SVGS[dept.icon]}</svg>
             <span>${escapeHtml(dept.title)}</span>
           </button>`;
       }).join('');
-
-      if (animateFlip && prevPositions.size > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        container.scrollLeft = 0;
-        const buttons = Array.from(container.querySelectorAll('[data-dept-id]'));
-        buttons.forEach(btn => {
-          const oldLeft = prevPositions.get(btn.dataset.deptId);
-          if (oldLeft === undefined) return;
-          const newLeft = btn.getBoundingClientRect().left;
-          const deltaX = oldLeft - newLeft;
-          if (Math.abs(deltaX) > 0.5) {
-            const isActive = btn.dataset.deptId === selectedJewelDept;
-            btn.style.transition = 'none';
-            btn.style.transform = `translateX(${deltaX}px)${isActive ? ' scale(1.04)' : ''}`;
-            btn.style.zIndex = isActive ? '2' : '1';
-          }
-        });
-
-        void container.offsetWidth;
-        requestAnimationFrame(() => {
-          buttons.forEach(btn => {
-            btn.style.transition = 'transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease, color 0.24s ease, border-color 0.24s ease, box-shadow 0.28s ease';
-            btn.style.transform = 'translateX(0) scale(1)';
-          });
-          setTimeout(() => {
-            buttons.forEach(btn => {
-              btn.style.transition = '';
-              btn.style.transform = '';
-              btn.style.zIndex = '';
-            });
-          }, 480);
-        });
-      }
     }
 
     function selectJewelDepartment(deptId) {
-      if (selectedJewelDept === deptId) return;
       selectedJewelDept = deptId;
-      renderJewelDeptSelector(true);
+      renderJewelDeptSelector();
       const dept = DEPARTMENTS.find(d => d.id === deptId);
       if (dept) {
         const inp = document.getElementById('askInput');
         if (inp) {
           inp.placeholder = `Ask Jewel about ${dept.title} eligibility, routing, or policies...`;
+          replayAnim(inp.closest('.rounded-2xl') || inp, 'kb-dept-switch');
         }
+        replayAnim(document.getElementById('jewelResultContainer'), 'jewel-pop');
       }
     }
 
