@@ -4856,25 +4856,29 @@
             </div>
           </div>
 
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Eligible Providers</span>
-                ${providers.length ? '<span class="text-[10px] font-medium text-[#1565C0]">Click a doctor for KB card</span>' : ''}
-              </div>
-              ${providersHtml}
-            </div>
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Selected So Far</div>
-              ${selectedSummary.length
-            ? `<ul class="space-y-1.5 text-xs text-slate-700">${selectedSummary.map(item => `
+          ${(providers.length || selectedSummary.length) ? `
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
+              ${providers.length ? `
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Eligible Providers</span>
+                    <span class="text-[10px] font-medium text-[#1565C0]">Click a doctor for KB card</span>
+                  </div>
+                  ${providersHtml}
+                </div>
+              ` : ''}
+              ${selectedSummary.length ? `
+                <div class="${providers.length ? 'pt-3 border-t border-slate-100 ' : ''}space-y-2">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Selected So Far</div>
+                  <ul class="space-y-1.5 text-xs text-slate-700">${selectedSummary.map(item => `
                     <li class="flex items-start gap-2 leading-relaxed">
                       <span class="text-emerald-600 font-bold mt-0.5">✓</span>
                       <span>${escapeHtml(item)}</span>
-                    </li>`).join('')}</ul>`
-            : `<p class="text-xs text-slate-500">No steps selected yet.</p>`}
+                    </li>`).join('')}</ul>
+                </div>
+              ` : ''}
             </div>
-          </div>`;
+          ` : ''}
         return;
       }
 
