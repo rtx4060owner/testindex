@@ -4250,22 +4250,8 @@
       if (v === 'tongue_tie') {
         return ['visit'];
       }
-      if (v === 'pre_op') {
-        return ['visit', 'pe_status'];
-      }
-      if (v === 'lactation') {
+      if (v === 'pre_op' || v === 'lactation' || v === 'vaccines' || v === 'specialty' || v === 'te_form') {
         return ['visit'];
-      }
-      if (v === 'vaccines') {
-        if (s.vaccines === 'flu_rsv') return ['visit'];
-        return ['visit', 'pe_status'];
-      }
-      if (v === 'specialty') {
-        return ['visit', 'pe_status'];
-      }
-      if (v === 'te_form') {
-        if (['stat_lab', 'forms', 'records', 'lab_blood'].includes(s.te_form)) return ['visit'];
-        return ['visit', 'pe_status'];
       }
       return ['visit'];
     }
@@ -4913,123 +4899,121 @@
 
       const summaryBullets = extractBulletLines(outcome.summary);
 
-      // Parse structured Destination/Slot, PE status, interactive checklist steps, and amber callouts
+      // Parse structured header, pills, numbered steps, and callout pills
       const isRouteOutcome = cockpitState.visit === 'te_form' || outcome.tag?.includes('ROUTE');
-      const leftTileLabel = isRouteOutcome ? 'Destination' : 'Visit / Slot Code';
-      const leftTileValue = outcome.codeChip || outcome.title;
+      let overline = isRouteOutcome ? 'Route to' : (outcome.status === 'STOP' ? 'Immediate Action' : (outcome.status === 'WARNING' ? 'Evaluate & Refer' : 'Book'));
+      let cleanTitle = outcome.title;
+      if (/^route to:\s*/i.test(cleanTitle)) {
+        overline = 'Route to';
+        cleanTitle = cleanTitle.replace(/^route to:\s*/i, '');
+      } else if (/^book\s+/i.test(cleanTitle)) {
+        overline = 'Book';
+        cleanTitle = cleanTitle.replace(/^book\s+/i, '');
+      }
 
       const allRawLines = [...summaryBullets, ...(outcome.checklist || [])];
       const peLine = allRawLines.find(l => /^pe (required|check):/i.test(l));
-      let peBadge = 'CHECK CHART';
-      let peBadgeCls = 'bg-slate-200/80 text-slate-700';
-      let peSubtext = 'Verify PE status in eCW';
-      if (outcome.status === 'STOP' && /past due/i.test(outcome.title)) {
-        peBadge = 'PAST DUE';
-        peBadgeCls = 'bg-rose-100 text-rose-800';
-        peSubtext = 'Schedule PE first';
-      } else if ((peLine && /\b(not required|exempt|no)\b/i.test(peLine)) || /exempt|not required/i.test(outcome.title)) {
-        peBadge = 'EXEMPT';
-        peBadgeCls = 'bg-sky-100 text-sky-800';
-        peSubtext = 'Up-to-date PE not required';
+      let pePillText = '';
+      let pePillCls = 'bg-slate-100 text-slate-700';
+      let peRequiredFlag = false;
+      if ((peLine && /\b(not required|exempt|no)\b/i.test(peLine)) || /exempt|not required/i.test(outcome.title)) {
+        pePillText = 'PE exempt';
+        pePillCls = 'bg-sky-50 text-sky-800';
       } else if ((peLine && /\b(yes|required|verified|utd)\b/i.test(peLine)) || /pe utd required/i.test(outcome.codeChip || '') || cockpitState.visit === 'specialty' || cockpitState.visit === 'pre_op') {
-        peBadge = 'REQUIRED';
-        peBadgeCls = 'bg-teal-100 text-teal-800';
-        peSubtext = "Verify it's up to date";
+        pePillText = 'PE required';
+        pePillCls = 'bg-teal-50 text-teal-800';
+        peRequiredFlag = true;
       }
 
-      const checkSteps = [];
-      const callouts = [];
+      const codeText = (outcome.codeChip || '').replace(/^TE\s*·\s*/i, 'TE · ').trim();
+      const shortCodePill = /^TE\s*·/i.test(codeText) ? 'TE' : codeText;
+
+      const numberedSteps = [];
+      const amberPills = [];
       const pushStep = (txt) => {
         const clean = String(txt || '').replace(/^[•\-\s]+/, '').trim();
         if (!clean || clean.length < 4) return;
-        if (!checkSteps.some(x => x.toLowerCase() === clean.toLowerCase())) checkSteps.push(clean);
+        if (!numberedSteps.some(x => x.toLowerCase() === clean.toLowerCase())) numberedSteps.push(clean);
       };
-      const pushCallout = (txt) => {
-        const clean = String(txt || '').replace(/^(billing alert|schedule alert|protocol|important|note):\s*/i, '').trim();
+      const pushAmber = (txt) => {
+        const clean = String(txt || '')
+          .replace(/^(billing alert|schedule alert|protocol|important|note):\s*/i, '')
+          .replace(/^tag as\s+/i, '')
+          .replace(/\.$/, '')
+          .trim();
         if (!clean) return;
-        if (!callouts.some(x => x.toLowerCase() === clean.toLowerCase())) callouts.push(clean);
+        if (!amberPills.some(x => x.toLowerCase() === clean.toLowerCase())) amberPills.push(clean);
       };
 
       for (const raw of allRawLines) {
         if (/^(destination|pe required|pe check):/i.test(raw)) continue;
         const body = raw.replace(/^(protocol|requirements|documentation|action|reason|next step|accompaniment|observation|lactation prep|lactation policy|newborn chart|2nd pcp rule|exemptions):\s*/i, '').trim();
         if (/^(billing alert|schedule alert|2nd pcp rule):/i.test(raw)) {
-          pushCallout(raw);
+          pushAmber(raw);
           continue;
         }
-        // Split comma/semicolon compound protocol steps cleanly while preserving parentheticals
         const parts = body.split(/;\s+|,\s+(?:and\s+)?(?=(?:copy|tag|check|verify|include|write|send|confirm|ask|book|advise|transfer|collect|mark|do not|never)\b)/i);
         for (const p of parts) {
           const trimmed = p.trim().replace(/\.$/, '');
           if (!trimmed) continue;
           if (/\b(high priority|do not |never |late = reschedule|must accompany|no exceptions|lack[s]? specialty)\b/i.test(trimmed)) {
-            pushCallout(trimmed + '.');
+            const shortHighlight = /high priority/i.test(trimmed)
+              ? 'High priority if out of meds'
+              : trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+            pushAmber(shortHighlight);
           } else {
             pushStep(trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
           }
         }
       }
-      if (outcome.insuranceBadge) pushCallout(outcome.insuranceBadge);
+      if (peRequiredFlag && !numberedSteps.some(s => /physical exam|\bpe\b/i.test(s))) {
+        pushStep('Verify the Physical Exam is up to date');
+      }
 
-      const checklistHeading = outcome.status === 'STOP' ? 'IMMEDIATE ACTION' : (isRouteOutcome ? 'BEFORE ROUTING' : 'BEFORE BOOKING');
+      const cardAccent = outcome.status === 'STOP'
+        ? 'border-rose-200 ring-1 ring-rose-100'
+        : (outcome.status === 'WARNING' ? 'border-amber-200 ring-1 ring-amber-100' : 'border-slate-200');
 
       outcomeEl.innerHTML = `
-        <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full ${styles.pill}">${escapeHtml(outcome.tag)}</span>
-            <div class="flex items-center gap-1.5">
-              ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-white/85 hover:bg-white border border-current/20 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
-              ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-white/85 hover:bg-white border border-current/20 text-[11px] font-bold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
-              <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
-                onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
-                class="w-6 h-6 rounded-full border border-current/25 bg-white/75 hover:bg-white text-slate-700 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
-                ?
-              </button>
-            </div>
-          </div>
-          <h2 class="text-xl font-extrabold leading-snug">${escapeHtml(outcome.title)}</h2>
-        </div>
-
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="rounded-xl bg-slate-100/80 border border-slate-200/70 px-3.5 py-3">
-              <div class="text-[11px] font-medium text-slate-500 mb-1">${escapeHtml(leftTileLabel)}</div>
-              <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(leftTileValue)}</div>
-            </div>
-            <div class="rounded-xl bg-slate-100/80 border border-slate-200/70 px-3.5 py-3">
-              <div class="text-[11px] font-medium text-slate-500 mb-1">Physical exam</div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${peBadgeCls}">${escapeHtml(peBadge)}</span>
-                <span class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(peSubtext)}</span>
+        <div class="rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-slate-500">${escapeHtml(overline)}</div>
+                <h2 class="text-xl font-extrabold text-slate-900 leading-snug mt-0.5">${escapeHtml(cleanTitle)}</h2>
               </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
+                ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
+                <button type="button" data-sim-id="${escapeHtml(outcomeSimId)}" data-sim-title="${escapeHtml(outcome.title)}"
+                  onclick="openOutcomeHelp(this.dataset.simId, this.dataset.simTitle)" title="How to book / handle this"
+                  class="w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-[#1565C0] text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
+                  ?
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${shortCodePill ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(shortCodePill)}</span>` : ''}
+              ${pePillText ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${pePillCls} text-xs font-semibold">${escapeHtml(pePillText)}</span>` : ''}
+              ${amberPills.map(ap => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">${escapeHtml(ap)}</span>`).join('')}
             </div>
           </div>
 
-          ${checkSteps.length ? `
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">${escapeHtml(checklistHeading)}</div>
-              <div class="divide-y divide-slate-100 border-t border-slate-100">
-                ${checkSteps.map(step => `
-                  <label class="flex items-center gap-3 py-2.5 cursor-pointer group select-none">
-                    <input type="checkbox" onchange="this.nextElementSibling.classList.toggle('line-through', this.checked); this.nextElementSibling.classList.toggle('text-slate-400', this.checked);"
-                      class="w-4 h-4 rounded border-slate-300 text-[#0F2A4A] focus:ring-[#1565C0]/30 shrink-0 cursor-pointer" />
-                    <span class="text-sm text-slate-800 leading-snug transition-colors">${escapeHtml(step)}</span>
-                  </label>
-                `).join('')}
-              </div>
+          ${numberedSteps.length ? `
+            <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
+              ${numberedSteps.map((step, idx) => `
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <span class="text-sm text-slate-800 leading-relaxed">${escapeHtml(step)}</span>
+                </div>
+              `).join('')}
             </div>
           ` : ''}
 
-          ${callouts.length ? `
-            <div class="space-y-2">
-              ${callouts.map(c => `
-                <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-950">
-                  <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-                  </svg>
-                  <span class="leading-relaxed font-medium">${escapeHtml(c)}</span>
-                </div>
-              `).join('')}
+          ${outcome.insuranceBadge ? `
+            <div class="pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-500">
+              ${escapeHtml(outcome.insuranceBadge)}
             </div>
           ` : ''}
         </div>

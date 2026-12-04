@@ -36,14 +36,6 @@
         { "id": "yes", "label": "Yes — Add to family account" },
         { "id": "no", "label": "No — Create new family chart" }
       ]
-    },
-    {
-      "id": "pe_status",
-      "label": "2. Physical Exam (PE) Status",
-      "options": [
-        { "id": "utd", "label": "PE Up-to-Date" },
-        { "id": "past_due", "label": "PE Past Due" }
-      ]
     }
   ],
   "subQuestions": {
