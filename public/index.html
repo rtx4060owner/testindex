@@ -204,6 +204,73 @@
       animation: cockpitFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
+    @keyframes sectionEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes kbDeptSwitch {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes jewelPop {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .section-enter {
+      animation: sectionEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .kb-dept-switch {
+      animation: kbDeptSwitch 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .jewel-pop {
+      animation: jewelPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .dept-card {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .dept-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px rgba(15, 42, 74, 0.14);
+    }
+
+    .dept-card:active {
+      transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .section-enter, .kb-dept-switch, .jewel-pop, .cockpit-fade-up {
+        animation: none !important;
+      }
+      .dept-card, .cockpit-drawer {
+        transition: none !important;
+      }
+    }
+
     .cockpit-drawer {
       display: grid;
       grid-template-rows: 0fr;
@@ -1732,16 +1799,30 @@
         </article>`;
     }
 
+    function replayAnim(el, cls) {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
+
     function selectKbDepartment(deptId) {
       selectedKbDept = deptId;
       renderHomeDepartments();
       const dept = DEPARTMENTS.find(d => d.id === deptId);
       if (dept) {
-        document.getElementById('kbHeading').innerText = `${dept.title} Knowledge Base`;
+        const heading = document.getElementById('kbHeading');
+        if (heading) {
+          heading.innerText = `${dept.title} Knowledge Base`;
+          replayAnim(heading, 'kb-dept-switch');
+        }
       }
       renderKB(currentRuleCategory);
       renderProviders(currentProviderLocation);
       renderVisits();
+      ['kb-tab-visits', 'kb-tab-rules', 'kb-tab-providers'].forEach(id => {
+        replayAnim(document.getElementById(id), 'kb-dept-switch');
+      });
     }
 
     function renderHomeDepartments() {
@@ -1796,7 +1877,12 @@
       renderJewelDeptSelector();
       const dept = DEPARTMENTS.find(d => d.id === deptId);
       if (dept) {
-        document.getElementById('askInput').placeholder = `Ask Jewel about ${dept.title} eligibility, routing, or policies...`;
+        const inp = document.getElementById('askInput');
+        if (inp) {
+          inp.placeholder = `Ask Jewel about ${dept.title} eligibility, routing, or policies...`;
+          replayAnim(inp.closest('.rounded-2xl') || inp, 'kb-dept-switch');
+        }
+        replayAnim(document.getElementById('jewelResultContainer'), 'jewel-pop');
       }
     }
 
@@ -1839,7 +1925,11 @@
         current.classList.add('border-white', 'text-white', 'font-semibold');
       }
       document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`section-${section}`).classList.remove('hidden');
+      const targetSection = document.getElementById(`section-${section}`);
+      if (targetSection) {
+        targetSection.classList.remove('hidden');
+        replayAnim(targetSection, 'section-enter');
+      }
       if (section === 'admin') renderAdminList();
       if (section === 'tree') initDecisionTree();
       if (section === 'logs') loadDocChangeLogsPage();
@@ -2346,6 +2436,7 @@
           ${primaryCardHtml}
           ${sourceBlockHtml}
         </div>`;
+      replayAnim(out, 'jewel-pop');
     }
 
     function shouldShowDecisionTreeCard(data, tOut) {
@@ -4650,7 +4741,7 @@
         `;
 
       return `
-        <div class="rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
+        <div class="jewel-pop rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
