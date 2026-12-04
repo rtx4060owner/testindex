@@ -4913,8 +4913,68 @@
 
       const summaryBullets = extractBulletLines(outcome.summary);
 
+      // Parse structured Destination/Slot, PE status, interactive checklist steps, and amber callouts
+      const isRouteOutcome = cockpitState.visit === 'te_form' || outcome.tag?.includes('ROUTE');
+      const leftTileLabel = isRouteOutcome ? 'Destination' : 'Visit / Slot Code';
+      const leftTileValue = outcome.codeChip || outcome.title;
+
+      const allRawLines = [...summaryBullets, ...(outcome.checklist || [])];
+      const peLine = allRawLines.find(l => /^pe (required|check):/i.test(l));
+      let peBadge = 'CHECK CHART';
+      let peBadgeCls = 'bg-slate-200/80 text-slate-700';
+      let peSubtext = 'Verify PE status in eCW';
+      if (outcome.status === 'STOP' && /past due/i.test(outcome.title)) {
+        peBadge = 'PAST DUE';
+        peBadgeCls = 'bg-rose-100 text-rose-800';
+        peSubtext = 'Schedule PE first';
+      } else if ((peLine && /\b(not required|exempt|no)\b/i.test(peLine)) || /exempt|not required/i.test(outcome.title)) {
+        peBadge = 'EXEMPT';
+        peBadgeCls = 'bg-sky-100 text-sky-800';
+        peSubtext = 'Up-to-date PE not required';
+      } else if ((peLine && /\b(yes|required|verified|utd)\b/i.test(peLine)) || /pe utd required/i.test(outcome.codeChip || '') || cockpitState.visit === 'specialty' || cockpitState.visit === 'pre_op') {
+        peBadge = 'REQUIRED';
+        peBadgeCls = 'bg-teal-100 text-teal-800';
+        peSubtext = "Verify it's up to date";
+      }
+
+      const checkSteps = [];
+      const callouts = [];
+      const pushStep = (txt) => {
+        const clean = String(txt || '').replace(/^[•\-\s]+/, '').trim();
+        if (!clean || clean.length < 4) return;
+        if (!checkSteps.some(x => x.toLowerCase() === clean.toLowerCase())) checkSteps.push(clean);
+      };
+      const pushCallout = (txt) => {
+        const clean = String(txt || '').replace(/^(billing alert|schedule alert|protocol|important|note):\s*/i, '').trim();
+        if (!clean) return;
+        if (!callouts.some(x => x.toLowerCase() === clean.toLowerCase())) callouts.push(clean);
+      };
+
+      for (const raw of allRawLines) {
+        if (/^(destination|pe required|pe check):/i.test(raw)) continue;
+        const body = raw.replace(/^(protocol|requirements|documentation|action|reason|next step|accompaniment|observation|lactation prep|lactation policy|newborn chart|2nd pcp rule|exemptions):\s*/i, '').trim();
+        if (/^(billing alert|schedule alert|2nd pcp rule):/i.test(raw)) {
+          pushCallout(raw);
+          continue;
+        }
+        // Split comma/semicolon compound protocol steps cleanly while preserving parentheticals
+        const parts = body.split(/;\s+|,\s+(?:and\s+)?(?=(?:copy|tag|check|verify|include|write|send|confirm|ask|book|advise|transfer|collect|mark|do not|never)\b)/i);
+        for (const p of parts) {
+          const trimmed = p.trim().replace(/\.$/, '');
+          if (!trimmed) continue;
+          if (/\b(high priority|do not |never |late = reschedule|must accompany|no exceptions|lack[s]? specialty)\b/i.test(trimmed)) {
+            pushCallout(trimmed + '.');
+          } else {
+            pushStep(trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
+          }
+        }
+      }
+      if (outcome.insuranceBadge) pushCallout(outcome.insuranceBadge);
+
+      const checklistHeading = outcome.status === 'STOP' ? 'IMMEDIATE ACTION' : (isRouteOutcome ? 'BEFORE ROUTING' : 'BEFORE BOOKING');
+
       outcomeEl.innerHTML = `
-        <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300 space-y-2.5">
+        <div class="p-5 rounded-2xl border ${styles.box} shadow-sm transition-colors duration-300 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full ${styles.pill}">${escapeHtml(outcome.tag)}</span>
             <div class="flex items-center gap-1.5">
@@ -4928,29 +4988,50 @@
             </div>
           </div>
           <h2 class="text-xl font-extrabold leading-snug">${escapeHtml(outcome.title)}</h2>
-          ${outcome.codeChip ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-current/15 text-[11px] font-bold text-[#0F2A4A]">${escapeHtml(outcome.codeChip)}</div>` : ''}
-          <ul class="space-y-1 text-xs leading-relaxed opacity-90 pt-0.5">
-            ${summaryBullets.map(b => `<li class="flex items-start gap-2"><span class="font-bold mt-0.5 shrink-0">&bull;</span><span>${formatRuleItem(b)}</span></li>`).join('')}
-          </ul>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2A4A]">Quick Call Checklist</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">Current KB</span>
-          </div>
-          <div class="space-y-1.5 text-xs text-slate-700">
-            ${outcome.checklist.map(item => `
-              <div class="flex items-start gap-2 leading-relaxed bg-slate-50/80 border border-slate-100 rounded-xl px-3 py-2">
-                <span class="text-[#1565C0] font-bold mt-0.5 shrink-0">&bull;</span>
-                <span>${formatRuleItem(item)}</span>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-100/80 border border-slate-200/70 px-3.5 py-3">
+              <div class="text-[11px] font-medium text-slate-500 mb-1">${escapeHtml(leftTileLabel)}</div>
+              <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(leftTileValue)}</div>
+            </div>
+            <div class="rounded-xl bg-slate-100/80 border border-slate-200/70 px-3.5 py-3">
+              <div class="text-[11px] font-medium text-slate-500 mb-1">Physical exam</div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${peBadgeCls}">${escapeHtml(peBadge)}</span>
+                <span class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(peSubtext)}</span>
               </div>
-            `).join('')}
-            ${outcome.insuranceBadge ? `
-              <div class="px-3 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] font-semibold text-amber-950">
-                ${escapeHtml(outcome.insuranceBadge)}
-              </div>` : ''}
+            </div>
           </div>
+
+          ${checkSteps.length ? `
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">${escapeHtml(checklistHeading)}</div>
+              <div class="divide-y divide-slate-100 border-t border-slate-100">
+                ${checkSteps.map(step => `
+                  <label class="flex items-center gap-3 py-2.5 cursor-pointer group select-none">
+                    <input type="checkbox" onchange="this.nextElementSibling.classList.toggle('line-through', this.checked); this.nextElementSibling.classList.toggle('text-slate-400', this.checked);"
+                      class="w-4 h-4 rounded border-slate-300 text-[#0F2A4A] focus:ring-[#1565C0]/30 shrink-0 cursor-pointer" />
+                    <span class="text-sm text-slate-800 leading-snug transition-colors">${escapeHtml(step)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${callouts.length ? `
+            <div class="space-y-2">
+              ${callouts.map(c => `
+                <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-950">
+                  <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                  </svg>
+                  <span class="leading-relaxed font-medium">${escapeHtml(c)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
