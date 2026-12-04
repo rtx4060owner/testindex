@@ -91,5 +91,41 @@
     "keywords": ["yiddish", "baila sebrow", "propio", "845-478-1090", "24822", "parents only", "under 18", "ic hours", "supervision", "team meeting"],
     "content": "Language Services: Yiddish interpreter is Baila Sebrow (part-time — always ask if Yiddish interpreter needed and note in TE to Portal, BH; Thu 1:00–3:00 PM reserved for provider + interpreter; Yiddish phone screens go to Moshe Weiner). Spanish & other languages: Propio Language Line (845-478-1090 | Client ID: 24822).\nCounseling Flow & Kids <18 Rule: (1) Phone Screen (COUNS PHONE with Faigy Ehrman / Intern, BH) -> (2) Initial SW Eval (COUNS Eva — for kids under 18, first visit is PARENTS ONLY) -> (3) 1-hr Follow-Ups (new phone screen needed if >12-month gap; no routine telehealth without provider approval).\nBHC / IC Hours & Limits: Sun 9 AM–5 PM, Mon–Thu 9 AM–8 PM, Fri 9 AM–2 PM; ongoing IC visits are 30 min (IC F/U, up to 8 sessions; no phone screen needed after PCP IC WHO).\nBlocked Meetings & Supervision: Counseling Team Meeting (Mon 12:30–1:30 PM), IC Team Meeting (1x/mo Thu 10–11 AM), Psychiatry Team Meeting (1x/mo 3rd/4th Wed 1–2 PM), and 1-hr Supervision blocks (cancel from BOTH supervisor and supervisee schedules).",
     "rules": {}
+  },
+  {
+    "id": "bh_visit_psychiatry",
+    "department": "Behavioral Health",
+    "category": "Visit Types",
+    "entity": "Psychiatry Visit (PSYCH · 10-Min Grid)",
+    "keywords": ["psychiatry", "psych", "medication management", "10-min", "portal bh", "telehealth", "6-month"],
+    "content": "Purpose: Medication management & refills ONLY (MDs/DOs: Schreiber, Klafter, Michaels, Bliss — no weekly talk therapy). Dr. Klafter is 100% telehealth (Zoom 899-692-7602). Inbound Rule: Do NOT direct-schedule — send TE to Portal, BH. Policy: 6-month minimum follow-up required.",
+    "rules": {
+      "duration": "10-min grid",
+      "queue": "Portal, BH"
+    }
+  },
+  {
+    "id": "bh_visit_counseling_intake",
+    "department": "Behavioral Health",
+    "category": "Visit Types",
+    "entity": "Counseling / Psychotherapy (COUNS PHONE → COUNS Eva → 1-Hr Therapy)",
+    "keywords": ["counseling", "psychotherapy", "couns phone", "couns eva", "phone screen", "parents only", "under 18", "1-hr", "12-month"],
+    "content": "3-Step Intake Flow: (1) Phone Screen (COUNS PHONE with Faigy Ehrman / Intern, BH; Yiddish phone screens -> Moshe Weiner) -> (2) Initial SW Eval (COUNS Eva — for kids under 18, first visit is PARENTS ONLY) -> (3) 1-hr Therapy Follow-Ups (10 or 15-min grid; new phone screen needed if >12-month gap; no routine telehealth without provider approval). Inbound Rule: Do NOT direct-schedule — send TE to Portal, BH with specialty preferences.",
+    "rules": {
+      "duration": "1 hr therapy (10/15-min grid)",
+      "queue": "Portal, BH"
+    }
+  },
+  {
+    "id": "bh_visit_integrative_care",
+    "department": "Behavioral Health",
+    "category": "Visit Types",
+    "entity": "Integrative Care (IC) & Warm Hand-Off (IC F/U · 30 Min)",
+    "keywords": ["integrative care", "ic", "warm hand-off", "who", "30 min", "8 sessions", "bhc"],
+    "content": "Scope & Duration: Short-term therapy (up to 8 sessions, 30 min each, IC F/U) embedded in Adult Med, Women's Health, or Pediatrics (BHC team: Schick, Weiner, Levin, Greenbaum, Green, Dr. Grodko). Intake Rule: No phone screen needed after PCP IC Warm Hand-Off (WHO). Hours: Sun 9 AM–5 PM, Mon–Thu 9 AM–8 PM, Fri 9 AM–2 PM. Follow-Up TEs: Portal, BH.",
+    "rules": {
+      "duration": "30 min (max 8 sessions)",
+      "queue": "Portal, BH"
+    }
   }
 ]
