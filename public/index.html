@@ -1455,7 +1455,7 @@
 
     function renderStructuredChips(rules) {
       if (!rules || typeof rules !== 'object') return '';
-      const entries = Object.entries(rules);
+      const entries = Object.entries(rules).filter(([key]) => key !== 'images');
       if (!entries.length) return '';
 
       return `
@@ -1697,6 +1697,59 @@
       }
     }
 
+    function openImageLightbox(src, caption = '') {
+      let lb = document.getElementById('kbImageLightbox');
+      if (!lb) {
+        lb = document.createElement('div');
+        lb.id = 'kbImageLightbox';
+        lb.className = 'fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4';
+        lb.innerHTML = `
+          <div class="relative max-w-5xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+              <span id="kbLightboxCaption" class="text-xs font-semibold text-slate-800 truncate pr-4"></span>
+              <button type="button" onclick="closeImageLightbox()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-800 cursor-pointer">Close</button>
+            </div>
+            <div class="p-3 bg-slate-100 flex items-center justify-center max-h-[82vh] overflow-auto">
+              <img id="kbLightboxImg" src="" alt="" class="max-w-full max-h-[78vh] object-contain rounded-lg shadow" />
+            </div>
+          </div>`;
+        lb.addEventListener('click', closeImageLightbox);
+        document.body.appendChild(lb);
+      }
+      document.getElementById('kbLightboxImg').src = src;
+      document.getElementById('kbLightboxImg').alt = caption;
+      document.getElementById('kbLightboxCaption').textContent = caption || 'Reference Screenshot';
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
+    function closeImageLightbox() {
+      const lb = document.getElementById('kbImageLightbox');
+      if (lb) {
+        lb.classList.add('hidden');
+        lb.classList.remove('flex');
+      }
+    }
+
+    function renderCardImages(rules) {
+      const imgs = Array.isArray(rules?.images) ? rules.images : [];
+      if (!imgs.length) return '';
+      return `
+        <div class="mt-3.5 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${imgs.map(img => `
+            <button type="button" data-img-src="${escapeHtml(img.src)}" data-img-cap="${escapeHtml(img.caption || '')}"
+              onclick="event.stopPropagation(); openImageLightbox(this.dataset.imgSrc, this.dataset.imgCap)"
+              class="group text-left rounded-xl border border-slate-200 bg-slate-50 hover:border-[#1565C0] overflow-hidden transition cursor-pointer">
+              <div class="h-32 bg-white flex items-center justify-center overflow-hidden p-1.5">
+                <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.caption || 'Screenshot')}" loading="lazy"
+                  class="max-h-full max-w-full object-contain group-hover:scale-[1.02] transition-transform" />
+              </div>
+              ${img.caption ? `<div class="px-2.5 py-1.5 text-[11px] font-medium text-slate-600 border-t border-slate-200/80 line-clamp-2">${escapeHtml(img.caption)}</div>` : ''}
+            </button>
+          `).join('')}
+        </div>`;
+    }
+
     function renderGuidelineCard(item, badgeText = item.category, showDeptBadge = false) {
       const bullets = extractBulletLines(item.content);
       const chips = renderStructuredChips(item.rules);
@@ -1724,6 +1777,7 @@
           <ul class="space-y-2 text-sm text-slate-700">
             ${bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${formatCardText(b)}</span></li>`).join('')}
           </ul>
+          ${renderCardImages(item.rules)}
         </article>`;
     }
 

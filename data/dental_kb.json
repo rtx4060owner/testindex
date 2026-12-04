@@ -111,7 +111,15 @@
     "content": "Daily Confirmations: Confirm appointments daily between 9:15 AM – 10:30 AM (never before 9:15 AM so the automated bot finishes first). Confirm all Monday appointments on Friday.\nAutomatic Eligibility Check (eCW): Click the E button in the top-right bar of the Resource Schedule (N, 0, E, S) to open Eligibility Admin: (1) Choose the Provider first, (2) Select Appointment Dates (From/To — first slot only), (3) Click Filter, (4) Click Submit.\nManual Verification & Schedule Icons: Click directly on the patient's appointment (or use Check / Compare Eligibility Info ! / ReSubmit / Verify Manually). Green Checkmark (G) = normal eligible status. Yellow Checkmark (Y) = normal eligible status for Medicaid. Purple Background = eligibility ran through and is active. White Background = did not run through (ensure Source of Payment is set to 17). Blue Circle with white 'S' = Self Pay. Red Circle with white 'X' = Insurance Not Going Through. Chart & Insurance Issues: Message Mindy or Blimy.",
     "rules": {
       "confirmation_window": "9:15 AM – 10:30 AM (Monday confirmed on Friday)",
-      "issues_contact": "Mindy or Blimy"
+      "issues_contact": "Mindy or Blimy",
+      "images": [
+        { "src": "/images/dental/dental_01.png", "caption": "eCW Resource Schedule: click E button at top-right" },
+        { "src": "/images/dental/dental_02.png", "caption": "Eligibility Admin: 1. Provider, 2. Date, 3. Filter, 4. Submit" },
+        { "src": "/images/dental/dental_03.png", "caption": "Manual check: appointment popup & Y/G eligibility badges" },
+        { "src": "/images/dental/dental_04.png", "caption": "Insurance Eligibility panel inside appointment" },
+        { "src": "/images/dental/dental_05.png", "caption": "Eligibility Insights, Co-Pay, Deductible & ReSubmit" },
+        { "src": "/images/dental/dental_06.png", "caption": "Blue S = Self Pay | Red X = Insurance not going through" }
+      ]
     }
   },
   {
@@ -125,7 +133,11 @@
       "source_of_payment": "17",
       "uhc_copay": "0.00",
       "uhc_relationship": "#1 (Self)",
-      "medicaid_straight_field": "Additional Information tab -> Medicaid Subscriber ID"
+      "medicaid_straight_field": "Additional Information tab -> Medicaid Subscriber ID",
+      "images": [
+        { "src": "/images/dental/dental_08.png", "caption": "UHC / Managed Care: Primary + Dental, Source 17, Co-pay 0.00, Rel #1" },
+        { "src": "/images/dental/dental_07.png", "caption": "Medicaid straight number: Additional Information -> Medicaid Subscriber ID" }
+      ]
     }
   },
   {
