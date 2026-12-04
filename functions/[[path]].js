@@ -134,6 +134,9 @@ async function proxyWorker(endpoint, env, options = {}) {
 
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
+  if (url.hostname.endsWith(".aizerkb.pages.dev") && (request.method === "GET" || request.method === "HEAD")) {
+    return Response.redirect(`https://aizerkb.pages.dev${url.pathname}${url.search}`, 301);
+  }
   const reqPath = url.pathname;
   const method = request.method;
 
