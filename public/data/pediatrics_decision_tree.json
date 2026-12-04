@@ -1,7 +1,7 @@
 {
   "department": "Pediatrics",
-  "title": "Pediatrics Appointment Decision Cockpit",
-  "subtitle": "Start with Visit Type, then verify PE status, age/attendance, and location.",
+  "title": "Pediatrics Booking Guide",
+  "subtitle": "Select a visit type to see booking rules, queues, and required steps.",
   "filters": [
     {
       "id": "visit",

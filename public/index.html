@@ -342,7 +342,7 @@
         </button>
         <button id="nav-tree" onclick="switchSection('tree')"
           class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
-          Decision Tree
+          Booking Guide
         </button>
         <button id="nav-logs" onclick="switchSection('logs')"
           class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
@@ -376,7 +376,7 @@
           </button>
           <button onclick="switchSection('tree')"
             class="px-6 py-3 rounded-full bg-[#1565C0] hover:bg-[#0F2A4A] text-white font-semibold text-sm transition shadow-sm">
-            Decision Tree
+            Booking Guide
           </button>
           <button onclick="switchSection('kb'); switchKbTab('rules');"
             class="px-6 py-3 rounded-full bg-white hover:bg-slate-50 text-[#0F2A4A] font-semibold text-sm border border-slate-200 transition shadow-sm">
@@ -593,7 +593,7 @@
             <button type="button" id="treeDeptBtn-pediatrics" onclick="switchTreeDept('pediatrics')"
               class="px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition">Pediatrics</button>
           </div>
-          <h1 class="text-xl font-bold text-slate-900 tracking-tight">Appointment Decision Cockpit</h1>
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight">Booking Guide</h1>
         </div>
         <button onclick="resetDecisionTree()"
           class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition shadow-sm">
@@ -611,7 +611,7 @@
               d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
           </svg>
           <input id="treeSearchInput" type="search" autocomplete="off" oninput="onTreeSearchInput(this.value)"
-            placeholder="Search Decision Tree options, specialists, or Pediatrics KB rules..."
+            placeholder="Search Booking Guide options, specialists, or Pediatrics KB rules..."
             class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none" />
           <button id="treeSearchClearBtn" type="button" onclick="clearTreeSearch()"
             class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600 transition cursor-pointer">
@@ -633,7 +633,7 @@
           <button type="button" onclick="switchSection('tree')"
             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition shadow-sm">
             <span>&larr;</span>
-            <span>Back to Decision Tree</span>
+            <span>Back to Booking Guide</span>
           </button>
           <span id="stepHelpBadge" class="px-2.5 py-1 rounded-lg bg-[#E8F2FC] text-[#1565C0] text-xs font-bold"></span>
         </div>
@@ -738,7 +738,7 @@
               Again</button>
             <button type="button" onclick="switchSection('tree')"
               class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Back
-              to Decision Tree</button>
+              to Booking Guide</button>
           </div>
         </div>
       </div>
@@ -4606,7 +4606,7 @@
         .slice(0, 4);
 
       if (!optMatches.length && !kbMatches.length) {
-        box.innerHTML = `<div class="text-xs text-slate-500 py-2">No Decision Tree options or Pediatrics KB rules matched "${escapeHtml(rawVal)}".</div>`;
+        box.innerHTML = `<div class="text-xs text-slate-500 py-2">No Booking Guide options or Pediatrics KB rules matched "${escapeHtml(rawVal)}".</div>`;
         box.classList.remove('hidden');
         return;
       }
@@ -4631,7 +4631,7 @@
         </div>`).join('');
 
       box.innerHTML = `
-        ${optHtml ? `<div class="space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Jump to Decision Tree Option</div>${optHtml}</div>` : ''}
+        ${optHtml ? `<div class="space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Jump to Booking Guide Option</div>${optHtml}</div>` : ''}
         ${kbHtml ? `<div class="space-y-1.5 pt-1"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Current Pediatrics KB Rules</div>${kbHtml}</div>` : ''}
       `;
       box.classList.remove('hidden');
@@ -4713,7 +4713,7 @@
       const actionBtns = opts.isJewel
         ? `
           ${outcome.ecwNote ? `<button type="button" data-copy="${escapeHtml(outcome.ecwNote)}" onclick="copyText(this.dataset.copy, this)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Copy Note</button>` : ''}
-          ${opts.encodedState ? `<button type="button" onclick="openTreeFromJewel('${opts.encodedState}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Tree &rarr;</button>` : ''}
+          ${opts.encodedState ? `<button type="button" onclick="openTreeFromJewel('${opts.encodedState}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[11px] font-semibold transition cursor-pointer">Open in Guide &rarr;</button>` : ''}
         `
         : `
           ${outcome.kbSource?.id && isAdminUser() ? `<button type="button" data-edit-id="${escapeHtml(outcome.kbSource.id)}" onclick="editCardFromTab(this.dataset.editId)" title="Edit this rule in KB" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-[#0F2A4A] transition cursor-pointer">Edit Rule</button>` : ''}
@@ -4860,8 +4860,8 @@
       const counterEl = document.getElementById('cockpitStepCounter');
       if (counterEl) {
         counterEl.textContent = allComplete
-          ? (hardStopAt !== -1 ? 'Stopped — Eligibility Check' : 'All steps complete')
-          : `Step ${visibleUpTo + 1} of ${activeGroups.length}`;
+          ? (hardStopAt !== -1 ? 'Immediate Action' : 'Ready')
+          : (cockpitState.visit ? 'Choose option' : 'Select visit type');
       }
 
       // 1. Reveal/hide step rows, update step badges, and update pill active styles in-place
@@ -4986,12 +4986,9 @@
 
         outcomeEl.innerHTML = `
           <div class="p-5 rounded-2xl border bg-[#E8F2FC] border-[#C5DCF5] text-[#0F2A4A] shadow-sm transition-colors duration-300">
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-[#1565C0] text-white mb-2.5">STEP ${visibleUpTo + 1} OF ${activeGroups.length}</span>
-            <h2 class="text-xl font-extrabold leading-snug">${escapeHtml(currentTitle)}</h2>
-            <p class="text-xs mt-1.5 opacity-85 leading-relaxed">${needsSub ? 'Answer the follow-up question to continue to the next step.' : 'Choose an option on the left to continue to the next step.'}</p>
-            <div class="mt-3.5 h-1.5 w-full rounded-full bg-[#C5DCF5] overflow-hidden">
-              <div class="h-full bg-[#1565C0] rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-[#1565C0] text-white mb-2.5">${needsSub ? 'Select Option' : 'Booking Guide'}</span>
+            <h2 class="text-xl font-extrabold leading-snug">${escapeHtml(needsSub ? currentTitle : 'Select a Visit Type')}</h2>
+            <p class="text-xs mt-1.5 opacity-85 leading-relaxed">${needsSub ? 'Choose one of the options on the left to view the booking instructions.' : 'Pick any visit type on the left to see routing, rules, and steps.'}</p>
           </div>
 
           ${(providers.length || selectedSummary.length) ? `
@@ -5920,7 +5917,7 @@
       const actionCls = p.action === 'ADD'
         ? 'bg-emerald-100 text-emerald-800'
         : (p.action === 'REMOVE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
-      const treeTag = p.affects_tree ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-semibold">Review Decision Tree</span>` : '';
+      const treeTag = p.affects_tree ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-semibold">Review Booking Guide</span>` : '';
       const qaTag = p.affects_qa ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">Review Quick Q&amp;As</span>` : '';
       const safeId = escapeHtml(p.id);
       return `
