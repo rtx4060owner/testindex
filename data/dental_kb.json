@@ -4,8 +4,8 @@
     "department": "Dental",
     "category": "Directory & Locations",
     "entity": "90-Day Booking Window, Phone Hours, Queues & Contacts",
-    "keywords": ["90 days", "3 months", "hours", "4:00 pm", "8:00 pm", "friday", "3:00 pm", "10:00 pm", "queues", "dental exam", "dental all other matters", "orthodontics", "q-dental cleaning", "complaints", "845-774-1699", "fax", "845-774-1607", "billing notes"],
-    "content": "90-Day Booking Window Rule: Never book appointments more than 3 months (90 days) in advance (e.g., if today is Sept 7th, do NOT book past Dec 7th).\nPhone & Scheduling Hours: Mon–Thu schedule appointments until 4:00 PM; from 4:00 PM to 8:00 PM stop booking regular appointments and only answer phones (discuss emergencies, check charts, finish confirmations, send referrals/X-rays). Friday Closing: Queue shuts down at 3:00 PM (10:00 PM Egypt time).\nDepartment Queues: Dental Exam | Dental All Other Matters | Orthodontics | Q-Dental Cleaning.\nContacts & Notes: Patient Complaints / Feedback Line: 845-774-1699 | Aizer Fax Number: 845-774-1607. Always read provider notes in the dental exam if confused, and read billing notes before booking or while checking an appointment.",
+    "keywords": ["90 days", "3 months", "hours", "4:00 pm", "8:00 pm", "friday", "3:00 pm", "10:00 pm", "queues", "dental exam", "dental all other matters", "orthodontics", "q-dental cleaning", "6010", "complaints", "845-774-1699", "fax", "845-774-1607", "billing notes"],
+    "content": "90-Day Booking Window Rule: Never book appointments more than 3 months (90 days) in advance (e.g., if today is Sept 7th, do NOT book past Dec 7th).\nPhone & Scheduling Hours: Mon–Thu schedule appointments until 4:00 PM; from 4:00 PM to 8:00 PM stop booking regular appointments and only answer phones (discuss emergencies, check charts, finish confirmations, send referrals/X-rays). Friday Closing: Queue shuts down at 3:00 PM (10:00 PM Egypt time).\nDepartment Queues: Dental Exam | Dental All Other Matters | Orthodontics | Q-Dental Cleaning (6010).\nContacts & Notes: Patient Complaints / Feedback Line: 845-774-1699 | Aizer Fax Number: 845-774-1607. Always read provider notes in the dental exam if confused, and read billing notes before booking or while checking an appointment.",
     "rules": {
       "max_advance_days": 90,
       "mon_thu_booking_cutoff": "4:00 PM (phones only 4:00–8:00 PM)",
@@ -30,7 +30,7 @@
   {
     "id": "dental_emergencies_walkin_sunday",
     "department": "Dental",
-    "category": "Core Scheduling Rules",
+    "category": "Visit Types",
     "entity": "Dental Emergencies (Mon–Fri Walk-In vs. Sunday Phone Booking)",
     "keywords": ["emergency", "emergencies", "walk-in", "walk in", "9:45", "10:30", "sunday", "swelling", "pus", "holiday sunday", "farkas", "first available", "inactive"],
     "content": "Monday–Friday Emergencies (Walk-Ins Only): Emergencies are ALWAYS walk-ins Mon–Fri — never pre-book them over the phone. Inactive & Non-Patients (Mon–Fri): Can be seen for walk-in emergencies strictly between 9:45 AM – 10:30 AM (must have/create an Aizer chart, bring Insurance Card and Photo ID, and children must be accompanied by a parent).\nSunday Emergencies (Phone Booking ONLY): Sunday is the ONLY day emergencies are booked by phone (not walk-in) and is reserved strictly for severe emergencies (e.g., facial swelling, yellow pus). Patients must call early in the morning on the same day. First-Available Rule: Give the caller the next available slot — do NOT hold or book a later time (tell them to call back later to check if anything is open). Holiday Sunday Exception: New patients without an eCW chart may be seen — create one on the spot. Sunday Side-Booking (Dr. Farkas): Can side-book after every 2nd patient on Sunday (2 assistants).",
@@ -53,25 +53,38 @@
     }
   },
   {
-    "id": "dental_procedures_durations_doctors",
+    "id": "dental_visit_wisdom_teeth",
     "department": "Dental",
     "category": "Visit Types",
-    "entity": "Wisdom Teeth, Root Canals (RCT) & Stainless Steel Crowns",
-    "keywords": ["wisdom teeth", "extractions", "3rd molars", "8s", "allman", "sonenblick", "pasquali", "dr. o", "dpt", "x-ray", "$60", "implant", "molar root canal", "rct", "anterior", "premolar", "dr. sun", "baby root canal", "pulp", "stainless steel", "ss crown"],
-    "content": "Wisdom Teeth / Extractions (3rd Molars / 8s): Upper 8s = 30 min; Lower 8s = 45 min; Upper + Lower 8s = 45 min; All 4 (8s) = 1 hr 15m – 1 hr 30m. Primary Doctor: Dr. Allman (also Dr. Sonenblick; Dr. O or Dr. Pasquali only if noted in Dental Exam). DPT X-Ray Cost: Sometimes needed to check nerve proximity (~$60 USD — always inform patient of the $60 cost if required). Dr. Allman can handle extractions next to implant crowns.\nMolar Root Canals (RCT): Primary Doctor: Dr. O. Any other doctor must be explicitly noted in chart as willing (usually Dr. Pasquali for lower molars ONLY — never upper molars; always consult Dr. Pasquali before sending him a molar RCT).\nAnterior & Premolar Root Canals: Standard RCT — most doctors perform these, preferably Dr. Sun (sometimes Dr. Farkas).\nBaby Root Canals & SS Crowns: Baby RCT + Filling = 45 min; Baby RCT + Filling + Stainless Steel (SS) Crown = 45 min. Stainless Steel (SS) Crown Only = 30 min (only book if treatment-planned by doctor; not all doctors perform SS crowns).",
+    "entity": "Wisdom Teeth / Extractions (3rd Molars / 8s)",
+    "keywords": ["wisdom teeth", "extractions", "3rd molars", "8s", "allman", "sonenblick", "pasquali", "dr. o", "dpt", "x-ray", "$60", "implant"],
+    "content": "Slot Lengths: Upper 8s = 30 min; Lower 8s = 45 min; Upper + Lower 8s = 45 min; All 4 (8s) = 1 hr 15m – 1 hr 30m.\nEligible Doctors: Primary Doctor is Dr. Allman (also Dr. Sonenblick; Dr. O or Dr. Pasquali only if noted in Dental Exam). Dr. Allman can deal with extractions next to implant crowns.\nDPT X-Ray Cost: Sometimes needed to check nerve proximity (~$60 USD) — always inform the patient of the $60 cost if required by the doctor.",
     "rules": {
-      "wisdom_primary": "Dr. Allman",
-      "molar_rct_primary": "Dr. O",
+      "duration": "30m–90m",
+      "primary_doctor": "Dr. Allman",
       "dpt_xray_cost": "$60 USD"
+    }
+  },
+  {
+    "id": "dental_visit_root_canals",
+    "department": "Dental",
+    "category": "Visit Types",
+    "entity": "Root Canals (Molar, Anterior/Premolar & Baby RCTs)",
+    "keywords": ["root canal", "rct", "molar", "anterior", "premolar", "baby root canal", "pulp", "dr. o", "pasquali", "dr. sun", "farkas", "45 min"],
+    "content": "Molar Root Canals (Standard RCT): Primary Doctor is Dr. O. Any other doctor must be explicitly noted in the patient's chart as willing to do it (usually Dr. Pasquali for lower molars ONLY — never upper molars; always consult Dr. Pasquali before sending him a molar RCT).\nAnterior & Premolar Root Canals (Standard RCT): Most doctors perform these, preferably Dr. Sun (sometimes Dr. Farkas).\nBaby Root Canals (Pulp + Filling): 45 minutes (Baby RCT + Filling = 45 min; Baby RCT + Filling + Stainless Steel Crown = 45 min).",
+    "rules": {
+      "molar_rct_primary": "Dr. O",
+      "anterior_premolar_preferred": "Dr. Sun",
+      "baby_rct_duration": "45 min"
     }
   },
   {
     "id": "dental_crowns_protocol",
     "department": "Dental",
     "category": "Visit Types",
-    "entity": "Crown Booking Protocol, Post-Op X-Rays & Dr. Sonenblick 3-Step Schedule",
-    "keywords": ["crown", "3 weeks", "post-op", "x-ray", "jill", "jhawkes@aizerhealth.org", "p&c", "prep/temp/imp", "insert crown", "45 min", "60", "75", "halberstam", "chelsea", "farkas", "sun", "dr. o", "sonenblick"],
-    "content": "Crown Scheduling & Post-Op X-Ray Rule: Wait AT LEAST 3 weeks after a root canal (RCT) is finished before booking a crown. Check provider's notes under the dental exam from Jill confirming post-op X-rays were received, reviewed, and approved by the doctor. If not on file, instruct the patient or outside RCT office to email post-op X-rays to JHawkes@aizerhealth.org.\nReason Field Codes: Write P&C, Prep/Temp/Imp, or Insert Crown depending on the step.\nStandard Crown Durations: Usually TWO 45-min appointments OR ONE 60–75 min appointment. (Dr. Halberstam doesn't like doing crowns per Chelsea, though schedulable with any provider. 75-minute crown appointments are NEVER for Dr. Farkas, Dr. Sun, or Dr. O.)\nDr. Sonenblick's 3-Step Crown Schedule: Visit 1 (60 min) = Post insertion + core build-up; Visit 2 (75 min) = Prep + Impression + Temp; Visit 3 (Insert) = patient called in once crown arrives from dental lab (typically 3–4 weeks).",
+    "entity": "Crowns, Stainless Steel (SS) Crowns & Post-Op X-Ray Rule",
+    "keywords": ["crown", "stainless steel", "ss crown", "3 weeks", "post-op", "x-ray", "jill", "jhawkes@aizerhealth.org", "p&c", "prep/temp/imp", "insert crown", "30 min", "45 min", "60", "75", "halberstam", "chelsea", "farkas", "sun", "dr. o", "sonenblick"],
+    "content": "3-Week Post-RCT Wait Rule: Wait AT LEAST 3 weeks after a root canal is finished before booking a crown. Check provider's notes under the dental exam from Jill confirming post-op X-rays were received, reviewed, and approved by the doctor. If not on file, instruct the patient or outside RCT office to email post-op X-rays to JHawkes@aizerhealth.org.\nReason Field Codes: Write P&C, Prep/Temp/Imp, or Insert Crown depending on which step is scheduled.\nDurations & Restrictions: Standard crowns are TWO 45-min appointments OR ONE 60–75 min appointment. (75-minute crown appointments are NEVER for Dr. Farkas, Dr. Sun, or Dr. O; Dr. Halberstam doesn't like doing crowns per Chelsea though schedulable.) Stainless Steel (SS) Crown Only = 30 min (only book if treatment-planned by doctor).\nDr. Sonenblick's 3-Step Crown Schedule: Visit 1 (60 min) = Post insertion + core build-up; Visit 2 (75 min) = Prep + Impression + Temp; Visit 3 (Insert) = patient called in once crown arrives from dental lab (typically 3–4 weeks).",
     "rules": {
       "post_rct_wait": "At least 3 weeks",
       "xray_email": "JHawkes@aizerhealth.org",
@@ -114,5 +127,95 @@
       "uhc_relationship": "#1 (Self)",
       "medicaid_straight_field": "Additional Information tab -> Medicaid Subscriber ID"
     }
+  },
+  {
+    "id": "dental_prov_allman",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Perry Allman",
+    "keywords": ["allman", "perry allman", "wisdom teeth", "extractions", "3rd molars", "8s", "implant", "dpt", "side-booking"],
+    "content": "Primary Doctor for Wisdom Teeth / Extractions (3rd Molars / 8s: Upper 30m, Lower 45m, Upper+Lower 45m, All 4 = 1h 15m–1h 30m). Can deal with extractions next to implant crowns. DPT X-Ray (~$60 USD) may be required for nerve proximity. No side-bookings allowed.",
+    "rules": { "role": "Dentist", "side_booking": "Not allowed" }
+  },
+  {
+    "id": "dental_prov_sonenblick",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Sonenblick",
+    "keywords": ["sonenblick", "wisdom teeth", "extractions", "crown", "3-step", "60 min", "75 min", "post", "prep", "insert"],
+    "content": "Eligible for Wisdom Teeth / Extractions (3rd molars / 8s). 3-Step Crown Schedule: Visit 1 (60 min) = Post insertion + core build-up; Visit 2 (75 min) = Prep + Impression + Temp; Visit 3 (Insert) = patient called in once crown arrives from dental lab (typically 3–4 weeks). No side-bookings allowed.",
+    "rules": { "role": "Dentist", "side_booking": "Not allowed" }
+  },
+  {
+    "id": "dental_prov_dr_o",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. O (Dr. Onyekachukwu Okoronkwo)",
+    "keywords": ["dr. o", "okoronkwo", "molar root canal", "rct", "wisdom teeth", "crown", "75 min", "side-booking"],
+    "content": "Primary Doctor for Molar Root Canals (RCT). Wisdom teeth/extractions only if noted in Dental Exam. 75-minute crown appointments are NEVER for Dr. O. Side-Booking: Side-book next to two 30-minute appointments (different schedule layout); rare crown exception (banner notes strictly beginning, Dr. O rule notes sometimes next to END only of crown appointments, never the beginning).",
+    "rules": { "role": "Dentist", "side_booking": "Next to two 30-min slots" }
+  },
+  {
+    "id": "dental_prov_pasquali",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Pasquali",
+    "keywords": ["pasquali", "molar root canal", "lower molars", "wisdom teeth", "rct"],
+    "content": "Molar Root Canals (RCT): Lower molars ONLY (never upper molars), and ONLY if explicitly noted in the patient's chart — always consult Dr. Pasquali before sending him a molar RCT. Wisdom teeth/extractions only if noted in Dental Exam. No side-bookings allowed.",
+    "rules": { "role": "Dentist", "side_booking": "Not allowed" }
+  },
+  {
+    "id": "dental_prov_sun",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Sun",
+    "keywords": ["dr. sun", "sun", "anterior", "premolar", "root canal", "rct", "crown", "75 min", "side-booking"],
+    "content": "Preferred doctor for Anterior & Premolar Root Canals (RCT). 75-minute crown appointments are NEVER for Dr. Sun. Side-Booking: Strictly between two 30-minute appointments only (never next to RCT or crown).",
+    "rules": { "role": "Dentist", "side_booking": "Strictly between two 30-min slots" }
+  },
+  {
+    "id": "dental_prov_farkas",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Rafael Farkas",
+    "keywords": ["farkas", "rafael farkas", "anterior", "premolar", "rct", "60 min", "75 min", "sunday", "side-booking", "assistants"],
+    "content": "Sometimes performs Anterior & Premolar Root Canals (RCT). Duration Cap: Never book any appointment for Dr. Farkas for more than 60 minutes (even RCT or Crown; 75-min crowns NEVER for Dr. Farkas). Side-Booking: Between 30-min appointments only, OR at the beginning between a 30-min and 45-min appointment (45-min slot must NOT be RCT). Sunday Exception: Can side-book after every 2nd patient on Sunday (2 assistants).",
+    "rules": { "role": "Dentist", "max_slot": "60 min", "side_booking": "30-min slots / Sunday every 2nd patient" }
+  },
+  {
+    "id": "dental_prov_wu",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Wu",
+    "keywords": ["wu", "same arch", "alternating", "30", "45", "last appointment", "final slot"],
+    "content": "Same-Arch Only: Only works on the same arch (never upper and lower in the same visit; opposite-arch only if >12 yrs and patient confirms okay being numb in both arches). Alternating Slot Rule: Must alternate between 30-min and 45-min appointments (never two 30-min or two 45-min slots back-to-back). Last Appointment of the Day: Final slot MUST be 45 minutes. No side-bookings allowed.",
+    "rules": { "role": "Dentist", "last_slot": "45 min", "side_booking": "Not allowed" }
+  },
+  {
+    "id": "dental_prov_kats",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Polina Katkovskaya (Dr. Kats)",
+    "keywords": ["kats", "katkovskaya", "polina", "same arch", "last appointment", "45 min", "side-booking"],
+    "content": "Same-Arch Only: Only works on the same arch (never upper and lower in the same visit). Last Appointment of the Day: Final slot MUST be 45 minutes. Side-Booking: Usually between 45-minute appointments; ask her first before side-booking between 30-minute appointments (never next to RCT or crown).",
+    "rules": { "role": "Dentist", "last_slot": "45 min", "side_booking": "Between 45-min slots (ask first for 30-min)" }
+  },
+  {
+    "id": "dental_prov_halberstam",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Ben Halberstam",
+    "keywords": ["halberstam", "ben halberstam", "same arch", "alternating", "30", "45", "last appointment", "crowns", "chelsea"],
+    "content": "Same-Arch Only: Only works on the same arch (never upper and lower in the same visit). Alternating Slot Rule: Must alternate between 30-min and 45-min appointments (never two 30-min or two 45-min slots back-to-back). Last Appointment of the Day: Final slot MUST be 45 minutes. Crowns: Doesn't like doing crowns per Chelsea, though schedulable with any provider. No side-bookings allowed.",
+    "rules": { "role": "Dentist", "last_slot": "45 min", "side_booking": "Not allowed" }
+  },
+  {
+    "id": "dental_prov_adler",
+    "department": "Dental",
+    "category": "Primary Care Provider",
+    "entity": "Dr. Alison Adler",
+    "keywords": ["adler", "alison adler", "last appointment", "45 min", "final slot"],
+    "content": "Last Appointment of the Day: Final slot of the day MUST be 45 minutes. No side-bookings allowed.",
+    "rules": { "role": "Dentist", "last_slot": "45 min", "side_booking": "Not allowed" }
   }
 ]
