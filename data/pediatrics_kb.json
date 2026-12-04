@@ -320,7 +320,7 @@
     "category": "Visit Types",
     "entity": "Hospital / ER Follow-Up (PED HOS FU)",
     "keywords": ["PED HOS FU", "hospital follow-up", "ER follow-up", "20 minutes", "DNB"],
-    "content": "Priority & Duration: Scheduled as 20-minute appointments and placed into same-day sick visit slots; hospital follow-ups and urgent provider-requested visits take priority — never delay for an overdue physical. Dr. Polinger Rule: Add Do-Not-Book (DNB) blocks when booking hospital follow-ups for Dr. Polinger; consult Sally Carilli or Alyssa if clarification is needed.",
+    "content": "Priority & Duration: Scheduled as 20-minute appointments and placed into same-day sick visit slots; hospital follow-ups and urgent provider-requested visits take priority — never delay for an overdue physical. Dr. Polinger Rule: Add Do-Not-Book (DNB) blocks when booking hospital follow-ups for Dr. Polinger; consult Sally Carilli or Alyssa Cannizzo if clarification is needed.",
     "rules": {
       "ecw_code": "PED HOS FU",
       "pre_bookable": true,
@@ -437,7 +437,7 @@
     "category": "Core Scheduling Rules",
     "entity": "Maria Riley Lactation — Prenatal vs. Postpartum Prep & Late Policy",
     "keywords": ["Maria Riley", "Prenatal", "Postpartum", "2-3 hours", "feeding", "15 minutes late", "Lactation Patient Intake Form"],
-    "content": "Appointment Types (1 Hour, Tuesdays 9:00 AM–4:30 PM): Prenatal Consult (expecting mothers seeking pre-delivery breastfeeding guidance) vs Postpartum Consult (delivered mothers — baby MUST accompany mother). Mandatory Postpartum Feeding Guidance: Tell the mother NOT to feed the baby right before the visit; ideally the previous feeding should be 2–3 hours prior so baby is ready to feed during consult. Arrival & Intake: Strict 15-minute late policy (arrivals 15+ min late MUST reschedule); front desk must give the Lactation Patient Intake Form to every patient upon arrival.",
+    "content": "Appointment Types (1 Hour, Tuesdays 9:00 AM–4:30 PM): Prenatal Consult (expecting mothers seeking pre-delivery breastfeeding guidance — must be scheduled under mother's account) vs Postpartum Consult (delivered mothers — baby MUST accompany mother). Mandatory Postpartum Feeding Guidance: Tell the mother NOT to feed the baby right before the visit; ideally the previous feeding should be 2–3 hours prior so baby is ready to feed during consult. Arrival & Intake: Strict 15-minute late policy (arrivals 15+ min late MUST reschedule); front desk must give the Lactation Patient Intake Form to every patient upon arrival.",
     "rules": {
       "postpartum_baby": "Baby MUST accompany mother",
       "feeding_window": "Do not feed right before (ideally 2-3h prior)",
@@ -451,7 +451,7 @@
     "category": "Special Operational Policies",
     "entity": "Accompaniment, 12+ Consent, 21+ Marriage Limit & Gender Rules",
     "keywords": ["accompaniment", "parent", "18+", "12+", "Consent-", "21+", "married", "Adult Medicine", "gender"],
-    "content": "Physicals & Infants: A parent (mother or father) MUST accompany the child for physicals (grandparents/adult siblings cannot substitute unless approved exception like foster care); a 12-year-old sibling is NEVER permitted to bring an infant. Immunizations: Parent or adult sibling (18+) REQUIRED, no exceptions. Sick Visits & 12+ Consent: Under 12 needs parent/18+ adult; patients 12+ may attend sick visits alone ONLY with documented verbal parental consent in General Notes/comments ('Consent- [Parent First Name]'). Age 21+ & Marriage: Unmarried patients 21+ may continue in Pediatrics; married patients must transition to Adult Medicine. Gender Preferences: Book female teens with female providers and male teens with male providers for PEs (established patients may request exceptions).",
+    "content": "Physicals & Infants: A parent (mother or father) MUST accompany the child for physicals (grandparents/adult siblings cannot substitute unless approved exception like foster care); a 12-year-old sibling is NEVER permitted to bring an infant. Immunizations: Parent or adult sibling (18+) REQUIRED, no exceptions. Sick Visits & 12+ Consent: Under 12 needs parent/18+ adult; patients 12+ may attend sick visits alone ONLY with documented verbal parental consent in General Notes/comments ('Consent- [Parent First Name]'). Age 21+ & Marriage: Unmarried patients 21+ may continue in Pediatrics; married patients must transition to Adult Medicine. Patients 18+ who have already gone to Adult Medicine (regardless of marital status) cannot return to Pediatrics. Gender Preferences: Book female teens with female providers and male teens with male providers for PEs (established patients may request exceptions).",
     "rules": {
       "immunizations": "Parent or 18+ REQUIRED",
       "teen_12_plus": "Verbal consent documented ('Consent- [Name]')",
@@ -661,7 +661,7 @@
     "category": "Nurse & Lab Services",
     "entity": "NYS Medication Auth Form, WIC & Stat Abnormal Labs",
     "keywords": ["NYS Medication Authorization", "WIC", "HEMO", "Stat Abnormal Lab", "Sherri", "Ext. 1800", "Bilirubin"],
-    "content": "Stat Abnormal Lab Results (e.g., LabCorp Bilirubin): DO NOT CREATE A TE — immediately call Sherri in the Lab at Ext. 1800 (always answered). NYS Medication Authorization Form: Create a TE and route to Nursing Team with medication name, parent instructions, and return destination (Nursing completes -> Provider signs -> sent to school nurse). WIC Form Request: Book as OV with reason HEMO, OR send TE to Peds Telephone Encounter queue.",
+    "content": "Stat Abnormal Lab Results (e.g., LabCorp Bilirubin): DO NOT CREATE A TE — immediately call Sherri in the Lab at Ext. 1800 (if someone does not answer, call the nurse extension to get someone's attention). NYS Medication Authorization Form: Create a TE and route to Nursing Team with medication name, parent instructions, and return destination (Nursing completes -> Provider signs -> sent to school nurse). WIC Form Request: Book as OV with reason HEMO, OR send TE to Peds Telephone Encounter queue.",
     "rules": {
       "stat_lab": "Call Sherri Ext. 1800 immediately (NO TE)",
       "wic_reason": "OV reason HEMO or Peds TE queue"
