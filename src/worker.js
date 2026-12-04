@@ -151,7 +151,19 @@ export default {
       if (!item?.id || !item?.entity || !item?.content) {
         return json({ error: "id, entity, and content are required" }, 400);
       }
+      const beforeRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(item.id).first();
       await upsertKbItem(item, env);
+      const afterRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(item.id).first();
+      await recordKbChangelog(env, {
+        action: beforeRow ? "UPDATE" : "ADD",
+        source: "admin_edit",
+        department: item.department || beforeRow?.department || "Internal Medicine",
+        target_id: item.id,
+        entity: item.entity,
+        beforeRow,
+        afterRow,
+        reason: beforeRow ? "Manual admin card update" : "Manual admin card created",
+      }).catch(() => { });
       return json({ status: "saved", id: item.id });
     }
 
@@ -161,8 +173,80 @@ export default {
       const body = await request.json();
       const id = typeof body?.id === "string" ? body.id.trim() : "";
       if (!id) return json({ error: "id is required" }, 400);
+      const beforeRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(id).first();
       await deleteKbItem(id, env);
+      if (beforeRow) {
+        await recordKbChangelog(env, {
+          action: "REMOVE",
+          source: "admin_edit",
+          department: beforeRow.department || "Internal Medicine",
+          target_id: id,
+          entity: beforeRow.entity || id,
+          beforeRow,
+          afterRow: null,
+          reason: "Manual admin card deletion",
+        }).catch(() => { });
+      }
       return json({ status: "deleted", id });
+    }
+
+    // 5.5 KB Change Log & Revert (Admin)
+    if (url.pathname === "/kb/changelog" && request.method === "GET") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureKbChangelogTable(env);
+      const { results } = await env.DB.prepare(
+        "SELECT id, action, source, department, target_id, entity, before_json, after_json, reason, created_at, reverted_at FROM kb_changelog ORDER BY created_at DESC LIMIT 100"
+      ).all();
+      return json({ entries: results || [] });
+    }
+
+    if (url.pathname === "/kb/changelog/revert" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureKbChangelogTable(env);
+      const body = await request.json().catch(() => null);
+      const logId = typeof body?.id === "string" ? body.id.trim() : "";
+      if (!logId) return json({ error: "id is required" }, 400);
+      const entry = await env.DB.prepare("SELECT * FROM kb_changelog WHERE id = ?").bind(logId).first();
+      if (!entry) return json({ error: "Changelog entry not found" }, 404);
+      if (entry.reverted_at) return json({ error: "This change was already reverted" }, 400);
+
+      const curRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(entry.target_id).first();
+      if (entry.action === "ADD") {
+        await deleteKbItem(entry.target_id, env);
+      } else {
+        let prev = null;
+        try { prev = entry.before_json ? JSON.parse(entry.before_json) : null; } catch { }
+        if (!prev || !prev.id) return json({ error: "No previous snapshot available to revert" }, 400);
+        let parsedRules = {};
+        if (typeof prev.rules === "string") {
+          try { parsedRules = JSON.parse(prev.rules); } catch { }
+        } else if (prev.rules && typeof prev.rules === "object") {
+          parsedRules = prev.rules;
+        }
+        await upsertKbItem({
+          id: prev.id,
+          department: prev.department,
+          category: prev.category,
+          entity: prev.entity,
+          keywords: prev.keywords || "",
+          content: prev.content,
+          rules: parsedRules,
+        }, env);
+      }
+      const now = new Date().toISOString();
+      await env.DB.prepare("UPDATE kb_changelog SET reverted_at = ? WHERE id = ?").bind(now, logId).run();
+      const restoredRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(entry.target_id).first();
+      await recordKbChangelog(env, {
+        action: "REVERT",
+        source: "revert",
+        department: entry.department,
+        target_id: entry.target_id,
+        entity: entry.entity,
+        beforeRow: curRow,
+        afterRow: restoredRow,
+        reason: `Reverted ${entry.action} from ${entry.created_at}`,
+      }).catch(() => { });
+      return json({ status: "reverted", id: logId, target_id: entry.target_id });
     }
 
     // 6. User Auth: Login
@@ -629,12 +713,16 @@ export default {
           const docHash = await sha256Hex(normalized);
           totalLength += normalized.length;
 
+          const snapRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(`doc_sync_snapshot::${dept}`).first();
+          const addedLines = snapRow?.value ? computeDocLineDiff(snapRow.value, normalized) : [];
+
           steps.push({
             type: "gemini_full",
             department: dept,
-            label: `[${dept}] Full Gemini Audit (${normalized.length.toLocaleString()} chars)`,
+            label: `[${dept}] Full Gemini Audit (${normalized.length.toLocaleString()} chars${addedLines.length ? `, ${addedLines.length} new/changed lines` : ""})`,
             docText: normalized,
             docHash,
+            addedLines,
           });
         }
 
@@ -662,13 +750,17 @@ export default {
 
         const rawFound = [];
         if (step.type === "gemini_full" && typeof step.docText === "string") {
-          const resList = await runGeminiSyncAudit(dept, step.docText, kbCards || [], env);
+          const addedLines = Array.isArray(step.addedLines) ? step.addedLines : [];
+          const resList = await runGeminiSyncAudit(dept, step.docText, kbCards || [], env, addedLines);
           rawFound.push(...resList);
           if (step.docHash) {
             await env.DB.prepare(
               "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
             ).bind(`gdoc_sync_last_hash::${dept}`, step.docHash, now).run();
           }
+          await env.DB.prepare(
+            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+          ).bind(`doc_sync_snapshot::${dept}`, step.docText.slice(0, 120000), now).run();
         } else if (step.type === "providers" && Array.isArray(step.pairs)) {
           const pairs = step.pairs
             .map((p) => ({ card: cardMap.get(p.cardId), docBlock: p.docBlock }))
@@ -776,7 +868,20 @@ export default {
           : prop.proposed_content;
 
         if (prop.action === "REMOVE" && prop.target_id) {
+          const beforeRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(prop.target_id).first();
           await deleteKbItem(prop.target_id, env);
+          if (beforeRow) {
+            await recordKbChangelog(env, {
+              action: "REMOVE",
+              source: "doc_sync",
+              department: prop.department || beforeRow.department || "Pediatrics",
+              target_id: prop.target_id,
+              entity: prop.entity || beforeRow.entity,
+              beforeRow,
+              afterRow: null,
+              reason: prop.reason || "Removed via Google Doc Sync",
+            }).catch(() => { });
+          }
         } else if ((prop.action === "ADD" || prop.action === "UPDATE") && finalContent) {
           let existing = null;
           if (prop.target_id) {
@@ -796,6 +901,17 @@ export default {
             content: finalContent,
             rules: parsedRules,
           }, env);
+          const afterRow = await env.DB.prepare("SELECT * FROM kb_chunks WHERE id = ?").bind(itemId).first();
+          await recordKbChangelog(env, {
+            action: existing ? "UPDATE" : "ADD",
+            source: "doc_sync",
+            department: prop.department || existing?.department || "Pediatrics",
+            target_id: itemId,
+            entity: finalEntity || existing?.entity || itemId,
+            beforeRow: existing,
+            afterRow,
+            reason: prop.reason || "Approved from Google Doc Sync",
+          }).catch(() => { });
         }
       }
 
@@ -889,6 +1005,42 @@ async function ensureDocSyncTables(env) {
   await env.DB.prepare("ALTER TABLE doc_sync_proposals ADD COLUMN department TEXT DEFAULT 'Pediatrics'").run().catch(() => { });
 }
 
+async function ensureKbChangelogTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS kb_changelog (id TEXT PRIMARY KEY, action TEXT NOT NULL, source TEXT NOT NULL, department TEXT NOT NULL, target_id TEXT NOT NULL, entity TEXT NOT NULL, before_json TEXT, after_json TEXT, reason TEXT, created_at TEXT NOT NULL, reverted_at TEXT)"
+  ).run();
+}
+
+async function recordKbChangelog(env, entry) {
+  await ensureKbChangelogTable(env);
+  const id = `chg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO kb_changelog (id, action, source, department, target_id, entity, before_json, after_json, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(
+    id,
+    String(entry.action || "UPDATE"),
+    String(entry.source || "admin_edit"),
+    String(entry.department || "Internal Medicine"),
+    String(entry.target_id || ""),
+    String(entry.entity || entry.target_id || "").slice(0, 160),
+    entry.beforeRow ? JSON.stringify(entry.beforeRow) : null,
+    entry.afterRow ? JSON.stringify(entry.afterRow) : null,
+    String(entry.reason || "").slice(0, 300),
+    now
+  ).run();
+}
+
+function computeDocLineDiff(prevText, nextText) {
+  const prevSet = new Set(String(prevText || "").split("\n").map((l) => l.trim()).filter((l) => l.length >= 4));
+  const nextLines = String(nextText || "").split("\n").map((l) => l.trim()).filter((l) => l.length >= 4);
+  const added = [];
+  for (const l of nextLines) {
+    if (!prevSet.has(l) && !added.includes(l)) added.push(l);
+  }
+  return added.slice(0, 120);
+}
+
 async function sha256Hex(text) {
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -927,7 +1079,7 @@ function extractProviderDocBlock(card, docText) {
   return docText.slice(start, end).trim();
 }
 
-async function runGeminiSyncAudit(dept, docText, kbCards, env) {
+async function runGeminiSyncAudit(dept, docText, kbCards, env, addedLines = []) {
   if (!env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY secret is not configured on Worker");
   }
@@ -938,11 +1090,25 @@ async function runGeminiSyncAudit(dept, docText, kbCards, env) {
     content: c.content,
   }));
 
-  const prompt = `You are auditing the ${dept} Knowledge Base against the official ${dept} Google Doc SOP.
-Compare the ENTIRE GOOGLE DOC below against ALL EXISTING KB CARDS JSON.
+  const diffBlock = Array.isArray(addedLines) && addedLines.length > 0
+    ? `\nNEWLY ADDED / MODIFIED LINES SINCE LAST SYNC (${addedLines.length} lines — CHECK EVERY ONE OF THESE CAREFULLY):\n${addedLines.join("\n")}\n`
+    : "";
+
+  const docSlices = docText.length > 15000
+    ? [docText.slice(0, 16000), docText.slice(13500)]
+    : [docText];
+
+  const allProposals = [];
+  const seen = new Set();
+
+  for (let idx = 0; idx < docSlices.length; idx++) {
+    const sliceText = docSlices[idx];
+    const sliceLabel = docSlices.length > 1 ? ` (PART ${idx + 1}/${docSlices.length})` : "";
+    const prompt = `You are auditing the ${dept} Knowledge Base against the official ${dept} Google Doc SOP.
+Compare the GOOGLE DOC${sliceLabel} below against ALL EXISTING KB CARDS JSON.
 
 CRITICAL RULES:
-1. Report ONLY real factual mismatches: missing clinical/scheduling rules, missing provider restrictions or procedures (e.g. age limits, Moloscum removal, Test for pandas), changed phone/ext/fax numbers, changed hours/days, changed slot durations, changed routing queues, or added/removed providers or visit types.
+1. Report ONLY real factual mismatches: missing clinical/scheduling rules, missing blood work/lab/order rules, missing provider restrictions or procedures, changed phone/ext/fax numbers, changed hours/days/shifts, changed slot durations, changed routing queues/staff (e.g. Marisa Kraft / Jeannette Alcantara), or added/removed providers or visit types.
 2. IGNORE raw Google Doc table headers and template boilerplate (such as "Provider Name", "Credentials & Hospital", "Acceptance Status", "Exact Inbound Instructions", "Exact Scheduling Instructions", "Exact Staff Instructions", "Document all relevant information").
 3. IGNORE minor phrasing differences if the exact same fact/rule is already covered in the card.
 4. For every UPDATE or ADD, format "proposed_content" cleanly as one concise "Topic Label: rule details." per line separated by "\\n" (never raw unformatted doc fragments). Preserve all existing accurate rules in the card and merge in the missing/updated ones.
@@ -950,57 +1116,64 @@ CRITICAL RULES:
 
 Return STRICT JSON only:
 {"proposals":[{"action":"UPDATE|ADD|REMOVE","target_id":"existing card id or empty string for ADD","entity":"card title","category":"card category","proposed_content":"clean newline-separated Topic: rule. lines","reason":"short 1-sentence explanation of the exact mismatch","affects_tree":false,"affects_qa":false}]}
-If everything in the Google Doc is already accurately covered, return {"proposals":[]}.
-
+If everything in this doc section is already accurately covered, return {"proposals":[]}.
+${idx === 0 ? diffBlock : ""}
 EXISTING KB CARDS (${compactCards.length} cards):
 ${JSON.stringify(compactCards)}
 
-OFFICIAL ${dept.toUpperCase()} GOOGLE DOC:
-${docText}`;
+OFFICIAL ${dept.toUpperCase()} GOOGLE DOC${sliceLabel}:
+${sliceText}`;
 
-  const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"];
-  let data = null;
-  let lastErr = "Gemini API request failed";
-  for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-goog-api-key": env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.1,
+    const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"];
+    let data = null;
+    let lastErr = "Gemini API request failed";
+    for (const model of models) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-goog-api-key": env.GEMINI_API_KEY,
           },
-        }),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.1,
+            },
+          }),
+        }
+      );
+      data = await res.json().catch(() => null);
+      if (res.ok) {
+        lastErr = null;
+        break;
       }
-    );
-    data = await res.json().catch(() => null);
-    if (res.ok) {
-      lastErr = null;
-      break;
+      lastErr = data?.error?.message || `Gemini API HTTP ${res.status}`;
+      if (res.status !== 429 && res.status !== 503 && res.status < 500) {
+        break;
+      }
     }
-    lastErr = data?.error?.message || `Gemini API HTTP ${res.status}`;
-    if (res.status !== 429 && res.status !== 503 && res.status < 500) {
-      break;
+    if (lastErr) {
+      throw new Error(lastErr);
     }
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) continue;
+    try {
+      const parsed = JSON.parse(match[0]);
+      const list = Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+      for (const p of list) {
+        const k = `${p.action}::${p.target_id || p.entity}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          allProposals.push(p);
+        }
+      }
+    } catch { }
   }
-  if (lastErr) {
-    throw new Error(lastErr);
-  }
-  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return [];
-  try {
-    const parsed = JSON.parse(match[0]);
-    return Array.isArray(parsed?.proposals) ? parsed.proposals : [];
-  } catch {
-    return [];
-  }
+  return allProposals;
 }
 
 async function runWorkersAiJson(prompt, env) {
@@ -1387,8 +1560,8 @@ const BACKEND_QA_BANK = [
     id: "qa_book_blood_work",
     department: "Pediatrics",
     tag: "Blood Work / Culture (Peds Lab)",
-    keywords: "book blood work culture lab peds nursing marisa kraft direct schedule",
-    answer: "Blood Work / Culture (Peds Lab): Do NOT directly book lab appointments in eCW — route to the Nursing Team / PEDS Marisa Kraft (Nursing Inquiries) so nurses verify orders first.",
+    keywords: "book blood work culture lab peds nursing marisa kraft jeannette alcantara order direct schedule",
+    answer: "Blood Work / Labs: Make sure there is a blood work order on the chart first, then soft-transfer or send a TE to Marisa Kraft (Sun 9 AM–5 PM, Mon–Thu 12 PM–8 PM) or Jeannette Alcantara (Mon–Thu 9 AM–4 PM, Fri 9 AM–2 PM) for scheduling. Do NOT directly book in eCW.",
   },
   {
     id: "qa_book_vaccines_routine",

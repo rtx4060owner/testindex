@@ -454,6 +454,23 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/admin/changelog" && method === "GET") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    return proxyWorker("/kb/changelog", env);
+  }
+
+  if (reqPath === "/api/admin/changelog/revert" && method === "POST") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/kb/changelog/revert", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
   if (reqPath === "/api/step-sim" && method === "GET") {
     const authErr = await requireUserAuth(request, env);
     if (authErr) return authErr;

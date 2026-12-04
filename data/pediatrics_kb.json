@@ -498,9 +498,9 @@
     "id": "peds_te_shots_imaging",
     "department": "Pediatrics",
     "category": "Telephone Encounter (TE) Routing",
-    "entity": "Shots / Vaccines & Digital Imaging → PEDS Marisa Kraft",
-    "keywords": ["Marisa Kraft", "shots", "immunizations", "vaccines", "Flu", "RSV", "digital imaging", "TE"],
-    "content": "Destination: PEDS Marisa Kraft. PE Required: YES — confirm Physical Exam is up to date (Flu and RSV vaccines on the nurse schedule are exempt from the PE rule). Protocol: Do NOT schedule clinic or imaging slots directly; include parent call-back number and PE confirmation in the TE.",
+    "entity": "Shots / Vaccines, Blood Work & Digital Imaging → Marisa Kraft / Jeannette Alcantara",
+    "keywords": ["Marisa Kraft", "Jeannette Alcantara", "blood work", "labs", "order", "shots", "immunizations", "vaccines", "Flu", "RSV", "digital imaging", "TE"],
+    "content": "Destination: Marisa Kraft (Sun 9:00 AM–5:00 PM; Mon–Thu 12:00 PM–8:00 PM) or Jeannette Alcantara (Mon–Thu 9:00 AM–4:00 PM; Fri 9:00 AM–2:00 PM) — soft-transfer if on shift or send a TE.\nLabs / Blood Work: Make sure there is a blood work order on the chart before routing to Marisa or Jeannette for scheduling.\nShots / Immunizations & Digital Imaging: PE Required = YES (Flu/RSV vaccines on nurse schedule exempt). Do NOT schedule clinic or imaging slots directly; include parent call-back number and PE confirmation.",
     "rules": {
       "queue": "PEDS Marisa Kraft",
       "pe_required": "Yes (Flu/RSV exempt)",

@@ -1262,6 +1262,26 @@
           </div>
         </details>
 
+        <!-- KB Change Log & Revert Card -->
+        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <h2 class="text-sm font-bold text-slate-900">KB Change Log &amp; Revert</h2>
+            </div>
+          </summary>
+          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
+            <div class="flex justify-end">
+              <button type="button" onclick="loadAdminChangelog()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
+            </div>
+            <div id="adminChangelogList"
+              class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+              Loading...
+            </div>
+          </div>
+        </details>
+
         <!-- Department Visibility Card -->
         <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
           <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
@@ -5124,6 +5144,7 @@
       if (typeof loadAdminUsers === 'function') loadAdminUsers();
       if (typeof loadAdminQueryLogs === 'function') loadAdminQueryLogs();
       if (typeof loadAdminDocSync === 'function') loadAdminDocSync();
+      if (typeof loadAdminChangelog === 'function') loadAdminChangelog();
       if (pendingEditCardId) {
         const targetId = pendingEditCardId;
         pendingEditCardId = null;
@@ -6113,8 +6134,80 @@
           }
         }
         await loadAdminDocSync();
+        if (typeof loadAdminChangelog === 'function') await loadAdminChangelog();
       } catch (err) {
         alert(`Failed to ${decision}: ${err.message}`);
+      }
+    }
+
+    async function loadAdminChangelog() {
+      const listEl = document.getElementById('adminChangelogList');
+      const key = sessionStorage.getItem('aizer_admin_key');
+      if (!listEl || !key) return;
+      listEl.textContent = 'Loading change log...';
+      try {
+        const res = await fetch('/api/admin/changelog', { headers: { 'Authorization': `Bearer ${key}` } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const entries = Array.isArray(data.entries) ? data.entries : [];
+        if (!entries.length) {
+          listEl.innerHTML = '<div class="text-xs text-slate-400 py-2">No KB changes recorded yet.</div>';
+          return;
+        }
+        listEl.innerHTML = entries.map(e => {
+          const actCls = e.action === 'ADD'
+            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            : (e.action === 'REMOVE' ? 'bg-rose-50 text-rose-800 border-rose-200'
+            : (e.action === 'REVERT' ? 'bg-purple-50 text-purple-800 border-purple-200'
+            : 'bg-amber-50 text-amber-800 border-amber-200'));
+          const canRevert = e.action !== 'REVERT' && !e.reverted_at;
+          const timeStr = e.created_at ? new Date(e.created_at).toLocaleString() : '';
+          return `
+            <div class="py-2.5 flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${actCls}">${escapeHtml(e.action)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(e.department)}</span>
+                  <span class="font-bold text-slate-900 text-xs">${escapeHtml(e.entity || e.target_id)}</span>
+                  ${e.reverted_at ? '<span class="text-[10px] font-semibold text-purple-700">(Reverted)</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(e.reason || e.source)} · ${escapeHtml(timeStr)}</div>
+              </div>
+              ${canRevert ? `<button type="button" onclick="revertAdminChangelog('${escapeHtml(e.id)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-[11px] font-semibold text-slate-700 hover:text-rose-700 transition cursor-pointer">Revert</button>` : ''}
+            </div>`;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="text-xs text-rose-600 py-2">Failed to load change log: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function revertAdminChangelog(id) {
+      const key = sessionStorage.getItem('aizer_admin_key');
+      if (!key) return;
+      if (!confirm('Revert this KB change back to its previous state?')) return;
+      try {
+        const res = await fetch('/api/admin/changelog/revert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({ id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const kbRes = await fetch('/kb').catch(() => null);
+        if (kbRes?.ok) {
+          const kbData = await kbRes.json().catch(() => null);
+          if (Array.isArray(kbData?.items)) {
+            kbRecords = kbData.items;
+            if (typeof renderAdminList === 'function') renderAdminList();
+            if (typeof renderKB === 'function') renderKB(currentRuleCategory);
+            if (typeof renderVisits === 'function') renderVisits();
+            if (typeof renderProviders === 'function') renderProviders(currentProviderLocation);
+            window.aizerClientAI?.invalidateKbCache?.();
+          }
+        }
+        await loadAdminChangelog();
+      } catch (err) {
+        alert(`Revert failed: ${err.message}`);
       }
     }
 
