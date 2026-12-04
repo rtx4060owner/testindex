@@ -2819,6 +2819,16 @@
 
     function setCockpitChoice(groupId, optionId) {
       cockpitState[groupId] = optionId;
+      if (groupId === 'visit') {
+        const sub = treeConfig?.subQuestions?.[optionId];
+        if (sub?.options?.length === 2 && !cockpitState[optionId]) {
+          cockpitState[optionId] = sub.options[0].id;
+        }
+        if (optionId === 'nb_pe') {
+          cockpitState.nb_child_chart = cockpitState.nb_child_chart || 'yes';
+          cockpitState.nb_parent_chart = cockpitState.nb_parent_chart || 'yes';
+        }
+      }
       renderDecisionCockpit();
     }
 
@@ -4239,10 +4249,7 @@
       if (!v) return ['visit'];
       if (v === 'infant_fever') return ['visit'];
       if (v === 'nb_pe') {
-        if (s.nb_child_chart === 'no') {
-          return ['visit', 'nb_child_chart', 'nb_parent_chart'];
-        }
-        return ['visit', 'nb_child_chart'];
+        return ['visit'];
       }
       if (v === 'same_day' || v === 'pe' || v === 'ov' || v === 'hos_fu') {
         return ['visit'];
@@ -4768,7 +4775,7 @@
         if (!drawer) return;
         const inner = drawer.firstElementChild;
         const sub = subKey ? treeConfig.subQuestions?.[subKey] : null;
-        if (sub) {
+        if (sub && sub.options.length > 2) {
           const activeSubId = cockpitState[subKey];
           inner.innerHTML = `
             <div class="p-3.5 rounded-xl bg-[#E8F2FC] border border-[#C5DCF5] space-y-2.5">
@@ -4978,6 +4985,43 @@
         ? 'border-rose-200 ring-1 ring-rose-100'
         : (outcome.status === 'WARNING' ? 'border-amber-200 ring-1 ring-amber-100' : 'border-slate-200');
 
+      const renderRightToggle = (key, label, options) => {
+        const activeVal = cockpitState[key];
+        return `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-semibold text-slate-500">${escapeHtml(label)}</div>
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/70">
+              ${options.map(opt => {
+                const isSel = opt.id === activeVal;
+                return `
+                  <button type="button" onclick="setCockpitChoice('${key}', '${opt.id}')"
+                    class="px-3 py-2 rounded-lg text-xs text-center leading-snug transition-all cursor-pointer ${isSel
+                      ? 'bg-white text-[#0F2A4A] font-bold shadow-sm border border-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900 font-medium'}">
+                    ${escapeHtml(opt.label)}
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      };
+
+      const rightToggles = [];
+      const curSub = treeConfig.subQuestions?.[cockpitState.visit];
+      if (curSub?.options?.length === 2) {
+        rightToggles.push(renderRightToggle(cockpitState.visit, curSub.label, curSub.options));
+      }
+      if (cockpitState.visit === 'nb_pe') {
+        const childF = treeConfig.filters.find(f => f.id === 'nb_child_chart');
+        if (childF) rightToggles.push(renderRightToggle('nb_child_chart', childF.label.replace(/^\d+\.\s*/, ''), childF.options));
+        if (cockpitState.nb_child_chart === 'no') {
+          const parentF = treeConfig.filters.find(f => f.id === 'nb_parent_chart');
+          if (parentF) rightToggles.push(renderRightToggle('nb_parent_chart', parentF.label.replace(/^\d+\.\s*/, ''), parentF.options));
+        }
+      }
+      const rightTogglesHtml = rightToggles.length
+        ? `<div class="space-y-2.5 pt-1">${rightToggles.join('')}</div>`
+        : '';
+
       outcomeEl.innerHTML = `
         <div class="rounded-2xl border ${cardAccent} bg-white p-5 shadow-sm space-y-4">
           <div class="space-y-2.5">
@@ -5002,6 +5046,8 @@
               ${pePillText ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${pePillCls} text-xs font-semibold">${escapeHtml(pePillText)}</span>` : ''}
               ${amberPills.map(ap => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">${escapeHtml(ap)}</span>`).join('')}
             </div>
+
+            ${rightTogglesHtml}
           </div>
 
           ${numberedSteps.length ? `
