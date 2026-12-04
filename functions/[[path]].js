@@ -454,6 +454,12 @@ export async function onRequest({ request, env }) {
     });
   }
 
+  if (reqPath === "/api/changelog" && method === "GET") {
+    const authErr = await requireUserAuth(request, env);
+    if (authErr) return authErr;
+    return proxyWorker("/kb/changelog", env);
+  }
+
   if (reqPath === "/api/admin/changelog" && method === "GET") {
     const err = checkAdmin(request, env);
     if (err) return err;
