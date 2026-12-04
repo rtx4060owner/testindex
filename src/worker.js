@@ -533,23 +533,16 @@ export default {
       if (!query) return json({ error: "Query is required" }, 400);
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
-      const qaCandidates = getMatchingBackendQAs(query, department, 8);
-      const semanticCandidates = await getSemanticAtomicCandidates(query, department, env, 10).catch(() => []);
+      const qaCandidates = getMatchingBackendQAs(query, department, 6);
+      const semanticCandidates = await getSemanticAtomicCandidates(query, department, env, 8).catch(() => []);
       const criteria = {};
       for (const qa of qaCandidates) {
         criteria[qa.id] = `${qa.tag} — ${qa.answer}`.slice(0, 240);
       }
-      // Merge Vectorize semantic sub-rules first, then client keyword/entity candidates (max 18 KB sub-rules)
+      // Prioritize client lexical/entity candidates first, then merge Vectorize semantic sub-rules (max 22 KB sub-rules)
       let kbCount = 0;
-      for (const sc of semanticCandidates) {
-        if (kbCount >= 18) break;
-        if (!criteria[sc.id]) {
-          criteria[sc.id] = sc.label.slice(0, 240);
-          kbCount++;
-        }
-      }
-      for (const c of candidates) {
-        if (kbCount >= 18) break;
+      for (const c of candidates.slice(0, 14)) {
+        if (kbCount >= 22) break;
         if (!c || typeof c.id !== "string") continue;
         const id = c.id.trim().slice(0, 120);
         const label = typeof c.label === "string" && c.label.trim() ? c.label.trim().slice(0, 240) : id;
@@ -558,7 +551,24 @@ export default {
           kbCount++;
         }
       }
-      criteria["none_of_the_above"] = "Query is unrelated to these clinic guidelines or out of scope";
+      for (const sc of semanticCandidates) {
+        if (kbCount >= 22) break;
+        if (!criteria[sc.id]) {
+          criteria[sc.id] = sc.label.slice(0, 240);
+          kbCount++;
+        }
+      }
+      for (const c of candidates.slice(14)) {
+        if (kbCount >= 22) break;
+        if (!c || typeof c.id !== "string") continue;
+        const id = c.id.trim().slice(0, 120);
+        const label = typeof c.label === "string" && c.label.trim() ? c.label.trim().slice(0, 240) : id;
+        if (id && !criteria[id]) {
+          criteria[id] = label;
+          kbCount++;
+        }
+      }
+      criteria["none_of_the_above"] = "Query is completely unrelated to healthcare, clinic scheduling, providers, or office policies";
 
       const t0 = Date.now();
       const jevPayload = JSON.stringify({
@@ -603,7 +613,7 @@ export default {
       let confidence = typeof jevData.answers.best_rule?.confidence === "number" ? jevData.answers.best_rule.confidence : 0;
       const probs = jevData.answers.best_rule?.probabilities || {};
 
-      if (bestChoice === "none_of_the_above" && relevanceScore >= 0.70) {
+      if (bestChoice === "none_of_the_above" && relevanceScore >= 0.35) {
         let topAlt = null;
         let topProb = 0;
         for (const [k, v] of Object.entries(probs)) {
@@ -612,15 +622,16 @@ export default {
             topAlt = k;
           }
         }
-        if (topAlt && topProb >= 0.25) {
+        if (topAlt && (topProb >= 0.05 || relevanceScore >= 0.50)) {
           bestChoice = topAlt;
           confidence = topProb;
         }
       }
-      const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.60 || (relevanceScore >= 0.15 && confidence >= 0.45)) && bestChoice !== "none_of_the_above";
+      const isRelevant = (relevanceScore >= 0.30 || confidence >= 0.55 || (relevanceScore >= 0.15 && confidence >= 0.40)) && bestChoice !== "none_of_the_above";
 
+      const isWhQuestion = /^\s*(how|what|when|where|which|who|whom|why)\b/i.test(query);
       let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
-      if (isRelevant && yesNoScore >= 0.6 && criteria[bestChoice]) {
+      if (isRelevant && !isWhQuestion && yesNoScore >= 0.6 && criteria[bestChoice]) {
         const ynPayload = JSON.stringify({
           model: "jev-latest",
           state: `Guideline Rule: ${criteria[bestChoice]}\nUser Yes/No Question: ${query}`,
@@ -1859,11 +1870,11 @@ function getMatchingBackendQAs(query, department, limit = 5) {
   const eligible = BACKEND_QA_BANK.filter(q => q.department === "All" || q.department === department);
   const scored = eligible.map(q => {
     const hay = `${q.tag} ${q.keywords} ${q.answer}`.toLowerCase();
-    let score = 0;
-    for (const t of tokens) if (hay.includes(t)) score += 1;
-    if (q.department === department) score += 0.25;
-    return { q, score };
-  });
+    let tokenHits = 0;
+    for (const t of tokens) if (hay.includes(t)) tokenHits += 1;
+    const score = tokenHits > 0 ? tokenHits + (q.department === department ? 0.5 : 0) : 0;
+    return { q, score, tokenHits };
+  }).filter(x => x.tokenHits >= 1);
   return scored.sort((a, b) => b.score - a.score).slice(0, limit).map(x => x.q);
 }
 
@@ -2040,7 +2051,8 @@ async function getSemanticAtomicCandidates(query, department, env, limit = 10) {
   ).bind(...deptIds).all();
   const rowMap = new Map((results || []).map((r) => [r.id, r]));
 
-  const out = [];
+  const qTokens = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 3);
+  const scoredSubs = [];
   for (const id of deptIds) {
     const r = rowMap.get(id);
     if (!r) continue;
@@ -2048,18 +2060,21 @@ async function getSemanticAtomicCandidates(query, department, env, limit = 10) {
     try { parsedRules = JSON.parse(r.rules || "{}"); } catch {}
     const queueVal = parsedRules.queue || parsedRules.routed_to || "";
     const subs = splitRecordIntoAtomicSubRulesWorker(r);
-    for (const sub of subs) {
+    const cardScored = subs.map(sub => {
+      const hay = `${r.entity || ""} ${sub.text}`.toLowerCase();
+      let s = 0;
+      for (const t of qTokens) if (hay.includes(t)) s += 1;
       const label = [
         r.entity || r.id,
         r.category ? `[${r.category}]` : "",
         queueVal ? `Queue: ${queueVal}` : "",
         sub.text.slice(0, 180),
       ].filter(Boolean).join(" — ");
-      out.push({ id: sub.id, label });
-      if (out.length >= limit) return out;
-    }
+      return { id: sub.id, label, s };
+    }).sort((a, b) => b.s - a.s).slice(0, 2);
+    for (const item of cardScored) scoredSubs.push(item);
   }
-  return out;
+  return scoredSubs.sort((a, b) => b.s - a.s).slice(0, limit).map(({ id, label }) => ({ id, label }));
 }
 
 async function runVectorSearch(query, limit, env, returnMetadata = "none") {
