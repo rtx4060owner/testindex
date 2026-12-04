@@ -4,8 +4,8 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Adam Polinger, MD",
-    "keywords": ["Adam Polinger", "Director of Pediatrics", "Good Samaritan", "newborn", "NB PE", "Wednesday", "5 min", "max 3 siblings", "orange slots", "new patients", "Sally", "Alyssa", "Yiddish", "Hebrew"],
-    "content": "Credentials & Role: MD (Good Samaritan), Director of Pediatrics. Languages: English, Yiddish, Hebrew. Newborn Physicals (NB PE): Wednesdays only in designated NB slots (5 min per newborn); do NOT squeeze newborns into regular slots, and escalate clinical concerns or hospital discharge urgency to Sally or Alyssa. PE Duration: 10 minutes if child is under 2 years. Booking & Sibling Policy: Allows double and triple booking, but capped at a strict maximum of 3 siblings for physicals at a time. Orange Slots: NEVER place physicals in Dr. Polinger's orange, non-templated slots. Hospital Follow-Ups: Add Do-Not-Book (DNB) blocks when booking hospital follow-ups for Dr. Polinger. New Patients / New to Community: Does NOT see new patients unless they are newborns, or unless a newly relocating family has prior approval from Sally.",
+    "keywords": ["Adam Polinger", "Director of Pediatrics", "Good Samaritan", "newborn", "NB PE", "Wednesday", "5 min", "max 3 siblings", "orange slots", "new patients", "Sally", "Alyssa", "Yiddish", "Hebrew", "ingrown toenails", "moloscum", "pandas", "template grid"],
+    "content": "Credentials & Role: MD (Good Samaritan), Director of Pediatrics. Languages: English, Yiddish, Hebrew. Newborn Physicals (NB PE): Wednesdays only in designated NB slots (5 min per newborn); do NOT squeeze newborns into regular slots, and escalate clinical concerns or hospital discharge urgency to Sally or Alyssa. PE Duration & Template Grid: Under 2 yrs = 10m slot; 2+ yrs = 20m slot (Allowed pairings: 2 PEs 2+ = 20m+20m side-by-side; 1 PE 2+ = 20m + two stacked 10m Sick/OV/Pre-Op; 2 Infant PEs <2y = 10m+10m; 3 Sick/OV/Pre-Op = 10m+10m+10m; 1 Sick + 1 Infant PE <2y = 10m+10m). Booking & Sibling Policy: Allows double and triple booking, capped at a strict max of 3 siblings for physicals at a time. Orange Slots: NEVER place physicals in Dr. Polinger's orange, non-templated slots. Hospital Follow-Ups: Add Do-Not-Book (DNB) blocks when booking hospital follow-ups for Dr. Polinger. New Patients / New to Community: Does NOT see new patients unless they are newborns, or unless a newly relocating family has prior approval from Sally/Alyssa. Procedures & Testing: Ingrown toenails (any age); Moloscum removal; Test for pandas.",
     "rules": {
       "hospital": "Good Samaritan",
       "languages": ["English", "Yiddish", "Hebrew"],
@@ -19,8 +19,8 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Dr. Eliezer Frommer, MD",
-    "keywords": ["Eliezer Frommer", "Good Samaritan", "newborn", "NB PE", "Thursday", "20 min", "max 3 siblings", "sick visits", "Yiddish"],
-    "content": "Credentials & Hospital: MD, Good Samaritan. Languages: English, Yiddish. Newborn Physicals (NB PE): Thursday mornings only (20-min pre-templated slots). PE Duration: 10 minutes if child is under 1 year; after 1 year old, PE is 20 minutes. Booking & Sibling Policy: Double-booking allowed for sick visits only (max 8–9 patients per hour), and capped at a strict maximum of 3 siblings for physicals at a time.",
+    "keywords": ["Eliezer Frommer", "Good Samaritan", "newborn", "NB PE", "Thursday", "20 min", "max 3 siblings", "sick visits", "Yiddish", "girls 12", "ingrown toenails", "moloscum", "pandas", "template grid"],
+    "content": "Credentials & Hospital: MD, Good Samaritan. Languages: English, Yiddish. Newborn Physicals (NB PE): Thursday mornings only (20-min pre-templated slots). PE Duration & Template Grid: Newborns = 20m; non-newborn < 1 yr = 10m; 1+ yr = 20m (Allowed pairings: 1 standalone 20m PE; 1 PE 20m + 1 added sibling sick 10m; 2 Sick/OV/Pre-Op 10m+10m; 1 standalone 10m Sick/OV/Pre-Op). Booking & Sibling Policy: Double-booking allowed for sick visits only (max 8–9 patients/hour), capped at a strict max of 3 siblings for physicals at a time. Restrictions & Procedures: Will only see girls up to age 12 for PEs; Ingrown toenails (young children only); Moloscum removal; Test for pandas.",
     "rules": {
       "hospital": "Good Samaritan",
       "languages": ["English", "Yiddish"],
@@ -76,8 +76,8 @@
     "department": "Pediatrics",
     "category": "Primary Care Provider",
     "entity": "Robin Aschkenasy, PA",
-    "keywords": ["Robin Aschkenasy", "PA", "lactation", "1 per line", "sibling sick", "newborn", "Yiddish"],
-    "content": "Credentials: PA. Languages: English, Yiddish. Lactation: Performs lactation appointments (30-min OV) if patient insists on her instead of Maria Riley. Newborn Physicals: Any day, ideally the first appointment of the day. Capacity & Booking Policy: 1 patient per line (schedule siblings on separate lines whenever possible); double appointments permitted only as PE plus sibling sick, or two family-member sick visits.",
+    "keywords": ["Robin Aschkenasy", "PA", "lactation", "1 per line", "sibling sick", "newborn", "Yiddish", "ingrown toenails", "tongue tie", "moloscum"],
+    "content": "Credentials: PA. Languages: English, Yiddish. Lactation: Performs lactation appointments (30-min OV) if patient insists on her instead of Maria Riley. Newborn Physicals: Any day, ideally the first appointment of the day. Capacity & Booking Policy: 1 patient per line (schedule siblings on separate lines whenever possible); double appointments permitted only as PE plus sibling sick, or two family-member sick visits. Procedures: Tongue/Lip Ties (<= 5 weeks from delivery for in-house procedure; > 5 weeks evaluate & refer out); Ingrown toenails (young children only); Moloscum removal.",
     "rules": {
       "languages": ["English", "Yiddish"],
       "capacity": "1 patient/line",
@@ -268,7 +268,7 @@
     "category": "Visit Types",
     "entity": "Physical Exam (PE / PE+SHOTS / PE+fever)",
     "keywords": ["PE", "PE+SHOTS", "PE+fever", "physical exam", "billing alert", "10-minute"],
-    "content": "Pre-Bookable: Yes, routine preventive exam following age milestone frequencies on the 10-minute slot grid. Documentation: Note combination reasons clearly in eCW (e.g., PE+SHOTS, PE+fever) and check Billing Alerts for chronic or extra-time flags.",
+    "content": "Pre-Bookable: Yes, routine preventive exam following age milestone frequencies on the 10-minute slot grid. Age Milestones: Birth–6 wks = NB PE (3–5 days, 1 mo); 6 wks–6 mos = every 2 mos (2, 4, 6 mos); 6 mos–2 yrs = every 3 mos (9, 12, 15, 18, 24 mos); 2.5 yrs (30 mos) = Head Start as needed; Age 3–21 = annually (Managed Care exception: repeat early if birthday + last PE >= 6 mos ago). Documentation: Note combination reasons clearly in eCW (e.g., PE+SHOTS, PE+fever) and check Billing Alerts for chronic or extra-time flags.",
     "rules": {
       "ecw_code": "PE / PE+SHOTS / PE+fever",
       "pre_bookable": true,

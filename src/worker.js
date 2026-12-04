@@ -1498,7 +1498,14 @@ const BACKEND_QA_BANK = [
     department: "Pediatrics",
     tag: "Physical Exam Duration",
     keywords: "pe duration minutes how long physical exam 10 20 30",
-    answer: "PE Duration: Under 1 year = 10 min (Dr. Polinger = 5 min for NB PE); 1 year and older = 20 min; New patients / special-needs = 30 min.",
+    answer: "PE Duration: Under 1 year = 10 min (Dr. Polinger = 5 min for NB PE, 10 min < 2 yrs); 1 year and older = 20 min; New patients / special-needs / Spanish NP = 30 min.",
+  },
+  {
+    id: "qa_pe_milestones",
+    department: "Pediatrics",
+    tag: "Physical Exam (PE) Frequency & Milestones",
+    keywords: "physical exam frequency milestones schedule how often birth 6 weeks 2 months 3 months 30 months head start 3 21 annually managed care birthday",
+    answer: "PE Frequency & Milestones: Birth–6 wks = NB PE (3–5 days, 1 mo) | 6 wks–6 mos = every 2 mos (2, 4, 6 mos) | 6 mos–2 yrs = every 3 mos (9, 12, 15, 18, 24 mos) | 2.5 yrs (30 mos) = Head Start as needed | Age 3–21 = annually (Managed Care early exception: had birthday + last PE >= 6 mos ago).",
   },
   {
     id: "qa_sibling_cap",
