@@ -68,6 +68,10 @@
       right: 0;
       z-index: 30;
       overflow: visible;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(15, 42, 74, 0.08);
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
@@ -79,8 +83,8 @@
       right: 0;
       bottom: 0;
       height: 44px;
-      background: #091D34;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(248, 250, 252, 0.72);
+      border-top: 1px solid rgba(15, 42, 74, 0.06);
       pointer-events: none;
       z-index: 1;
     }
@@ -109,7 +113,7 @@
     #askInput:-webkit-autofill:hover,
     #askInput:-webkit-autofill:focus {
       -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
-      -webkit-text-fill-color: #ffffff !important;
+      -webkit-text-fill-color: #0F2A4A !important;
       transition: background-color 9999s ease-in-out 0s;
     }
 
@@ -330,12 +334,7 @@
   <canvas id="homeHalftoneCanvas" class="hidden fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
 
   <!-- Header -->
-  <header id="appHeader" class="cloud-surface cloud-header border-b border-white/15 shadow-sm">
-    <div class="cloud-layer" aria-hidden="true">
-      <div class="cloud cloud-1"></div>
-      <div class="cloud cloud-2"></div>
-      <div class="cloud cloud-3"></div>
-    </div>
+  <header id="appHeader" class="cloud-header shadow-[0_4px_24px_-8px_rgba(15,42,74,0.08)]">
     <div id="headerInner" class="relative z-10 max-w-[1560px] mx-auto w-full px-4 sm:px-6">
       <!-- Top Row: Logo, Center Spacer (Search floats here), Admin & User -->
       <div id="headerTopBar" class="flex items-center justify-between gap-3 py-3 min-h-[60px]">
@@ -343,10 +342,12 @@
         <div class="flex items-center shrink-0">
           <button onclick="switchSection('home')" title="Aizer Health Home"
             class="flex items-center gap-2.5 shrink-0 cursor-pointer focus:outline-none">
-            <img src="/AizerLogo.avif" alt="Aizer Health" class="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
+            <img src="/AizerLogo.avif" alt="Aizer Health" class="h-8 sm:h-9 w-auto object-contain"
               onerror="this.style.display='none'; document.getElementById('fallbackLogo').classList.remove('hidden');" />
+            <span class="hidden sm:block h-5 w-[1.5px] rounded-full bg-[#0F2A4A]/20" aria-hidden="true"></span>
+            <span class="hidden sm:inline text-sm font-black tracking-tight text-[#0F2A4A]">Knowledge Base</span>
             <div id="fallbackLogo"
-              class="hidden w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-base">
+              class="hidden w-9 h-9 rounded-xl bg-[#0F2A4A] flex items-center justify-center text-white font-bold text-base">
               A</div>
           </button>
         </div>
@@ -354,7 +355,7 @@
         <!-- Right: Admin & User Account -->
         <div class="flex items-center gap-2.5 shrink-0">
           <button id="nav-admin" onclick="switchSection('admin')"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white/90 hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer">
+            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200/90 text-xs font-semibold text-[#0F2A4A] transition whitespace-nowrap shrink-0 cursor-pointer">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round"
                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -364,12 +365,12 @@
 
           <div id="authUserBar" class="hidden relative shrink-0 flex items-center gap-2">
             <button id="authAvatarBtn" type="button" onclick="toggleAuthMenu(event)" title="Account"
-              class="w-9 h-9 rounded-full bg-white text-[#0F2A4A] border border-white/30 flex items-center justify-center overflow-hidden transition focus:outline-none shadow-sm cursor-pointer">
+              class="w-9 h-9 rounded-full bg-[#0F2A4A] text-white border border-slate-200 flex items-center justify-center overflow-hidden transition focus:outline-none shadow-sm cursor-pointer">
               <img id="authUserPic" src="" alt="Account" class="hidden w-full h-full object-cover" />
               <span id="authUserInitial" class="text-sm font-bold uppercase"></span>
             </button>
             <button type="button" onclick="signOutUser()" title="Logout"
-              class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/85 border border-white/20 text-white text-xs font-semibold transition cursor-pointer">
+              class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200/90 text-slate-700 text-xs font-semibold transition cursor-pointer">
               Logout
             </button>
             <div id="authUserMenu"
@@ -391,31 +392,31 @@
 
       <!-- Animated Search Bar (Center in Top Row -> Glides to Right of Tab Row on Scroll) -->
       <div id="headerSearchBox"
-        class="mb-2 md:mb-0 flex items-center h-9 sm:h-10 bg-white/12 backdrop-blur-md border border-white/20 rounded-xl px-2.5 gap-1.5 focus-within:bg-white/18 focus-within:border-white/45 z-20">
+        class="mb-2 md:mb-0 flex items-center h-9 sm:h-10 bg-white border border-slate-200/95 hover:border-slate-300 rounded-full pl-2.5 pr-1 gap-1.5 focus-within:border-[#1565C0] focus-within:ring-3 focus-within:ring-[#1565C0]/10 shadow-[0_4px_16px_-6px_rgba(15,42,74,0.12)] z-20">
         <label for="searchDeptSelect" class="sr-only">Search department</label>
         <select id="searchDeptSelect"
-          class="h-7 max-w-[130px] sm:max-w-[155px] px-2 rounded-lg bg-white/15 hover:bg-white/20 text-white text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
-          <option value="ALL" class="text-slate-900">All</option>
-          <option value="Internal Medicine" class="text-slate-900">Internal Medicine</option>
-          <option value="Acute Care" class="text-slate-900">Acute Care</option>
-          <option value="Behavioral Health" class="text-slate-900">Behavioral Health</option>
-          <option value="Dental" class="text-slate-900">Dental</option>
-          <option value="Pediatrics" class="text-slate-900">Pediatrics</option>
-          <option value="Podiatry" class="text-slate-900">Podiatry</option>
-          <option value="Vision" class="text-slate-900">Vision</option>
-          <option value="Women's Health" class="text-slate-900">Women's Health</option>
+          class="h-7 max-w-[130px] sm:max-w-[155px] px-2 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[#0F2A4A] text-xs font-semibold focus:outline-none cursor-pointer shrink-0">
+          <option value="ALL">All</option>
+          <option value="Internal Medicine">Internal Medicine</option>
+          <option value="Acute Care">Acute Care</option>
+          <option value="Behavioral Health">Behavioral Health</option>
+          <option value="Dental">Dental</option>
+          <option value="Pediatrics">Pediatrics</option>
+          <option value="Podiatry">Podiatry</option>
+          <option value="Vision">Vision</option>
+          <option value="Women's Health">Women's Health</option>
         </select>
         <label for="searchInput" class="sr-only">Search guidelines</label>
         <input id="searchInput" type="search" name="aizer_kb_search" autocomplete="off" autocorrect="off"
           autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
           readonly onfocus="this.removeAttribute('readonly')" placeholder="Search guidelines..."
-          class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder-white/65 px-1.5 focus:outline-none" />
+          class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-slate-800 placeholder-slate-400 px-1.5 focus:outline-none" />
         <button id="clearSearchBtn" onclick="clearSearch()" title="Clear search"
-          class="hidden w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white/90 text-xs font-bold flex items-center justify-center transition shrink-0">
+          class="hidden w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center transition shrink-0">
           &times;
         </button>
         <button onclick="executeSearch()"
-          class="h-7 bg-white/95 hover:bg-white text-[#0F2A4A] text-xs font-semibold px-3 rounded-lg transition shrink-0 shadow-sm cursor-pointer">
+          class="h-7 sm:h-8 bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold px-3.5 rounded-full transition shrink-0 shadow-xs cursor-pointer">
           Search
         </button>
       </div>
@@ -423,28 +424,24 @@
       <!-- Bottom Row: Clean Underline Tab Strip (Always Visible) -->
       <nav class="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar pt-2 min-h-[44px]">
         <button id="nav-home" onclick="switchSection('home')"
-          class="nav-item pb-2.5 border-b-2 border-white text-white text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
-          Home
-        </button>
-        <button id="nav-kb" onclick="switchSection('kb')"
-          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
-          Knowledge Base
-        </button>
-        <button id="nav-assistant" onclick="switchSection('assistant')"
-          class="nav-item inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
-          <span>Ask Jewel</span>
+          class="nav-item inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-[#0F2A4A] text-[#0F2A4A] text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
+          <span>Jewel</span>
           <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2"
             viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
           </svg>
         </button>
+        <button id="nav-kb" onclick="switchSection('kb')"
+          class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          Knowledge Base
+        </button>
         <button id="nav-tree" onclick="switchSection('tree')"
-          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
           Booking Guide
         </button>
         <button id="nav-logs" onclick="switchSection('logs')"
-          class="nav-item pb-2.5 border-b-2 border-transparent text-white/70 hover:text-white text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
           Change Logs
         </button>
       </nav>
@@ -460,30 +457,33 @@
 
     <!-- HOME: HERO PAGE -->
     <section id="section-home"
-      class="content-section hidden min-h-screen flex flex-col items-center justify-center text-center px-4 py-12">
-      <div class="w-full max-w-4xl mx-auto space-y-6">
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-3.5 sm:gap-5">
-          <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 sm:h-14 w-auto object-contain shrink-0" />
-          <span class="hidden sm:block h-10 w-[2px] rounded-full bg-[#0F2A4A]/20 shrink-0" aria-hidden="true"></span>
-          <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-black text-[#0F2A4A] tracking-[-0.035em] leading-none whitespace-nowrap">
+      class="content-section hidden min-h-screen flex flex-col px-2 sm:px-4 pt-3 pb-10">
+      <!-- Floating Top Bar: Nav Links + Compact KB Search -->
+      <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 shrink-0 pb-2">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="switchSection('tree')"
+            class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
+            Booking Guide
+          </button>
+          <button type="button" onclick="switchSection('kb'); switchKbTab('rules');"
+            class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
             Knowledge Base
-          </h1>
+          </button>
         </div>
 
-        <!-- Google-style Home Search -->
-        <div class="max-w-2xl w-full mx-auto pt-1">
-          <div class="flex items-center h-13 sm:h-14 bg-white border border-slate-200/95 hover:border-slate-300 focus-within:border-[#1565C0] focus-within:ring-4 focus-within:ring-[#1565C0]/10 rounded-full pl-5 pr-1.5 gap-2.5 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.14)] transition">
-            <svg class="w-4 h-4 text-slate-400 shrink-0 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="flex-1 sm:flex-initial max-w-md w-full sm:w-[390px] ml-auto">
+          <div class="flex items-center h-9 sm:h-10 bg-white/90 backdrop-blur-md border border-slate-200/95 hover:border-slate-300 focus-within:border-[#1565C0] focus-within:ring-3 focus-within:ring-[#1565C0]/10 rounded-full pl-3.5 pr-1 gap-2 shadow-[0_6px_20px_-8px_rgba(15,42,74,0.14)] transition">
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
             </svg>
             <input id="homeSearchInput" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-              placeholder="Search guidelines, providers, or routing..."
+              placeholder="Search KB, providers..."
               onkeydown="if (event.key === 'Enter') executeHomeSearch()"
-              class="flex-1 min-w-0 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none" />
-            <div class="hidden sm:block h-5 w-px bg-slate-200 shrink-0"></div>
+              class="flex-1 min-w-0 bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none" />
+            <div class="hidden sm:block h-4 w-px bg-slate-200 shrink-0"></div>
             <label for="homeSearchDept" class="sr-only">Filter department</label>
             <select id="homeSearchDept"
-              class="hidden sm:block bg-transparent text-xs font-semibold text-slate-600 focus:outline-none cursor-pointer pr-1 max-w-[125px] truncate">
+              class="hidden sm:block bg-transparent text-[11px] font-semibold text-slate-600 focus:outline-none cursor-pointer pr-0.5 max-w-[96px] truncate">
               <option value="ALL">All Depts</option>
               <option value="Pediatrics">Pediatrics</option>
               <option value="Internal Medicine">Internal Medicine</option>
@@ -495,38 +495,82 @@
               <option value="Behavioral Health">Behavioral Health</option>
             </select>
             <button type="button" onclick="executeHomeSearch()"
-              class="h-10 sm:h-11 px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs sm:text-[13px] font-semibold transition shrink-0 cursor-pointer shadow-sm">
+              class="h-7 sm:h-8 px-3.5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-[11px] font-semibold transition shrink-0 cursor-pointer">
               Search
             </button>
           </div>
         </div>
+      </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
-          <button onclick="switchSection('assistant')"
-            class="h-10 min-w-[138px] px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white font-semibold text-[13px] transition shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
-            <span>Ask Jewel</span>
-          </button>
-          <button onclick="switchSection('tree')"
-            class="h-10 min-w-[138px] px-5 rounded-full bg-white/95 hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-[13px] border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center justify-center cursor-pointer">
-            Booking Guide
-          </button>
-          <button onclick="switchSection('kb'); switchKbTab('rules');"
-            class="h-10 min-w-[138px] px-5 rounded-full bg-white/95 hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-[13px] border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center justify-center cursor-pointer">
-            Knowledge Base
-          </button>
-        </div>
-
-        <!-- Live Changelog -->
-        <div id="homeChangelogPanel"
-          class="hidden max-w-2xl mx-auto mt-8 bg-white border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Recent Policy Updates</h2>
-            </div>
-            <span class="text-[11px] font-mono text-slate-400">Live</span>
+      <!-- Center Hero: Gemini-style Ask Jewel -->
+      <div id="homeHeroBody" class="flex-1 flex flex-col items-center justify-center text-center py-4 sm:py-6">
+        <div class="w-full max-w-3xl mx-auto space-y-4">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-3.5 sm:gap-5">
+            <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 sm:h-14 w-auto object-contain shrink-0" />
+            <span class="hidden sm:block h-10 w-[2px] rounded-full bg-[#0F2A4A]/20 shrink-0" aria-hidden="true"></span>
+            <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-black text-[#0F2A4A] tracking-[-0.035em] leading-none whitespace-nowrap">
+              Knowledge Base
+            </h1>
           </div>
-          <ul id="homeChangelogList" class="divide-y divide-slate-100 text-xs"></ul>
+
+          <!-- Gemini-style Ask Jewel Prompt Box -->
+          <div class="max-w-2xl w-full mx-auto text-left">
+            <div class="bg-white/95 backdrop-blur-md border border-slate-200/95 hover:border-slate-300 focus-within:border-[#1565C0] focus-within:ring-4 focus-within:ring-[#1565C0]/10 rounded-3xl px-5 pt-3.5 pb-2.5 shadow-[0_16px_40px_-14px_rgba(15,42,74,0.16)] transition">
+              <textarea id="homeJewelInput" rows="1" autocomplete="off" spellcheck="true"
+                placeholder="Ask Jewel anything about scheduling, providers, or routing..."
+                oninput="autoResizeHomeJewelInput(this)"
+                onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); executeHomeJewel(); }"
+                class="w-full min-h-[26px] resize-none bg-transparent text-sm sm:text-[15px] text-slate-800 placeholder-slate-400 focus:outline-none leading-relaxed max-h-40"></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 mt-1.5 border-t border-slate-100">
+                <div class="flex items-center min-w-0">
+                  <label for="homeJewelDept" class="sr-only">Select department for Jewel</label>
+                  <select id="homeJewelDept"
+                    onchange="selectedJewelDept = this.value; if (typeof renderJewelDeptSelector === 'function') renderJewelDeptSelector();"
+                    class="h-8 px-3 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/90 text-xs font-semibold text-[#0F2A4A] focus:outline-none cursor-pointer truncate max-w-[165px]">
+                    <option value="Pediatrics">Pediatrics</option>
+                    <option value="Internal Medicine">Internal Medicine</option>
+                    <option value="Women's Health">Women's Health</option>
+                    <option value="Acute Care">Acute Care</option>
+                    <option value="Dental">Dental</option>
+                    <option value="Vision">Vision</option>
+                    <option value="Podiatry">Podiatry</option>
+                    <option value="Behavioral Health">Behavioral Health</option>
+                  </select>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="homeJewelClearBtn" type="button" onclick="clearHomeJewel()"
+                    class="hidden h-9 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition cursor-pointer">
+                    Clear
+                  </button>
+                  <button id="homeJewelBtn" type="button" onclick="executeHomeJewel()"
+                    class="h-9 px-4 sm:px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs sm:text-[13px] font-semibold transition shrink-0 cursor-pointer shadow-sm inline-flex items-center gap-1.5">
+                    <span aria-hidden="true">✦</span>
+                    <span>Ask Jewel</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline Gemini Answer Card -->
+          <div id="homeJewelOutputWrap" class="hidden max-w-2xl w-full mx-auto text-left">
+            <div id="homeJewelOutput" class="space-y-3"></div>
+          </div>
+
+          <!-- Live Changelog -->
+          <div id="homeChangelogPanel"
+            class="hidden max-w-2xl mx-auto mt-6 bg-white border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Recent Policy Updates</h2>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">Live</span>
+            </div>
+            <ul id="homeChangelogList" class="divide-y divide-slate-100 text-xs"></ul>
+          </div>
         </div>
       </div>
     </section>
@@ -557,15 +601,15 @@
         <h1 id="kbHeading" class="text-2xl font-bold text-slate-900 tracking-tight">Pediatrics Knowledge Base
         </h1>
 
-        <div class="inline-flex p-1 bg-slate-200/70 rounded-xl gap-1">
+        <div class="inline-flex p-1 bg-slate-200/70 rounded-full gap-1">
           <button id="kbTabBtn-visits" onclick="switchKbTab('visits')"
-            class="kb-subtab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0F2A4A] text-white transition cursor-pointer">Visit
+            class="kb-subtab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0F2A4A] text-white transition cursor-pointer">Visit
             Types</button>
           <button id="kbTabBtn-rules" onclick="switchKbTab('rules')"
-            class="kb-subtab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Rules
+            class="kb-subtab px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Rules
             &amp; SOPs</button>
           <button id="kbTabBtn-providers" onclick="switchKbTab('providers')"
-            class="kb-subtab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Providers</button>
+            class="kb-subtab px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Providers</button>
         </div>
       </div>
 
@@ -649,18 +693,18 @@
 
     <!-- SECTION 4: ASK JEWEL -->
     <section id="section-assistant"
-      class="content-section hidden max-w-5xl mx-auto pt-[16vh] pb-8 transition-[padding] duration-500 ease-out flex flex-col gap-5">
+      class="content-section hidden max-w-5xl mx-auto pt-[10vh] pb-8 transition-[padding] duration-500 ease-out flex flex-col gap-5">
       <div id="jewelHeroCard"
-        class="cloud-surface relative overflow-hidden border border-white/15 rounded-3xl px-5 sm:px-6 pt-3.5 sm:pt-4 pb-5 sm:pb-6 shadow-[0_24px_60px_-15px_rgba(15,42,74,0.35)] w-full">
-        <canvas id="jewelHalftoneCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+        class="relative overflow-hidden bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-3xl px-5 sm:px-6 pt-4 pb-5 sm:pb-6 shadow-[0_16px_40px_-14px_rgba(15,42,74,0.12)] w-full">
+        <canvas id="jewelHalftoneCanvas" class="hidden" aria-hidden="true"></canvas>
         <div class="relative z-10 space-y-4">
           <div id="jewelDeptSelector"
-            class="flex items-center justify-between gap-2 border-b border-white/15 overflow-x-auto no-scrollbar"></div>
+            class="flex items-center justify-between gap-2 border-b border-slate-200/80 overflow-x-auto no-scrollbar"></div>
 
           <div
-            class="flex items-center h-14 bg-white/10 border border-white/20 rounded-2xl p-1.5 pl-4 gap-3 focus-within:bg-white/15 focus-within:border-white/45 transition">
+            class="flex items-center h-14 bg-slate-50/90 border border-slate-200/95 rounded-full p-1.5 pl-4 gap-3 focus-within:bg-white focus-within:border-[#1565C0] focus-within:ring-4 focus-within:ring-[#1565C0]/10 transition">
             <label for="askInput" class="sr-only">Ask Jewel a question</label>
-            <svg class="w-4 h-4 text-white/70 shrink-0 pointer-events-none" fill="none" stroke="currentColor"
+            <svg class="w-4 h-4 text-slate-400 shrink-0 pointer-events-none" fill="none" stroke="currentColor"
               stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round"
                 d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
@@ -669,45 +713,46 @@
               autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
               readonly onfocus="this.removeAttribute('readonly')"
               placeholder="Ask about Pediatrics eligibility, routing or policies..."
-              class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-white placeholder-white/65 focus:outline-none" />
+              class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:outline-none" />
             <button id="jewelBtn" onclick="executeDecision()"
-              class="h-full bg-white hover:bg-sky-50 text-[#0F2A4A] text-sm font-bold px-6 rounded-xl transition shrink-0 shadow-sm flex items-center justify-center gap-2">
-              <span>Jewel it</span>
+              class="h-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-sm font-semibold px-6 rounded-full transition shrink-0 shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+              <span aria-hidden="true">✦</span>
+              <span>Ask Jewel</span>
             </button>
           </div>
 
           <!-- Live Ask Jewel progress bar -->
           <div id="jewelWorkProgressWrap" class="hidden space-y-1.5 pt-0.5">
-            <div class="flex items-center justify-between text-[11px] text-white/85 font-medium">
+            <div class="flex items-center justify-between text-[11px] text-slate-600 font-medium">
               <span id="jewelWorkProgressText">Searching guidelines...</span>
-              <span id="jewelWorkProgressPct" class="font-mono font-bold">15%</span>
+              <span id="jewelWorkProgressPct" class="font-mono font-bold text-[#0F2A4A]">15%</span>
             </div>
-            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
-              <div id="jewelWorkProgressBar" class="h-full bg-sky-300 transition-all duration-300 ease-out"
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="jewelWorkProgressBar" class="h-full bg-[#1565C0] transition-all duration-300 ease-out"
                 style="width: 15%"></div>
             </div>
           </div>
 
           <!-- One-time non-technical Setup Jewel bar (disappears automatically once set up) -->
-          <div id="jewelSetupCard" class="hidden rounded-2xl bg-white/10 border border-white/20 p-4 space-y-2.5">
+          <div id="jewelSetupCard" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-bold text-white">One-time setup for Jewel</div>
-                <div id="jewelSetupSubtitle" class="text-[11px] text-white/75">Save Jewel on this device so it answers
+                <div class="text-xs font-bold text-[#0F2A4A]">One-time setup for Jewel</div>
+                <div id="jewelSetupSubtitle" class="text-[11px] text-slate-600">Save Jewel on this device so it answers
                   quickly every time you open it.</div>
               </div>
               <button id="jewelSetupBtn" type="button" onclick="runJewelSetup()"
-                class="px-4 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#0F2A4A] text-xs font-bold transition shadow-sm shrink-0 cursor-pointer">
+                class="px-4 py-2 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-bold transition shadow-sm shrink-0 cursor-pointer">
                 Setup Jewel
               </button>
             </div>
             <div id="jewelSetupProgressWrap" class="hidden space-y-1">
-              <div class="flex items-center justify-between text-[11px] text-white/85 font-medium">
+              <div class="flex items-center justify-between text-[11px] text-slate-600 font-medium">
                 <span id="jewelSetupProgressText">Setting up Jewel...</span>
-                <span id="jewelSetupProgressPct" class="font-mono font-bold">0%</span>
+                <span id="jewelSetupProgressPct" class="font-mono font-bold text-[#0F2A4A]">0%</span>
               </div>
-              <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
-                <div id="jewelSetupProgressBar" class="h-full bg-sky-300 transition-all duration-150" style="width: 0%">
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div id="jewelSetupProgressBar" class="h-full bg-[#1565C0] transition-all duration-150" style="width: 0%">
                 </div>
               </div>
             </div>
@@ -1955,10 +2000,10 @@
       if (sameOrder) {
         existingBtns.forEach(btn => {
           const isSelected = btn.dataset.jewelDeptId === selectedJewelDept;
-          btn.className = `inline-flex items-center gap-2 px-2 pb-3 pt-1 text-[13px] whitespace-nowrap shrink-0 transition ${
+          btn.className = `inline-flex items-center gap-2 px-2 pb-3 pt-1 text-[13px] whitespace-nowrap shrink-0 transition cursor-pointer ${
             isSelected
-              ? 'border-b-2 border-white text-white font-semibold'
-              : 'border-b-2 border-transparent text-white/65 hover:text-white'
+              ? 'border-b-2 border-[#0F2A4A] text-[#0F2A4A] font-semibold'
+              : 'border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A]'
           }`;
         });
         return;
@@ -1967,10 +2012,10 @@
       container.innerHTML = activeDepts.map(dept => {
         const isSelected = dept.id === selectedJewelDept;
         const cls = isSelected
-          ? 'border-b-2 border-white text-white font-semibold'
-          : 'border-b-2 border-transparent text-white/65 hover:text-white';
+          ? 'border-b-2 border-[#0F2A4A] text-[#0F2A4A] font-semibold'
+          : 'border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A]';
         return `
-          <button type="button" data-jewel-dept-id="${dept.id}" onclick="selectJewelDepartment('${dept.id}')" class="inline-flex items-center gap-2 px-2 pb-3 pt-1 text-[13px] whitespace-nowrap shrink-0 transition ${cls}">
+          <button type="button" data-jewel-dept-id="${dept.id}" onclick="selectJewelDepartment('${dept.id}')" class="inline-flex items-center gap-2 px-2 pb-3 pt-1 text-[13px] whitespace-nowrap shrink-0 transition cursor-pointer ${cls}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_SVGS[dept.icon]}</svg>
             <span>${escapeHtml(dept.title)}</span>
           </button>`;
@@ -2044,6 +2089,14 @@
     }
 
     function switchSection(section) {
+      if (section === 'assistant') {
+        switchSection('home');
+        setTimeout(() => {
+          const hj = document.getElementById('homeJewelInput');
+          if (hj) hj.focus();
+        }, 60);
+        return;
+      }
       if (activeSection === 'home' && section !== 'home') {
         const homeEl = document.getElementById('section-home');
         if (homeEl && !homeEl.classList.contains('hidden')) {
@@ -2059,20 +2112,22 @@
       clearSearch(false);
       syncHeaderVisibility(section === 'home');
       document.querySelectorAll('.nav-item').forEach(el => {
-        el.classList.remove('border-white', 'text-white', 'font-semibold');
-        el.classList.add('border-transparent', 'text-white/70', 'font-medium');
+        el.classList.remove('border-[#0F2A4A]', 'text-[#0F2A4A]', 'font-semibold');
+        el.classList.add('border-transparent', 'text-slate-500', 'font-medium');
       });
       const adminBtn = document.getElementById('nav-admin');
       if (adminBtn) {
-        adminBtn.classList.toggle('bg-white/25', section === 'admin');
-        adminBtn.classList.toggle('border-white/50', section === 'admin');
-        adminBtn.classList.toggle('bg-white/10', section !== 'admin');
-        adminBtn.classList.toggle('border-white/20', section !== 'admin');
+        adminBtn.classList.toggle('bg-[#0F2A4A]', section === 'admin');
+        adminBtn.classList.toggle('text-white', section === 'admin');
+        adminBtn.classList.toggle('border-[#0F2A4A]', section === 'admin');
+        adminBtn.classList.toggle('bg-slate-100', section !== 'admin');
+        adminBtn.classList.toggle('text-[#0F2A4A]', section !== 'admin');
+        adminBtn.classList.toggle('border-slate-200/90', section !== 'admin');
       }
       const current = document.getElementById(`nav-${section}`);
       if (current && current.classList.contains('nav-item')) {
-        current.classList.remove('border-transparent', 'text-white/70', 'font-medium');
-        current.classList.add('border-white', 'text-white', 'font-semibold');
+        current.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+        current.classList.add('border-[#0F2A4A]', 'text-[#0F2A4A]', 'font-semibold');
       }
       document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
       const targetSection = document.getElementById(`section-${section}`);
@@ -2431,15 +2486,12 @@
     function syncHalftoneSurfaces(section) {
       const inst = ensureHalftoneInstances();
       const homeCanvas = document.getElementById('homeHalftoneCanvas');
-      if (homeCanvas) homeCanvas.classList.toggle('hidden', section !== 'home');
-      if (inst.home) {
-        if (section === 'home') inst.home.start();
-        else inst.home.stop();
+      if (homeCanvas) {
+        homeCanvas.classList.remove('hidden');
+        homeCanvas.style.opacity = section === 'home' ? '1' : '0.48';
       }
-      if (inst.jewel) {
-        if (section === 'assistant') inst.jewel.start();
-        else inst.jewel.stop();
-      }
+      if (inst.home) inst.home.start();
+      if (inst.jewel) inst.jewel.stop();
       if (inst.dept) {
         if (section === 'kb') syncActiveDeptHalftone();
         else inst.dept.stop();
@@ -2642,6 +2694,121 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }).catch(() => { });
+    }
+
+    function autoResizeHomeJewelInput(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+    }
+
+    function setHomeJewelPrompt(text) {
+      const inp = document.getElementById('homeJewelInput');
+      if (!inp) return;
+      inp.value = text;
+      autoResizeHomeJewelInput(inp);
+      executeHomeJewel();
+    }
+
+    function clearHomeJewel() {
+      const inp = document.getElementById('homeJewelInput');
+      const wrap = document.getElementById('homeJewelOutputWrap');
+      const out = document.getElementById('homeJewelOutput');
+      const clearBtn = document.getElementById('homeJewelClearBtn');
+      const hero = document.getElementById('homeHeroBody');
+      if (inp) { inp.value = ''; autoResizeHomeJewelInput(inp); inp.focus(); }
+      if (out) out.innerHTML = '';
+      if (wrap) wrap.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (hero) {
+        hero.classList.add('justify-center');
+        hero.classList.remove('justify-start', 'pt-6', 'sm:pt-8');
+      }
+    }
+
+    async function executeHomeJewel() {
+      const reqId = ++jewelRequestSeq;
+      const inp = document.getElementById('homeJewelInput');
+      const deptSel = document.getElementById('homeJewelDept');
+      const wrap = document.getElementById('homeJewelOutputWrap');
+      const out = document.getElementById('homeJewelOutput');
+      const btn = document.getElementById('homeJewelBtn');
+      const clearBtn = document.getElementById('homeJewelClearBtn');
+      const hero = document.getElementById('homeHeroBody');
+
+      const query = inp ? inp.value.trim() : '';
+      if (!query) {
+        if (inp) inp.focus();
+        return;
+      }
+      if (query.toLowerCase() === 'pluto123') {
+        if (inp) { inp.value = ''; autoResizeHomeJewelInput(inp); }
+        openSkruPopup();
+        return;
+      }
+
+      const rawDept = deptSel ? deptSel.value : (selectedJewelDept || 'Pediatrics');
+      selectedJewelDept = rawDept;
+      const deptName = getDeptDbName(rawDept);
+
+      if (hero) {
+        hero.classList.remove('justify-center');
+        hero.classList.add('justify-start', 'pt-6', 'sm:pt-8');
+      }
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (wrap) wrap.classList.remove('hidden');
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Thinking...</span>`;
+      out.innerHTML = `<div class="text-xs text-slate-500 py-3 flex items-center gap-2"><span class="w-3.5 h-3.5 border-2 border-[#1565C0] border-t-transparent rounded-full animate-spin"></span><span>Checking ${escapeHtml(deptName)} guidelines with Jewel...</span></div>`;
+
+      try {
+        let data;
+        if (JEWEL_USE_JEV_DEFAULT) {
+          try {
+            data = await decideWithJev(query, deptName);
+          } catch (jevErr) {
+            console.warn('[Home Ask Jewel Jev]', jevErr);
+            if (window.aizerClientAI) {
+              data = await window.aizerClientAI.decide(query, deptName, (partial) => {
+                if (reqId !== jewelRequestSeq) return;
+                renderJewelResult(out, partial, deptName);
+              });
+            } else {
+              throw jevErr;
+            }
+          }
+        } else {
+          if (!window.aizerClientAI) throw new Error('Client AI module not ready');
+          data = await window.aizerClientAI.decide(query, deptName, (partial) => {
+            if (reqId !== jewelRequestSeq) return;
+            renderJewelResult(out, partial, deptName);
+          });
+        }
+        if (reqId === jewelRequestSeq) {
+          renderJewelResult(out, data, deptName);
+        }
+        const summary = data.mode === 'unknown'
+          ? (data.unknown?.title || "I don't know")
+          : (data.yes_no_gate?.decision || data.routing_classification?.action || data.direct_fact?.answer || '');
+        const conf = data.mode === 'unknown' ? 0 : (data.answer_verification?.confidence ?? 0);
+        logQueryActivity({
+          query_type: 'jewel',
+          query_text: query,
+          department: deptName,
+          result_mode: data.mode || '',
+          answer_summary: summary,
+          confidence: conf,
+        });
+      } catch {
+        out.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 text-xs">
+            Jewel is currently unavailable. Please use the top KB Search bar or contact IT support.
+          </div>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span aria-hidden="true">✦</span><span>Ask Jewel</span>`;
+      }
     }
 
     function executeHomeSearch() {
@@ -2850,6 +3017,7 @@
     }
 
     function renderJewelResult(out, data, deptName) {
+      const isHomeInline = out && out.id === 'homeJewelOutput';
       if (data.mode === 'unknown') {
         const msg = data.unknown?.message || `I couldn't find a confident match in ${deptName}. Try rephrasing your question with more specific details.`;
         const title = data.unknown?.title || "I don't know the answer based on our guidelines";
@@ -2864,10 +3032,12 @@
           : '';
         out.innerHTML = `
           <div class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
-              <span>Department: <strong class="text-[#1565C0] font-semibold">${escapeHtml(deptName)}</strong></span>
-              <span class="font-mono font-medium px-2.5 py-0.5 rounded-lg border bg-amber-50 border-amber-200 text-amber-800">No Confident Match</span>
-            </div>
+            ${isHomeInline ? '' : `
+              <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+                <span>Department: <strong class="text-[#1565C0] font-semibold">${escapeHtml(deptName)}</strong></span>
+                <span class="font-mono font-medium px-2.5 py-0.5 rounded-lg border bg-amber-50 border-amber-200 text-amber-800">No Confident Match</span>
+              </div>
+            `}
             <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 shadow-sm space-y-1.5">
               <div class="text-base font-bold">${escapeHtml(title)}</div>
               <p class="text-sm leading-relaxed text-amber-900">${escapeHtml(msg)}</p>
@@ -2950,7 +3120,7 @@
         statusBadgeHtml = `<span class="font-mono font-medium px-2.5 py-0.5 rounded-lg border bg-slate-100 border-slate-200 text-slate-600 animate-pulse">Analyzing...</span>`;
       }
 
-      const statusBarHtml = `
+      const statusBarHtml = isHomeInline ? '' : `
         <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
           <span>Department: <strong class="text-[#1565C0] font-semibold">${escapeHtml(deptName)}</strong></span>
           ${statusBadgeHtml}
@@ -3258,7 +3428,7 @@
       out.classList.add('opacity-100', 'translate-y-0');
 
       btn.disabled = true;
-      btn.innerHTML = `<span class="w-4 h-4 border-2 border-[#0F2A4A] border-t-transparent rounded-full animate-spin"></span><span>Thinking...</span>`;
+      btn.innerHTML = `<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Thinking...</span>`;
       setJewelProgress(25, `Evaluating ${deptName} guidelines with Jewel...`);
       out.innerHTML = `<div class="text-sm text-slate-500 py-4">Checking ${escapeHtml(deptName)} rules...</div>`;
 
@@ -3320,7 +3490,7 @@
           </div>`;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Jewel it</span>';
+        btn.innerHTML = '<span aria-hidden="true">✦</span><span>Ask Jewel</span>';
       }
     }
 
@@ -5350,12 +5520,15 @@
     }
 
     function askJewelFromTree(topic) {
-      switchSection('assistant');
-      selectJewelDept('pediatrics');
-      const inp = document.getElementById('askInput');
+      switchSection('home');
+      const deptSel = document.getElementById('homeJewelDept');
+      if (deptSel) deptSel.value = 'Pediatrics';
+      selectedJewelDept = 'Pediatrics';
+      const inp = document.getElementById('homeJewelInput');
       if (inp) {
         inp.value = topic;
-        executeDecision();
+        autoResizeHomeJewelInput(inp);
+        executeHomeJewel();
       }
     }
 
