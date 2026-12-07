@@ -7441,6 +7441,8 @@
       const isMe = targetPlayerId === skruClient.playerId;
 
       if (r.phase === 'peek' && isMe) {
+        const me = r.players.find(p => p.id === skruClient.playerId);
+        if (me?.readyPeek) return;
         return skruAction({ action: 'peek_init', cardIndex: idx });
       }
       if (skruClient.uiMode === 'basra') {
@@ -7451,6 +7453,7 @@
       }
       const ab = r.pendingAbility;
       if (ab && ab.playerId === skruClient.playerId) {
+        if (ab.awaitingConfirm) return;
         if (ab.type === 'peek_own' && isMe) {
           return skruAction({ action: 'ability_resolve', targetIndex: idx });
         }
@@ -7646,19 +7649,27 @@
 
       let statusBanner = '';
       if (r.phase === 'peek') {
-        statusBanner = `Tap 2 of your cards to peek (${me?.peekCount || 0}/2).`;
+        statusBanner = me?.readyPeek
+          ? 'Ready! Waiting for other players...'
+          : (me?.peekCount || 0) >= 2
+            ? 'Cards revealed! Click Ready to keep going.'
+            : `Tap 2 cards to peek (${me?.peekCount || 0}/2), then click Ready.`;
       } else if (r.phase === 'round_end' || r.phase === 'match_end') {
         statusBanner = r.phase === 'match_end' ? 'Match Over! Lowest score wins.' : `Round ${r.round} Over!`;
       } else if (myAbility) {
-        const abHints = {
-          peek_own: 'Power: Tap 1 of YOUR cards to peek.',
-          peek_opp: 'Power: Tap 1 OPPONENT card to peek.',
-          kab_dayer: "Ka'b Dayer: Tap 1 card per player.",
-          khod_w_hat: skruClient.tempOwnIdx === null ? 'Khod w Hat: Tap YOUR card, then OPPONENT card.' : 'Now tap an OPPONENT card!',
-          khod_bas: skruClient.tempOwnIdx === null ? 'Khod Bas: Tap YOUR card to give, or OPPONENT to +1.' : 'Tap target OPPONENT!',
-          el_basra: 'El-Basra: Tap 1 of YOUR cards to burn!',
-        };
-        statusBanner = abHints[myAbility.type] || 'Resolve Power Card.';
+        if (myAbility.awaitingConfirm) {
+          statusBanner = 'Card(s) revealed! Click Ready to keep going.';
+        } else {
+          const abHints = {
+            peek_own: 'Power: Tap 1 of YOUR cards to peek.',
+            peek_opp: 'Power: Tap 1 OPPONENT card to peek.',
+            kab_dayer: "Ka'b Dayer: Tap 1 card per player.",
+            khod_w_hat: skruClient.tempOwnIdx === null ? 'Khod w Hat: Tap YOUR card, then OPPONENT card.' : 'Now tap an OPPONENT card!',
+            khod_bas: skruClient.tempOwnIdx === null ? 'Khod Bas: Tap YOUR card to give, or OPPONENT to +1.' : 'Tap target OPPONENT!',
+            el_basra: 'El-Basra: Tap 1 of YOUR cards to burn!',
+          };
+          statusBanner = abHints[myAbility.type] || 'Resolve Power Card.';
+        }
       } else if (myDrawn) {
         statusBanner = myDrawn.source === 'draw'
           ? `Drew ${myDrawn.card.label} (${myDrawn.card.value}): Tap your card to Swap, or Discard.`
@@ -7686,18 +7697,31 @@
               ${renderSkruCardTile(r.lastSwap.discardedCard, { size: 'xs' })}
             </div>` : ''}
 
-          ${r.privatePeek ? `
-            <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-amber-900">Peek (${escapeHtml(r.privatePeek.label)}):</span>
-              ${renderSkruCardTile(r.privatePeek.card, { size: 'xs' })}
-            </div>` : ''}
+          ${(r.privatePeek && (r.privatePeek.cards?.length || r.privatePeek.card)) ? (() => {
+            const pkCards = Array.isArray(r.privatePeek.cards) ? r.privatePeek.cards : [r.privatePeek];
+            return `
+              <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-bold text-amber-900">Peeked (${pkCards.map(x => escapeHtml(x.label)).join(', ')})</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${pkCards.map(x => renderSkruCardTile(x.card, { size: 'xs' })).join('')}
+                  ${myAbility?.awaitingConfirm ? `
+                    <button type="button" onclick="skruAction({ action: 'confirm_peek' })"
+                      class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[10px] font-bold cursor-pointer">
+                      Ready
+                    </button>
+                  ` : ''}
+                </div>
+              </div>`;
+          })() : ''}
 
           <!-- Opponents (compact 4 mini cards each) -->
           <div class="space-y-2">
             ${others.map(op => {
               const isTurn = r.phase === 'playing' && r.turnPlayerId === op.id;
               const oppClickable = (skruClient.uiMode === 'basra' && op.id !== r.skruCaller) ||
-                (myAbility && ['peek_opp', 'kab_dayer', 'khod_w_hat', 'khod_bas'].includes(myAbility.type) && op.id !== r.skruCaller);
+                (myAbility && !myAbility.awaitingConfirm && ['peek_opp', 'kab_dayer', 'khod_w_hat', 'khod_bas'].includes(myAbility.type) && op.id !== r.skruCaller);
               return `
                 <div class="bg-slate-50 border ${isTurn ? 'border-[#1565C0] ring-1 ring-[#1565C0]/30' : 'border-slate-200'} rounded-xl p-2 flex items-center justify-between gap-2">
                   <div class="min-w-0">
@@ -7744,7 +7768,13 @@
               ${r.phase === 'peek' && !me?.readyPeek ? `
                 <button type="button" onclick="skruAction({ action: 'peek_ready' })"
                   class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[10px] font-bold cursor-pointer">
-                  End Turn
+                  Ready · Keep Going
+                </button>
+              ` : ''}
+              ${myAbility?.awaitingConfirm ? `
+                <button type="button" onclick="skruAction({ action: 'confirm_peek' })"
+                  class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[10px] font-bold cursor-pointer">
+                  Ready · Keep Going
                 </button>
               ` : ''}
               ${r.phase === 'playing' && !r.drawn && !r.pendingAbility ? `
@@ -7783,10 +7813,10 @@
               </div>
               <div class="flex items-center justify-between gap-1.5">
                 ${me.hand.map((c, idx) => {
-                  const canClick = (r.phase === 'peek' && me.peekCount < 2) ||
+                  const canClick = (r.phase === 'peek' && !me.readyPeek && me.peekCount < 2) ||
                     (myDrawn && myDrawn.playerId === me.id) ||
                     (skruClient.uiMode === 'basra' && me.id !== r.skruCaller) ||
-                    (myAbility && ['peek_own', 'kab_dayer', 'khod_w_hat', 'khod_bas', 'el_basra'].includes(myAbility.type));
+                    (myAbility && !myAbility.awaitingConfirm && ['peek_own', 'kab_dayer', 'khod_w_hat', 'khod_bas', 'el_basra'].includes(myAbility.type));
                   const isSel = skruClient.tempOwnIdx === idx;
                   return renderSkruCardTile(c, { size: 'md', clickable: canClick, highlight: canClick || isSel, onclick: `handleSkruCardClick('${me.id}', ${idx})` });
                 }).join('')}

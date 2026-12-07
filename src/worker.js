@@ -2208,6 +2208,8 @@ function advanceSkruTurn(state) {
 
 function sanitizeSkruStateForPlayer(state, playerId) {
   const revealAll = state.phase === 'round_end' || state.phase === 'match_end';
+  const myPeek = (state.privatePeek && state.privatePeek[playerId]) || null;
+  const peekedList = Array.isArray(myPeek?.cards) ? myPeek.cards : [];
   return {
     code: state.code,
     hostId: state.hostId,
@@ -2219,8 +2221,8 @@ function sanitizeSkruStateForPlayer(state, playerId) {
     drawCount: state.drawPile.length,
     topDiscard: state.discardPile[state.discardPile.length - 1] || null,
     drawn: state.drawn && state.drawn.playerId === playerId ? state.drawn : (state.drawn ? { playerId: state.drawn.playerId, source: state.drawn.source, hidden: true } : null),
-    pendingAbility: state.pendingAbility && state.pendingAbility.playerId === playerId ? state.pendingAbility : (state.pendingAbility ? { playerId: state.pendingAbility.playerId, type: state.pendingAbility.type } : null),
-    privatePeek: (state.privatePeek && state.privatePeek[playerId]) || null,
+    pendingAbility: state.pendingAbility && state.pendingAbility.playerId === playerId ? state.pendingAbility : (state.pendingAbility ? { playerId: state.pendingAbility.playerId, type: state.pendingAbility.type, awaitingConfirm: Boolean(state.pendingAbility.awaitingConfirm) } : null),
+    privatePeek: myPeek,
     lastBasra: state.lastBasra || null,
     lastSwap: state.lastSwap || null,
     log: (state.log || []).slice(0, 8),
@@ -2236,6 +2238,7 @@ function sanitizeSkruStateForPlayer(state, playerId) {
       hand: (p.hand || []).map((c, idx) => {
         if (revealAll) return c;
         if (p.id === playerId && state.phase === 'peek' && (p.peekedInit || []).includes(idx)) return c;
+        if (peekedList.some(pk => pk.targetPlayerId === p.id && pk.cardIndex === idx)) return c;
         return { uid: c.uid, faceDown: true };
       }),
     })),
@@ -2382,15 +2385,11 @@ async function handleSkruRequest(url, request, env, json) {
     const currentTurnPlayer = state.players[state.turnIndex];
 
     if (act === "peek_init" && state.phase === "peek") {
+      if (me.readyPeek) return json({ error: "Already marked ready" }, 400);
       const idx = Number(body.cardIndex);
       if (idx < 0 || idx >= me.hand.length) return json({ error: "Invalid card" }, 400);
       if (!me.peekedInit.includes(idx) && me.peekedInit.length < 2) {
         me.peekedInit.push(idx);
-      }
-      if (me.peekedInit.length >= 2) me.readyPeek = true;
-      if (state.players.every(p => p.readyPeek)) {
-        state.phase = "playing";
-        state.log.unshift(`All players ready! ${state.players[state.turnIndex].name}'s turn.`);
       }
       return await saveRoom();
     }
@@ -2519,8 +2518,16 @@ async function handleSkruRequest(url, request, env, json) {
       return await saveRoom();
     }
 
+    if ((act === "confirm_peek" || act === "end_turn") && state.pendingAbility?.playerId === playerId && state.pendingAbility?.awaitingConfirm) {
+      state.privatePeek[playerId] = null;
+      state.log.unshift(`${me.name} finished peeking.`);
+      advanceSkruTurn(state);
+      return await saveRoom();
+    }
+
     if (act === "ability_resolve" && state.pendingAbility?.playerId === playerId) {
       const ab = state.pendingAbility;
+      if (ab.awaitingConfirm) return json({ error: "Click Ready to continue" }, 400);
       const targetId = String(body.targetPlayerId || playerId);
       const targetPlayer = state.players.find(p => p.id === targetId);
       const tIdx = Number(body.targetIndex);
@@ -2528,25 +2535,34 @@ async function handleSkruRequest(url, request, env, json) {
 
       if (ab.type === "peek_own") {
         if (tIdx < 0 || tIdx >= me.hand.length) return json({ error: "Invalid card" }, 400);
-        state.privatePeek[playerId] = { label: `Your card #${tIdx + 1}`, card: me.hand[tIdx] };
-        advanceSkruTurn(state);
+        state.privatePeek[playerId] = {
+          cards: [{ targetPlayerId: playerId, cardIndex: tIdx, label: `Your card #${tIdx + 1}`, card: me.hand[tIdx] }],
+        };
+        ab.awaitingConfirm = true;
         return await saveRoom();
       }
       if (ab.type === "peek_opp") {
         if (!targetPlayer || targetId === playerId || targetId === state.skruCaller) return json({ error: "Invalid opponent" }, 400);
         if (tIdx < 0 || tIdx >= targetPlayer.hand.length) return json({ error: "Invalid card" }, 400);
-        state.privatePeek[playerId] = { label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] };
-        advanceSkruTurn(state);
+        state.privatePeek[playerId] = {
+          cards: [{ targetPlayerId: targetId, cardIndex: tIdx, label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] }],
+        };
+        ab.awaitingConfirm = true;
         return await saveRoom();
       }
       if (ab.type === "kab_dayer") {
         if (!targetPlayer || (targetId === state.skruCaller && targetId !== playerId)) return json({ error: "Target locked" }, 400);
         if (tIdx < 0 || tIdx >= targetPlayer.hand.length) return json({ error: "Invalid card" }, 400);
-        state.privatePeek[playerId] = { label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] };
-        if (!ab.kabDone.includes(targetId)) ab.kabDone.push(targetId);
+        if (!ab.kabDone.includes(targetId)) {
+          ab.kabDone.push(targetId);
+          const prevCards = Array.isArray(state.privatePeek[playerId]?.cards) ? state.privatePeek[playerId].cards : [];
+          state.privatePeek[playerId] = {
+            cards: [...prevCards, { targetPlayerId: targetId, cardIndex: tIdx, label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] }],
+          };
+        }
         const eligible = state.players.filter(p => p.id !== state.skruCaller || p.id === playerId);
         if (ab.kabDone.length >= eligible.length) {
-          advanceSkruTurn(state);
+          ab.awaitingConfirm = true;
         }
         return await saveRoom();
       }
