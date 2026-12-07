@@ -1546,7 +1546,7 @@
     ];
 
     function getDeptDbName(deptId) {
-      const dept = DEPARTMENTS.find(d => d.id === deptId);
+      const dept = DEPARTMENTS.find(d => d.id === deptId || d.dbName === deptId || d.title === deptId);
       return dept ? dept.dbName : 'Pediatrics';
     }
 
@@ -2747,9 +2747,10 @@
         return;
       }
 
-      const rawDept = deptSel ? deptSel.value : (selectedJewelDept || 'Pediatrics');
-      selectedJewelDept = rawDept;
-      const deptName = getDeptDbName(rawDept);
+      const rawDept = deptSel ? deptSel.value : (selectedJewelDept || 'pediatrics');
+      const matchedDept = DEPARTMENTS.find(d => d.id === rawDept || d.dbName === rawDept || d.title === rawDept);
+      selectedJewelDept = matchedDept ? matchedDept.id : 'pediatrics';
+      const deptName = matchedDept ? matchedDept.dbName : 'Pediatrics';
 
       if (hero) {
         hero.classList.remove('justify-center');
@@ -5523,7 +5524,7 @@
       switchSection('home');
       const deptSel = document.getElementById('homeJewelDept');
       if (deptSel) deptSel.value = 'Pediatrics';
-      selectedJewelDept = 'Pediatrics';
+      selectedJewelDept = 'pediatrics';
       const inp = document.getElementById('homeJewelInput');
       if (inp) {
         inp.value = topic;
