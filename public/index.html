@@ -1138,10 +1138,10 @@
       <div id="logsListContainer" class="space-y-3"></div>
     </section>
 
-    <!-- HIDDEN MINIGAME: SKRU ONLINE (Triggered by searching pluto123) -->
-    <section id="section-skru" class="content-section hidden max-w-6xl mx-auto space-y-5">
-      <div id="skruRoot"></div>
-    </section>
+    <!-- HIDDEN MINIGAME: SKRU ONLINE FLOATING SIDE POPUP (Triggered by searching pluto123) -->
+    <aside id="skruPopup" class="hidden fixed bottom-4 right-4 z-50 w-[390px] max-w-[calc(100vw-24px)] max-h-[84vh] flex flex-col rounded-2xl bg-white border border-slate-200/95 shadow-[0_24px_60px_-15px_rgba(15,42,74,0.38)] overflow-hidden">
+      <div id="skruRoot" class="flex flex-col max-h-[84vh] overflow-hidden"></div>
+    </aside>
 
     <!-- SECTION 5: ADMIN PANEL -->
     <section id="section-admin" class="content-section hidden max-w-5xl mx-auto space-y-6">
@@ -2083,8 +2083,6 @@
       if (section === 'admin') renderAdminList();
       if (section === 'tree') initDecisionTree();
       if (section === 'logs') loadDocChangeLogsPage();
-      if (section === 'skru') initSkruGame();
-      else if (typeof stopSkruPolling === 'function') stopSkruPolling();
       if (typeof syncHalftoneSurfaces === 'function') syncHalftoneSurfaces(section);
     }
 
@@ -2658,7 +2656,7 @@
       }
       if (q.toLowerCase() === 'pluto123') {
         if (homeInp) homeInp.value = '';
-        switchSection('skru');
+        openSkruPopup();
         return;
       }
       runAfterHomeExit(() => {
@@ -2673,7 +2671,7 @@
       if (!query) return;
       if (query.toLowerCase() === 'pluto123') {
         clearSearch(false);
-        switchSection('skru');
+        openSkruPopup();
         return;
       }
       syncHeaderVisibility(false);
@@ -3245,7 +3243,7 @@
       if (!query) return;
       if (query.toLowerCase() === 'pluto123') {
         document.getElementById('askInput').value = '';
-        switchSection('skru');
+        openSkruPopup();
         return;
       }
 
@@ -7253,7 +7251,26 @@
       tempOwnIdx: null,
       error: '',
       showRules: false,
+      isOpen: false,
+      minimized: false,
+      joinCodeDraft: '',
     };
+
+    function openSkruPopup() {
+      const popup = document.getElementById('skruPopup');
+      if (!popup) return;
+      skruClient.isOpen = true;
+      skruClient.minimized = false;
+      popup.classList.remove('hidden');
+      initSkruGame();
+    }
+
+    function closeSkruPopup() {
+      const popup = document.getElementById('skruPopup');
+      if (popup) popup.classList.add('hidden');
+      skruClient.isOpen = false;
+      stopSkruPolling();
+    }
 
     function stopSkruPolling() {
       if (skruClient.pollTimer) {
@@ -7267,14 +7284,13 @@
       skruClient.error = '';
       if (skruClient.roomCode) {
         await refreshSkruRoom();
+        skruClient.pollTimer = setInterval(() => {
+          if (!skruClient.isOpen || !skruClient.roomCode) return stopSkruPolling();
+          refreshSkruRoom(true);
+        }, 1500);
       } else {
-        await refreshSkruLobby();
+        renderSkruGame();
       }
-      skruClient.pollTimer = setInterval(() => {
-        if (activeSection !== 'skru') return stopSkruPolling();
-        if (skruClient.roomCode) refreshSkruRoom(true);
-        else refreshSkruLobby(true);
-      }, 1500);
     }
 
     async function refreshSkruLobby(silent = false) {
@@ -7284,6 +7300,11 @@
         skruClient.openRooms = data.rooms || [];
       } catch (e) {
         if (!silent) skruClient.error = 'Unable to load open rooms.';
+      }
+      const listEl = document.getElementById('skruOpenRoomsList');
+      if (silent && listEl && !skruClient.room && !skruClient.minimized) {
+        listEl.innerHTML = renderSkruOpenRoomsHtml();
+        return;
       }
       renderSkruGame();
     }
@@ -7465,13 +7486,17 @@
 
     function renderSkruCardTile(card, opts = {}) {
       const { clickable = false, highlight = false, onclick = '', size = 'md' } = opts;
-      const dims = size === 'sm' ? 'w-14 h-20 text-xs' : 'w-20 h-28 text-sm';
+      const dims = size === 'xs'
+        ? 'w-9 h-12 text-[10px] rounded-lg'
+        : size === 'sm'
+          ? 'w-14 h-[74px] text-xs rounded-xl'
+          : 'w-[74px] h-24 text-xs rounded-xl';
       if (!card || card.faceDown) {
         return `
           <button type="button" ${clickable ? `onclick="${onclick}"` : 'disabled'}
-            class="${dims} rounded-xl border-2 ${highlight ? 'border-amber-400 ring-2 ring-amber-400/40 animate-pulse' : 'border-white/25'} bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-md ${clickable ? 'cursor-pointer hover:-translate-y-1 transition' : 'cursor-default opacity-95'}">
-            <span class="text-[10px] tracking-widest uppercase text-sky-200">SKRU</span>
-            <span class="text-lg">✦</span>
+            class="${dims} border-2 ${highlight ? 'border-amber-400 ring-2 ring-amber-400/40 animate-pulse' : 'border-white/25'} bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-sm ${clickable ? 'cursor-pointer hover:-translate-y-0.5 transition' : 'cursor-default opacity-95'}">
+            <span class="${size === 'xs' ? 'text-[7px]' : 'text-[9px]'} tracking-widest uppercase text-sky-200">SKRU</span>
+            <span class="${size === 'xs' ? 'text-xs' : 'text-sm'}">✦</span>
           </button>`;
       }
       const isRed = card.kind === 'red_skru';
@@ -7489,11 +7514,26 @@
               : 'bg-white border-slate-300 text-slate-900';
       return `
         <button type="button" ${clickable ? `onclick="${onclick}"` : 'disabled'}
-          class="${dims} rounded-xl border-2 ${bg} p-1.5 flex flex-col items-center justify-between shadow-md ${clickable ? 'cursor-pointer hover:-translate-y-1 transition' : 'cursor-default'}">
-          <span class="text-[9px] font-bold uppercase tracking-tight opacity-70 truncate max-w-full">${escapeHtml(card.kind === 'action' ? 'POWER' : card.kind.replace('_', ' '))}</span>
-          <span class="text-xl font-black leading-none">${escapeHtml(card.badge || String(card.value))}</span>
-          <span class="text-[9px] font-semibold leading-tight text-center line-clamp-2">${escapeHtml(card.label)}</span>
+          class="${dims} border-2 ${bg} p-1 flex flex-col items-center justify-between shadow-sm ${clickable ? 'cursor-pointer hover:-translate-y-0.5 transition' : 'cursor-default'}">
+          ${size === 'xs' ? '' : `<span class="text-[8px] font-bold uppercase tracking-tight opacity-70 truncate max-w-full">${escapeHtml(card.kind === 'action' ? 'POWER' : card.kind.replace('_', ' '))}</span>`}
+          <span class="${size === 'xs' ? 'text-xs my-auto' : 'text-base'} font-black leading-none">${escapeHtml(card.badge || String(card.value))}</span>
+          ${size === 'xs' ? '' : `<span class="text-[8px] font-semibold leading-tight text-center line-clamp-2">${escapeHtml(card.label)}</span>`}
         </button>`;
+    }
+
+    function renderSkruOpenRoomsHtml() {
+      return skruClient.openRooms.length ? skruClient.openRooms.map(rm => `
+        <div class="py-1.5 px-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+          <div class="min-w-0 truncate">
+            <span class="font-bold font-mono text-slate-900">${escapeHtml(rm.code)}</span>
+            <span class="text-slate-500">· ${escapeHtml(rm.hostName)} (${rm.playerCount}/6)</span>
+          </div>
+          <button type="button" onclick="joinSkruRoom('${escapeHtml(rm.code)}')" ${rm.phase !== 'lobby' ? 'disabled' : ''}
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${rm.phase === 'lobby' ? 'bg-[#1565C0] text-white cursor-pointer' : 'bg-slate-200 text-slate-400'}">
+            ${rm.phase === 'lobby' ? 'Join' : 'Live'}
+          </button>
+        </div>
+      `).join('') : `<p class="text-[11px] text-slate-400 text-center py-2">No open tables yet.</p>`;
     }
 
     function renderSkruGame() {
@@ -7501,92 +7541,70 @@
       if (!root) return;
       const r = skruClient.room;
 
+      const headerBar = `
+        <div class="flex items-center justify-between gap-2 bg-[#0F2A4A] text-white px-3.5 py-2.5 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-sky-400/20 text-sky-200 text-[10px] font-bold uppercase tracking-wider shrink-0">Skru</span>
+            <span class="text-xs font-bold truncate">${r ? `Room ${escapeHtml(r.code)} · R${r.round || 0}/4` : 'Online Table'}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="skruClient.showRules = !skruClient.showRules; renderSkruGame();"
+              class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold cursor-pointer">
+              ?
+            </button>
+            ${r ? `<button type="button" onclick="leaveSkruRoom()" class="px-2 py-1 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-[10px] font-semibold cursor-pointer">Leave</button>` : ''}
+            <button type="button" onclick="skruClient.minimized = !skruClient.minimized; renderSkruGame();"
+              class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold cursor-pointer">
+              ${skruClient.minimized ? '▲' : '—'}
+            </button>
+            <button type="button" onclick="closeSkruPopup()"
+              class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer">
+              &times;
+            </button>
+          </div>
+        </div>`;
+
+      if (skruClient.minimized) {
+        root.innerHTML = headerBar;
+        return;
+      }
+
       const rulesDrawer = skruClient.showRules ? `
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-xs text-slate-700 space-y-2">
-          <div class="font-bold text-[#0F2A4A] text-sm">Skru Quick Rules (Lowest Cumulative Score Wins)</div>
-          <p><strong>Values:</strong> Screwdriver = 0, Numbers 1–6 = face value, Green Skru = -1, Red Skru = +20, Power Cards (7/8 Peek Own, 9/10 Peek Opp, Ka'b Dayer, Khod w Hat, Khod Bas, El-Basra) = 10 pts (7 &amp; 8 = 7/8).</p>
-          <p><strong>Basra:</strong> Anytime a card matches the top Discard card, tap <em>Basra!</em> and tap the matching card to drop it immediately (wrong match = +1 penalty card).</p>
-          <p><strong>Skru!:</strong> At the start of your turn, call <em>Skru!</em> to lock your hand and trigger 1 final turn for others. Lowest score = 0 pts; failed call = ×2 penalty.</p>
+        <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-700 space-y-1">
+          <div><strong>Goal:</strong> Lowest cumulative score across 4 rounds wins.</div>
+          <div><strong>Values:</strong> Screwdriver 0, 1–6 face, Green -1, Red +20, Power (7/8 Peek Own, 9/10 Peek Opp, KD/KH/KB/EB) = 10.</div>
+          <div><strong>Basra:</strong> Tap <em>Basra!</em> + matching card anytime. <strong>Skru!:</strong> Call at start of turn to lock hand.</div>
         </div>` : '';
 
-      const headerBar = `
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0F2A4A] text-white rounded-2xl px-5 py-4 shadow-sm">
-          <div class="flex items-center gap-3">
-            <span class="px-2.5 py-1 rounded-lg bg-sky-400/20 text-sky-200 text-xs font-bold tracking-wider uppercase">Secret Table</span>
-            <div>
-              <h1 class="text-lg font-black tracking-tight">Skru Online</h1>
-              <p class="text-[11px] text-white/70">Memory, bluffing &amp; speed &bull; Lowest score wins (4 rounds)</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="skruClient.showRules = !skruClient.showRules; renderSkruGame();"
-              class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition cursor-pointer">
-              ${skruClient.showRules ? 'Hide Rules' : 'Rules'}
-            </button>
-            ${r ? `<button type="button" onclick="leaveSkruRoom()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-xs font-semibold transition cursor-pointer">Leave Room</button>` : ''}
-            <button type="button" onclick="switchSection('home')"
-              class="px-3 py-1.5 rounded-xl bg-white text-[#0F2A4A] hover:bg-sky-50 text-xs font-bold transition cursor-pointer">
-              Exit to KB
-            </button>
-          </div>
-        </div>
-        ${skruClient.error ? `<div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-2.5 text-xs font-semibold">${escapeHtml(skruClient.error)}</div>` : ''}
-        ${rulesDrawer}`;
+      const errBar = skruClient.error
+        ? `<div class="bg-rose-50 border-b border-rose-200 text-rose-800 px-3.5 py-2 text-[11px] font-semibold">${escapeHtml(skruClient.error)}</div>`
+        : '';
 
       if (!r) {
         root.innerHTML = `
-          ${headerBar}
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <h2 class="text-base font-bold text-[#0F2A4A]">Join or Create an Online Table</h2>
-              <div class="space-y-1.5">
-                <label class="text-xs font-semibold text-slate-600">Your Player Name</label>
-                <input id="skruPlayerNameInput" type="text" maxlength="24" value="${escapeHtml(skruClient.playerName)}"
-                  placeholder="Enter your nickname..."
-                  class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
-              </div>
-              <div class="pt-2 border-t border-slate-100 space-y-2">
-                <label class="text-xs font-semibold text-slate-600">Join with Room Code</label>
-                <div class="flex gap-2">
-                  <input id="skruJoinCodeInput" type="text" maxlength="8" placeholder="e.g. SK48A"
-                    class="flex-1 h-10 px-3 rounded-xl border border-slate-200 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
-                  <button type="button" onclick="joinSkruRoom()"
-                    class="px-5 h-10 rounded-xl bg-[#1565C0] hover:bg-[#0F2A4A] text-white text-xs font-bold transition cursor-pointer">
-                    Join
-                  </button>
-                </div>
-              </div>
-              <div class="pt-2 border-t border-slate-100">
-                <button type="button" onclick="createSkruRoom()"
-                  class="w-full h-11 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-bold transition cursor-pointer shadow-sm">
-                  + Create New Online Room
-                </button>
-              </div>
+          ${headerBar}${errBar}${rulesDrawer}
+          <div class="p-3.5 space-y-3 overflow-y-auto text-xs">
+            <div class="space-y-1">
+              <label class="text-[11px] font-semibold text-slate-600">Nickname</label>
+              <input id="skruPlayerNameInput" type="text" maxlength="24" value="${escapeHtml(skruClient.playerName)}"
+                oninput="skruClient.playerName = this.value; localStorage.setItem('skru_player_name', this.value);"
+                placeholder="Enter your name..."
+                class="w-full h-9 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
             </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="text-base font-bold text-[#0F2A4A]">Open Tables</h2>
-                <button type="button" onclick="refreshSkruLobby()" class="text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer">Refresh</button>
-              </div>
-              ${skruClient.openRooms.length ? `
-                <div class="divide-y divide-slate-100">
-                  ${skruClient.openRooms.map(rm => `
-                    <div class="py-2.5 flex items-center justify-between gap-3">
-                      <div>
-                        <div class="text-xs font-bold text-slate-900 font-mono">${escapeHtml(rm.code)} <span class="font-sans font-medium text-slate-500">&bull; Host: ${escapeHtml(rm.hostName)}</span></div>
-                        <div class="text-[11px] text-slate-500">${rm.playerCount}/6 players &bull; ${escapeHtml(rm.phase)}</div>
-                      </div>
-                      <button type="button" onclick="joinSkruRoom('${escapeHtml(rm.code)}')"
-                        ${rm.phase !== 'lobby' ? 'disabled' : ''}
-                        class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${rm.phase === 'lobby' ? 'bg-[#1565C0] hover:bg-[#0F2A4A] text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
-                        ${rm.phase === 'lobby' ? 'Join' : 'In Game'}
-                      </button>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : `<p class="text-xs text-slate-500 py-6 text-center">No open rooms right now. Create one to invite friends!</p>`}
+            <div class="flex gap-2">
+              <input id="skruJoinCodeInput" type="text" maxlength="8" value="${escapeHtml(skruClient.joinCodeDraft || '')}"
+                oninput="skruClient.joinCodeDraft = this.value;"
+                placeholder="Room code..."
+                class="flex-1 h-9 px-3 rounded-xl border border-slate-200 text-xs uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
+              <button type="button" onclick="joinSkruRoom()"
+                class="px-4 h-9 rounded-xl bg-[#1565C0] hover:bg-[#0F2A4A] text-white text-xs font-bold transition cursor-pointer">
+                Join
+              </button>
             </div>
+            <button type="button" onclick="createSkruRoom()"
+              class="w-full h-9 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-bold transition cursor-pointer">
+              + Create New Room
+            </button>
           </div>`;
         return;
       }
@@ -7594,30 +7612,27 @@
       const isHost = r.hostId === skruClient.playerId;
       if (r.phase === 'lobby') {
         root.innerHTML = `
-          ${headerBar}
-          <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm max-w-2xl mx-auto space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          ${headerBar}${errBar}${rulesDrawer}
+          <div class="p-4 space-y-3.5 overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
               <div>
-                <div class="text-xs font-semibold text-slate-500 uppercase">Room Code</div>
-                <div class="text-3xl font-black font-mono text-[#0F2A4A] tracking-widest">${escapeHtml(r.code)}</div>
+                <div class="text-[10px] font-bold uppercase text-slate-400">Room Code</div>
+                <div class="text-xl font-black font-mono text-[#0F2A4A] tracking-widest">${escapeHtml(r.code)}</div>
               </div>
               ${isHost ? `
                 <button type="button" onclick="startSkruRoom()" ${r.players.length < 2 ? 'disabled' : ''}
-                  class="px-6 py-3 rounded-xl text-sm font-bold transition shadow-sm ${r.players.length >= 2 ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
-                  Start Game (${r.players.length}/6)
+                  class="px-4 py-2 rounded-xl text-xs font-bold transition ${r.players.length >= 2 ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                  Start (${r.players.length}/6)
                 </button>
-              ` : `<span class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Waiting for host to press Start...</span>`}
+              ` : `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">Waiting for host...</span>`}
             </div>
-            <div class="space-y-2">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Players at Table</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                ${r.players.map(p => `
-                  <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span class="text-xs font-bold text-slate-800">${escapeHtml(p.name)} ${p.id === skruClient.playerId ? '(You)' : ''}</span>
-                    ${p.id === r.hostId ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0F2A4A] text-white">HOST</span>' : '<span class="text-[10px] font-semibold text-emerald-700">Ready</span>'}
-                  </div>
-                `).join('')}
-              </div>
+            <div class="space-y-1.5">
+              ${r.players.map(p => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                  <span class="font-bold text-slate-800">${escapeHtml(p.name)} ${p.id === skruClient.playerId ? '(You)' : ''}</span>
+                  ${p.id === r.hostId ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0F2A4A] text-white">HOST</span>' : '<span class="text-[10px] font-semibold text-emerald-700">Ready</span>'}
+                </div>
+              `).join('')}
             </div>
           </div>`;
         return;
@@ -7631,148 +7646,157 @@
 
       let statusBanner = '';
       if (r.phase === 'peek') {
-        statusBanner = `Initial Peek: Click up to 2 of your face-down cards to memorize them (${me?.peekCount || 0}/2).`;
+        statusBanner = `Tap 2 of your cards to peek (${me?.peekCount || 0}/2).`;
       } else if (r.phase === 'round_end' || r.phase === 'match_end') {
-        statusBanner = r.phase === 'match_end' ? 'Match Complete! Lowest cumulative score wins.' : `Round ${r.round} Complete!`;
+        statusBanner = r.phase === 'match_end' ? 'Match Over! Lowest score wins.' : `Round ${r.round} Over!`;
       } else if (myAbility) {
         const abHints = {
-          peek_own: 'Power (7/8): Click 1 of YOUR cards to peek.',
-          peek_opp: 'Power (9/10): Click 1 card of any OPPONENT to peek.',
-          kab_dayer: "Ka'b Dayer: Click 1 card from each player to peek.",
-          khod_w_hat: skruClient.tempOwnIdx === null ? 'Khod w Hat: First click 1 of YOUR cards, then click 1 OPPONENT card to blind-swap.' : `Selected your card #${skruClient.tempOwnIdx + 1}. Now click an OPPONENT card!`,
-          khod_bas: skruClient.tempOwnIdx === null ? 'Khod Bas: Click 1 of YOUR cards to give away, OR click an opponent directly to force them +1 draw.' : `Giving your card #${skruClient.tempOwnIdx + 1}. Click an opponent!`,
-          el_basra: 'El-Basra: Click 1 of YOUR cards to burn/discard permanently!',
+          peek_own: 'Power: Tap 1 of YOUR cards to peek.',
+          peek_opp: 'Power: Tap 1 OPPONENT card to peek.',
+          kab_dayer: "Ka'b Dayer: Tap 1 card per player.",
+          khod_w_hat: skruClient.tempOwnIdx === null ? 'Khod w Hat: Tap YOUR card, then OPPONENT card.' : 'Now tap an OPPONENT card!',
+          khod_bas: skruClient.tempOwnIdx === null ? 'Khod Bas: Tap YOUR card to give, or OPPONENT to +1.' : 'Tap target OPPONENT!',
+          el_basra: 'El-Basra: Tap 1 of YOUR cards to burn!',
         };
-        statusBanner = abHints[myAbility.type] || 'Resolve your Power Card.';
+        statusBanner = abHints[myAbility.type] || 'Resolve Power Card.';
       } else if (myDrawn) {
         statusBanner = myDrawn.source === 'draw'
-          ? `You drew ${myDrawn.card.label} (${myDrawn.card.value} pts): Click one of YOUR cards to Swap, or Discard it below.`
-          : `Took ${myDrawn.card.label} from Discard: Click one of YOUR cards to Swap.`;
+          ? `Drew ${myDrawn.card.label} (${myDrawn.card.value}): Tap your card to Swap, or Discard.`
+          : `Took ${myDrawn.card.label}: Tap your card to Swap.`;
       } else if (skruClient.uiMode === 'basra') {
-        statusBanner = 'BASRA MODE: Click the card matching the Discard Pile (false match = +1 penalty card)!';
+        statusBanner = 'BASRA: Tap matching card!';
       } else if (isMyTurn) {
-        statusBanner = 'Your Turn! Draw from Draw Pile, take Discard top card, or call Skru!';
+        statusBanner = 'Your turn! Draw, take Discard, or Call Skru.';
       } else {
         const turnP = r.players.find(p => p.id === r.turnPlayerId);
-        statusBanner = `Waiting for ${turnP ? turnP.name : 'player'}'s move...`;
+        statusBanner = `Waiting for ${turnP ? turnP.name : 'player'}...`;
       }
 
       root.innerHTML = `
-        ${headerBar}
-        <div class="bg-[#E8F2FC] border border-[#C5DCF5] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0F2A4A]">
-          <div>Round ${r.round}/4 &bull; <span class="text-[#1565C0]">${escapeHtml(r.roundModifier)}</span> ${r.skruCaller ? '&bull; <span class="text-rose-600">SKRU CALLED!</span>' : ''}</div>
-          <div>${escapeHtml(statusBanner)}</div>
-        </div>
+        ${headerBar}${errBar}${rulesDrawer}
+        <div class="p-3 space-y-3 overflow-y-auto">
+          <div class="bg-[#E8F2FC] border border-[#C5DCF5] rounded-xl px-3 py-2 text-[11px] font-bold text-[#0F2A4A] flex items-center justify-between gap-2">
+            <span class="truncate">${escapeHtml(statusBanner)}</span>
+            <span class="text-[#1565C0] shrink-0">${escapeHtml(r.roundModifier)}</span>
+          </div>
 
-        ${r.privatePeek ? `
-          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-3">
-            <div class="text-xs font-bold text-amber-900">Secret Peek (${escapeHtml(r.privatePeek.label)}):</div>
-            ${renderSkruCardTile(r.privatePeek.card, { size: 'sm' })}
-          </div>` : ''}
+          ${r.lastSwap ? `
+            <div class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-[#0F2A4A]">
+              <span class="truncate"><strong>${escapeHtml(r.lastSwap.playerName)}</strong> swapped slot #${r.lastSwap.slotIndex + 1} → discarded <strong>${escapeHtml(r.lastSwap.discardedCard?.label || '')}</strong></span>
+              ${renderSkruCardTile(r.lastSwap.discardedCard, { size: 'xs' })}
+            </div>` : ''}
 
-        <!-- Opponents -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          ${others.map(op => {
-            const isTurn = r.phase === 'playing' && r.turnPlayerId === op.id;
-            const oppClickable = (skruClient.uiMode === 'basra' && op.id !== r.skruCaller) ||
-              (myAbility && ['peek_opp', 'kab_dayer', 'khod_w_hat', 'khod_bas'].includes(myAbility.type) && op.id !== r.skruCaller);
-            return `
-              <div class="bg-white border ${isTurn ? 'border-[#1565C0] ring-2 ring-[#1565C0]/20' : 'border-slate-200'} rounded-2xl p-3.5 shadow-sm space-y-2.5">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-slate-900">${escapeHtml(op.name)} ${op.id === r.skruCaller ? '🔒' : ''}</span>
-                  <span class="font-mono text-slate-500">Total: <strong>${op.totalScore}</strong></span>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  ${op.hand.map((c, idx) => renderSkruCardTile(c, { size: 'sm', clickable: oppClickable, highlight: oppClickable, onclick: `handleSkruCardClick('${op.id}', ${idx})` })).join('')}
-                </div>
-              </div>`;
-          }).join('')}
-        </div>
+          ${r.privatePeek ? `
+            <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-amber-900">Peek (${escapeHtml(r.privatePeek.label)}):</span>
+              ${renderSkruCardTile(r.privatePeek.card, { size: 'xs' })}
+            </div>` : ''}
 
-        <!-- Center Table: Draw & Discard + Active Drawn Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-5">
-          <div class="flex items-center gap-4">
-            <div class="text-center space-y-1">
-              <div class="text-[10px] font-bold uppercase text-slate-400">Draw (${r.drawCount})</div>
+          <!-- Opponents (compact 4 mini cards each) -->
+          <div class="space-y-2">
+            ${others.map(op => {
+              const isTurn = r.phase === 'playing' && r.turnPlayerId === op.id;
+              const oppClickable = (skruClient.uiMode === 'basra' && op.id !== r.skruCaller) ||
+                (myAbility && ['peek_opp', 'kab_dayer', 'khod_w_hat', 'khod_bas'].includes(myAbility.type) && op.id !== r.skruCaller);
+              return `
+                <div class="bg-slate-50 border ${isTurn ? 'border-[#1565C0] ring-1 ring-[#1565C0]/30' : 'border-slate-200'} rounded-xl p-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-slate-900 truncate">${escapeHtml(op.name)} ${op.id === r.skruCaller ? '🔒' : ''}</div>
+                    <div class="text-[10px] font-mono text-slate-500">Pts: <strong>${op.totalScore}</strong></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${op.hand.map((c, idx) => renderSkruCardTile(c, { size: 'xs', clickable: oppClickable, highlight: oppClickable, onclick: `handleSkruCardClick('${op.id}', ${idx})` })).join('')}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- Center 2 Cards (Draw & Discard) + Actions -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
               <button type="button" onclick="skruAction({ action: 'draw_pile' })" ${!(isMyTurn && !r.drawn && !r.pendingAbility) ? 'disabled' : ''}
-                class="w-20 h-28 rounded-xl border-2 border-[#0F2A4A] bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-md ${isMyTurn && !r.drawn && !r.pendingAbility ? 'cursor-pointer hover:-translate-y-1 transition ring-2 ring-[#1565C0]/30' : 'opacity-65 cursor-default'}">
-                <span class="text-[10px] text-sky-200">DRAW</span>
-                <span class="text-xl">${r.drawCount}</span>
+                class="w-14 h-[74px] rounded-xl border-2 border-[#0F2A4A] bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-sm ${isMyTurn && !r.drawn && !r.pendingAbility ? 'cursor-pointer hover:-translate-y-0.5 transition ring-2 ring-[#1565C0]/30' : 'opacity-65 cursor-default'}">
+                <span class="text-[8px] text-sky-200">DRAW</span>
+                <span class="text-base">${r.drawCount}</span>
               </button>
-            </div>
-            <div class="text-center space-y-1">
-              <div class="text-[10px] font-bold uppercase text-slate-400">Discard</div>
-              ${renderSkruCardTile(r.topDiscard, { clickable: isMyTurn && !r.drawn && !r.pendingAbility && Boolean(r.topDiscard), onclick: "skruAction({ action: 'draw_discard' })" })}
-            </div>
-            ${myDrawn ? `
-              <div class="pl-4 border-l border-slate-200 flex items-center gap-3">
-                <div>
-                  <div class="text-[10px] font-bold uppercase text-amber-700 mb-1">Drawn Card</div>
-                  ${renderSkruCardTile(myDrawn.card)}
-                </div>
-                <div class="flex flex-col gap-2">
+              ${renderSkruCardTile(r.topDiscard, { size: 'sm', clickable: isMyTurn && !r.drawn && !r.pendingAbility && Boolean(r.topDiscard), onclick: "skruAction({ action: 'draw_discard' })" })}
+              ${myDrawn ? `
+                <div class="pl-2 border-l border-slate-300 flex items-center gap-1.5">
+                  ${renderSkruCardTile(myDrawn.card, { size: 'sm' })}
                   ${myDrawn.source === 'draw' ? `
-                    <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: false })"
-                      class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-                      Discard
-                    </button>
-                    ${myDrawn.card.ability ? `
-                      <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: true })"
-                        class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold cursor-pointer shadow-sm">
-                        Use Power
-                      </button>` : ''}
+                    <div class="flex flex-col gap-1">
+                      <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: false })"
+                        class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[10px] font-bold cursor-pointer">
+                        Drop
+                      </button>
+                      ${myDrawn.card.ability ? `
+                        <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: true })"
+                          class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-[10px] font-bold cursor-pointer">
+                          Power
+                        </button>` : ''}
+                    </div>
                   ` : ''}
                 </div>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 shrink-0">
+              ${r.phase === 'peek' && !me?.readyPeek ? `
+                <button type="button" onclick="skruAction({ action: 'peek_ready' })"
+                  class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] hover:bg-[#173B66] text-white text-[10px] font-bold cursor-pointer">
+                  End Turn
+                </button>
+              ` : ''}
+              ${r.phase === 'playing' && !r.drawn && !r.pendingAbility ? `
+                <button type="button" onclick="skruClient.uiMode = skruClient.uiMode === 'basra' ? null : 'basra'; renderSkruGame();"
+                  class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer ${skruClient.uiMode === 'basra' ? 'bg-amber-500 text-white' : 'bg-amber-50 border border-amber-300 text-amber-900'}">
+                  ⚡ ${skruClient.uiMode === 'basra' ? 'Cancel' : 'Basra!'}
+                </button>
+              ` : ''}
+              ${isMyTurn && !r.drawn && !r.pendingAbility && !r.skruCaller ? `
+                <button type="button" onclick="skruAction({ action: 'call_skru' })"
+                  class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black cursor-pointer">
+                  SKRU!
+                </button>
+              ` : ''}
+              ${isMyTurn && !r.pendingAbility && !(myDrawn && myDrawn.source === 'discard') ? `
+                <button type="button" onclick="skruAction({ action: 'end_turn' })"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-bold cursor-pointer">
+                  End Turn
+                </button>
+              ` : ''}
+              ${(r.phase === 'round_end' || r.phase === 'match_end') && isHost ? `
+                <button type="button" onclick="startSkruRoom()"
+                  class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer">
+                  ${r.phase === 'match_end' ? 'New Match' : `Round ${r.round + 1}`}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Your 4 Cards -->
+          ${me ? `
+            <div class="bg-white border-2 ${isMyTurn ? 'border-[#0F2A4A]' : 'border-slate-200'} rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-black text-[#0F2A4A]">You (${escapeHtml(me.name)}) ${me.id === r.skruCaller ? '🔒' : ''}</span>
+                <span class="font-mono text-slate-600">R: <strong>${me.roundScore}</strong> · Total: <strong>${me.totalScore}</strong></span>
               </div>
-            ` : ''}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5">
-            ${r.phase === 'playing' && !r.drawn && !r.pendingAbility ? `
-              <button type="button" onclick="skruClient.uiMode = skruClient.uiMode === 'basra' ? null : 'basra'; renderSkruGame();"
-                class="px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${skruClient.uiMode === 'basra' ? 'bg-amber-500 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'}">
-                ⚡ ${skruClient.uiMode === 'basra' ? 'Cancel Basra' : 'Basra!'}
-              </button>
-            ` : ''}
-            ${isMyTurn && !r.drawn && !r.pendingAbility && !r.skruCaller ? `
-              <button type="button" onclick="skruAction({ action: 'call_skru' })"
-                class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black tracking-wide transition cursor-pointer shadow-sm">
-                CALL SKRU!
-              </button>
-            ` : ''}
-            ${(r.phase === 'round_end' || r.phase === 'match_end') && isHost ? `
-              <button type="button" onclick="startSkruRoom()"
-                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer shadow-sm">
-                ${r.phase === 'match_end' ? 'Play New 4-Round Match' : `Start Round ${r.round + 1}`}
-              </button>
-            ` : ''}
-          </div>
-        </div>
-
-        <!-- My Hand -->
-        ${me ? `
-          <div class="bg-white border-2 ${isMyTurn ? 'border-[#0F2A4A]' : 'border-slate-200'} rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="text-sm font-black text-[#0F2A4A]">Your Cards (${escapeHtml(me.name)}) ${me.id === r.skruCaller ? '🔒 Locked' : ''}</div>
-              <div class="text-xs font-mono text-slate-600">Round: <strong>${me.roundScore}</strong> &bull; Total: <strong>${me.totalScore}</strong></div>
+              <div class="flex items-center justify-between gap-1.5">
+                ${me.hand.map((c, idx) => {
+                  const canClick = (r.phase === 'peek' && me.peekCount < 2) ||
+                    (myDrawn && myDrawn.playerId === me.id) ||
+                    (skruClient.uiMode === 'basra' && me.id !== r.skruCaller) ||
+                    (myAbility && ['peek_own', 'kab_dayer', 'khod_w_hat', 'khod_bas', 'el_basra'].includes(myAbility.type));
+                  const isSel = skruClient.tempOwnIdx === idx;
+                  return renderSkruCardTile(c, { size: 'md', clickable: canClick, highlight: canClick || isSel, onclick: `handleSkruCardClick('${me.id}', ${idx})` });
+                }).join('')}
+              </div>
             </div>
-            <div class="flex flex-wrap gap-3">
-              ${me.hand.map((c, idx) => {
-                const canClick = (r.phase === 'peek' && me.peekCount < 2) ||
-                  (myDrawn && myDrawn.playerId === me.id) ||
-                  (skruClient.uiMode === 'basra' && me.id !== r.skruCaller) ||
-                  (myAbility && ['peek_own', 'kab_dayer', 'khod_w_hat', 'khod_bas', 'el_basra'].includes(myAbility.type));
-                const isSel = skruClient.tempOwnIdx === idx;
-                return renderSkruCardTile(c, { clickable: canClick, highlight: canClick || isSel, onclick: `handleSkruCardClick('${me.id}', ${idx})` });
-              }).join('')}
-            </div>
-          </div>
-        ` : ''}
+          ` : ''}
 
-        <!-- Log -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 space-y-1">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Table Log</div>
-          ${(r.log || []).map(l => `<div>&bull; ${escapeHtml(l)}</div>`).join('')}
+          <div class="text-[10px] text-slate-500 space-y-0.5 px-1">
+            ${(r.log || []).slice(0, 3).map(l => `<div class="truncate">&bull; ${escapeHtml(l)}</div>`).join('')}
+          </div>
         </div>`;
     }
   </script>

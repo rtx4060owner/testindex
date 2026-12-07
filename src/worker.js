@@ -2155,6 +2155,7 @@ function startSkruRound(state, roundNum) {
   state.finalTurnsLeft = 0;
   state.privatePeek = {};
   state.lastBasra = null;
+  state.lastSwap = null;
   state.log = [`Round ${roundNum} (${state.roundModifier}) started!`];
 }
 
@@ -2221,6 +2222,7 @@ function sanitizeSkruStateForPlayer(state, playerId) {
     pendingAbility: state.pendingAbility && state.pendingAbility.playerId === playerId ? state.pendingAbility : (state.pendingAbility ? { playerId: state.pendingAbility.playerId, type: state.pendingAbility.type } : null),
     privatePeek: (state.privatePeek && state.privatePeek[playerId]) || null,
     lastBasra: state.lastBasra || null,
+    lastSwap: state.lastSwap || null,
     log: (state.log || []).slice(0, 8),
     version: state.version || 1,
     players: state.players.map(p => ({
@@ -2474,7 +2476,31 @@ async function handleSkruRequest(url, request, env, json) {
       const oldCard = me.hand[idx];
       me.hand[idx] = state.drawn.card;
       state.discardPile.push(oldCard);
-      state.log.unshift(`${me.name} swapped a card and discarded ${oldCard.label}.`);
+      state.lastSwap = {
+        playerId,
+        playerName: me.name,
+        slotIndex: idx,
+        discardedCard: oldCard,
+        source: state.drawn.source,
+        takenCard: state.drawn.source === "discard" ? state.drawn.card : null,
+        at: Date.now(),
+      };
+      state.log.unshift(`${me.name} swapped slot #${idx + 1} → discarded ${oldCard.label} (${oldCard.value}).`);
+      advanceSkruTurn(state);
+      return await saveRoom();
+    }
+
+    if (act === "end_turn" && !state.pendingAbility) {
+      if (state.drawn?.playerId === playerId) {
+        if (state.drawn.source === "draw") {
+          state.discardPile.push(state.drawn.card);
+          state.log.unshift(`${me.name} discarded ${state.drawn.card.label} & ended turn.`);
+        } else {
+          return json({ error: "Select a card to swap the Discard card into" }, 400);
+        }
+      } else {
+        state.log.unshift(`${me.name} ended their turn.`);
+      }
       advanceSkruTurn(state);
       return await saveRoom();
     }
