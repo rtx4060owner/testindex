@@ -934,6 +934,10 @@ export default {
       return json({ status: decision === "approve" ? "approved" : "dismissed", id });
     }
 
+    if (url.pathname.startsWith("/skru")) {
+      return await handleSkruRequest(url, request, env, json);
+    }
+
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });
   },
 
@@ -2075,6 +2079,489 @@ async function getSemanticAtomicCandidates(query, department, env, limit = 10) {
     for (const item of cardScored) scoredSubs.push(item);
   }
   return scoredSubs.sort((a, b) => b.s - a.s).slice(0, limit).map(({ id, label }) => ({ id, label }));
+}
+
+// ==========================================
+// 15. SKRU ONLINE MULTIPLAYER ENGINE (D1)
+// ==========================================
+async function ensureSkruTable(env) {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS skru_rooms (
+      code TEXT PRIMARY KEY,
+      state_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      version INTEGER DEFAULT 1
+    )`
+  ).run();
+}
+
+function buildSkruDeck() {
+  const cards = [];
+  let seq = 1;
+  const push = (count, kind, label, value, ability = null, badge = '') => {
+    for (let i = 0; i < count; i++) {
+      cards.push({ uid: `c${seq++}`, kind, label, value, ability, badge });
+    }
+  };
+  push(4, 'screwdriver', 'Screwdriver', 0, null, '0');
+  for (let n = 1; n <= 6; n++) push(4, 'num', String(n), n, null, String(n));
+  push(2, 'action', '7 · Peek Own', 7, 'peek_own', '7');
+  push(2, 'action', '8 · Peek Own', 8, 'peek_own', '8');
+  push(2, 'action', '9 · Peek Opponent', 9, 'peek_opp', '9');
+  push(2, 'action', '10 · Peek Opponent', 10, 'peek_opp', '10');
+  push(2, 'action', "Ka'b Dayer", 10, 'kab_dayer', 'KD');
+  push(2, 'action', 'Khod w Hat', 10, 'khod_w_hat', 'KH');
+  push(2, 'action', 'Khod Bas', 10, 'khod_bas', 'KB');
+  push(2, 'action', 'El-Basra', 10, 'el_basra', 'EB');
+  push(2, 'red_skru', 'Red Skru', 20, null, '+20');
+  push(2, 'green_skru', 'Green Skru', -1, null, '-1');
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+function reshuffleIfNeeded(state) {
+  if (state.drawPile.length === 0 && state.discardPile.length > 1) {
+    const top = state.discardPile.pop();
+    const recycled = state.discardPile.splice(0, state.discardPile.length);
+    for (let i = recycled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [recycled[i], recycled[j]] = [recycled[j], recycled[i]];
+    }
+    state.drawPile = recycled;
+    state.discardPile = [top];
+  }
+}
+
+function startSkruRound(state, roundNum) {
+  const deck = buildSkruDeck();
+  state.round = roundNum;
+  state.roundModifier = roundNum === 2 ? 'Silent Round' : (roundNum === 3 ? 'Blind Round' : (roundNum === 4 ? 'Double Score (×2)' : 'Standard'));
+  state.players.forEach(p => {
+    p.hand = [deck.pop(), deck.pop(), deck.pop(), deck.pop()];
+    p.peekedInit = [];
+    p.readyPeek = roundNum === 3; // Round 3 is Blind Round
+    p.roundScore = 0;
+  });
+  state.discardPile = [deck.pop()];
+  state.drawPile = deck;
+  state.phase = roundNum === 3 ? 'playing' : 'peek';
+  state.turnIndex = (roundNum - 1) % state.players.length;
+  state.drawn = null;
+  state.pendingAbility = null;
+  state.skruCaller = null;
+  state.finalTurnsLeft = 0;
+  state.privatePeek = {};
+  state.lastBasra = null;
+  state.log = [`Round ${roundNum} (${state.roundModifier}) started!`];
+}
+
+function scoreSkruRound(state) {
+  const mult = state.round === 4 ? 2 : 1;
+  const rawTotals = state.players.map(p => ({
+    id: p.id,
+    raw: p.hand.reduce((sum, c) => sum + c.value, 0),
+  }));
+  const minRaw = Math.min(...rawTotals.map(x => x.raw));
+  const callerEntry = rawTotals.find(x => x.id === state.skruCaller);
+  const callerWon = callerEntry && callerEntry.raw === minRaw;
+
+  state.players.forEach(p => {
+    const raw = p.hand.reduce((sum, c) => sum + c.value, 0);
+    let pts = raw * mult;
+    if (state.skruCaller) {
+      if (p.id === state.skruCaller) {
+        pts = callerWon ? 0 : raw * 2 * mult;
+      } else if (!callerWon && raw === minRaw) {
+        pts = 0;
+      }
+    }
+    p.roundScore = pts;
+    p.totalScore = (p.totalScore || 0) + pts;
+  });
+  state.phase = state.round >= 4 ? 'match_end' : 'round_end';
+  state.log.unshift(
+    state.skruCaller
+      ? (callerWon ? `Skru succeeded! Caller scores 0.` : `Skru failed! Caller penalized (×2).`)
+      : `Round ${state.round} scored.`
+  );
+}
+
+function advanceSkruTurn(state) {
+  state.drawn = null;
+  state.pendingAbility = null;
+  if (state.skruCaller) {
+    state.finalTurnsLeft -= 1;
+    if (state.finalTurnsLeft <= 0) {
+      scoreSkruRound(state);
+      return;
+    }
+  }
+  state.turnIndex = (state.turnIndex + 1) % state.players.length;
+  if (state.skruCaller && state.players[state.turnIndex].id === state.skruCaller) {
+    scoreSkruRound(state);
+  }
+}
+
+function sanitizeSkruStateForPlayer(state, playerId) {
+  const revealAll = state.phase === 'round_end' || state.phase === 'match_end';
+  return {
+    code: state.code,
+    hostId: state.hostId,
+    phase: state.phase,
+    round: state.round,
+    roundModifier: state.roundModifier,
+    turnPlayerId: state.players[state.turnIndex]?.id || null,
+    skruCaller: state.skruCaller,
+    drawCount: state.drawPile.length,
+    topDiscard: state.discardPile[state.discardPile.length - 1] || null,
+    drawn: state.drawn && state.drawn.playerId === playerId ? state.drawn : (state.drawn ? { playerId: state.drawn.playerId, source: state.drawn.source, hidden: true } : null),
+    pendingAbility: state.pendingAbility && state.pendingAbility.playerId === playerId ? state.pendingAbility : (state.pendingAbility ? { playerId: state.pendingAbility.playerId, type: state.pendingAbility.type } : null),
+    privatePeek: (state.privatePeek && state.privatePeek[playerId]) || null,
+    lastBasra: state.lastBasra || null,
+    log: (state.log || []).slice(0, 8),
+    version: state.version || 1,
+    players: state.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      totalScore: p.totalScore || 0,
+      roundScore: p.roundScore || 0,
+      readyPeek: Boolean(p.readyPeek),
+      peekCount: (p.peekedInit || []).length,
+      cardCount: (p.hand || []).length,
+      hand: (p.hand || []).map((c, idx) => {
+        if (revealAll) return c;
+        if (p.id === playerId && state.phase === 'peek' && (p.peekedInit || []).includes(idx)) return c;
+        return { uid: c.uid, faceDown: true };
+      }),
+    })),
+  };
+}
+
+async function handleSkruRequest(url, request, env, json) {
+  await ensureSkruTable(env);
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/skru/rooms" && method === "GET") {
+    const cutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const { results } = await env.DB.prepare(
+      "SELECT code, state_json, updated_at FROM skru_rooms WHERE updated_at > ? ORDER BY updated_at DESC LIMIT 20"
+    ).bind(cutoff).all();
+    const rooms = [];
+    for (const r of results || []) {
+      try {
+        const s = JSON.parse(r.state_json);
+        if (!Array.isArray(s.players) || s.players.length === 0) continue;
+        rooms.push({
+          code: s.code,
+          phase: s.phase,
+          round: s.round,
+          hostName: s.players?.[0]?.name || 'Host',
+          playerCount: s.players.length,
+          updatedAt: r.updated_at,
+        });
+      } catch {}
+    }
+    return json({ rooms });
+  }
+
+  if (path === "/skru/room" && method === "GET") {
+    const code = (url.searchParams.get("code") || "").trim().toUpperCase();
+    const playerId = (url.searchParams.get("playerId") || "").trim();
+    const row = await env.DB.prepare("SELECT state_json, version FROM skru_rooms WHERE code = ?").bind(code).first();
+    if (!row) return json({ error: "Room not found" }, 404);
+    const state = JSON.parse(row.state_json);
+    state.version = row.version;
+    return json({ room: sanitizeSkruStateForPlayer(state, playerId) });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const playerId = String(body?.playerId || "").trim().slice(0, 64);
+  const playerName = String(body?.name || "Player").trim().slice(0, 24) || "Player";
+
+  if (path === "/skru/create" && method === "POST") {
+    if (!playerId) return json({ error: "playerId required" }, 400);
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    const state = {
+      code,
+      hostId: playerId,
+      phase: "lobby",
+      round: 0,
+      roundModifier: "Standard",
+      turnIndex: 0,
+      players: [{ id: playerId, name: playerName, totalScore: 0, roundScore: 0, hand: [], peekedInit: [], readyPeek: false }],
+      drawPile: [],
+      discardPile: [],
+      drawn: null,
+      pendingAbility: null,
+      skruCaller: null,
+      finalTurnsLeft: 0,
+      privatePeek: {},
+      log: [`${playerName} created room ${code}.`],
+      version: 1,
+    };
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO skru_rooms (code, state_json, updated_at, version) VALUES (?, ?, ?, 1)")
+      .bind(code, JSON.stringify(state), now).run();
+    return json({ room: sanitizeSkruStateForPlayer(state, playerId) });
+  }
+
+  const code = String(body?.code || "").trim().toUpperCase();
+  if (!code || !playerId) return json({ error: "code and playerId required" }, 400);
+  const row = await env.DB.prepare("SELECT state_json, version FROM skru_rooms WHERE code = ?").bind(code).first();
+  if (!row) return json({ error: "Room not found" }, 404);
+  const state = JSON.parse(row.state_json);
+  state.version = (row.version || 1) + 1;
+
+  const saveRoom = async () => {
+    const now = new Date().toISOString();
+    await env.DB.prepare("UPDATE skru_rooms SET state_json = ?, updated_at = ?, version = ? WHERE code = ?")
+      .bind(JSON.stringify(state), now, state.version, code).run();
+    return json({ room: sanitizeSkruStateForPlayer(state, playerId) });
+  };
+
+  if (path === "/skru/join" && method === "POST") {
+    const existing = state.players.find(p => p.id === playerId);
+    if (existing) {
+      existing.name = playerName;
+      return await saveRoom();
+    }
+    if (state.phase !== "lobby") return json({ error: "Game already started" }, 400);
+    if (state.players.length >= 6) return json({ error: "Room is full (max 6)" }, 400);
+    state.players.push({ id: playerId, name: playerName, totalScore: 0, roundScore: 0, hand: [], peekedInit: [], readyPeek: false });
+    state.log.unshift(`${playerName} joined the table.`);
+    return await saveRoom();
+  }
+
+  if (path === "/skru/leave" && method === "POST") {
+    const idx = state.players.findIndex(p => p.id === playerId);
+    if (idx !== -1) {
+      const leaving = state.players[idx];
+      state.players.splice(idx, 1);
+      if (state.players.length === 0) {
+        await env.DB.prepare("DELETE FROM skru_rooms WHERE code = ?").bind(code).run();
+        return json({ deleted: true, code });
+      }
+      if (state.hostId === playerId) {
+        state.hostId = state.players[0].id;
+      }
+      if (state.turnIndex >= state.players.length) {
+        state.turnIndex = 0;
+      }
+      if (state.players.length < 2 && state.phase !== "lobby") {
+        state.phase = "lobby";
+        state.round = 0;
+      }
+      state.log.unshift(`${leaving.name} left the table.`);
+    }
+    return await saveRoom();
+  }
+
+  if (path === "/skru/start" && method === "POST") {
+    if (state.hostId !== playerId) return json({ error: "Only host can start" }, 403);
+    if (state.players.length < 2) return json({ error: "Need at least 2 players to start" }, 400);
+    const nextRound = state.phase === "match_end" ? 1 : (state.round + 1);
+    if (state.phase === "match_end") {
+      state.players.forEach(p => { p.totalScore = 0; p.roundScore = 0; });
+    }
+    startSkruRound(state, nextRound);
+    return await saveRoom();
+  }
+
+  if (path === "/skru/action" && method === "POST") {
+    const act = body?.action;
+    const me = state.players.find(p => p.id === playerId);
+    if (!me) return json({ error: "Player not in room" }, 403);
+    const currentTurnPlayer = state.players[state.turnIndex];
+
+    if (act === "peek_init" && state.phase === "peek") {
+      const idx = Number(body.cardIndex);
+      if (idx < 0 || idx >= me.hand.length) return json({ error: "Invalid card" }, 400);
+      if (!me.peekedInit.includes(idx) && me.peekedInit.length < 2) {
+        me.peekedInit.push(idx);
+      }
+      if (me.peekedInit.length >= 2) me.readyPeek = true;
+      if (state.players.every(p => p.readyPeek)) {
+        state.phase = "playing";
+        state.log.unshift(`All players ready! ${state.players[state.turnIndex].name}'s turn.`);
+      }
+      return await saveRoom();
+    }
+
+    if (act === "peek_ready" && state.phase === "peek") {
+      me.readyPeek = true;
+      if (state.players.every(p => p.readyPeek)) {
+        state.phase = "playing";
+        state.log.unshift(`All players ready! ${state.players[state.turnIndex].name}'s turn.`);
+      }
+      return await saveRoom();
+    }
+
+    if (act === "basra" && state.phase === "playing" && !state.drawn && !state.pendingAbility) {
+      const targetId = String(body.targetPlayerId || playerId);
+      const targetPlayer = state.players.find(p => p.id === targetId);
+      const idx = Number(body.cardIndex);
+      const top = state.discardPile[state.discardPile.length - 1];
+      if (!targetPlayer || !top || idx < 0 || idx >= targetPlayer.hand.length) {
+        return json({ error: "Invalid Basra target" }, 400);
+      }
+      if (targetId === state.skruCaller) {
+        return json({ error: "Skru caller's cards are locked!" }, 400);
+      }
+      const chosen = targetPlayer.hand[idx];
+      if (chosen.value === top.value) {
+        targetPlayer.hand.splice(idx, 1);
+        state.discardPile.push(chosen);
+        if (targetId !== playerId && me.hand.length > 0) {
+          const giveIdx = Math.min(Math.max(0, Number(body.giveIndex ?? 0)), me.hand.length - 1);
+          const given = me.hand.splice(giveIdx, 1)[0];
+          targetPlayer.hand.splice(idx, 0, given);
+          state.log.unshift(`OPPONENT BASRA! ${me.name} matched ${chosen.label} from ${targetPlayer.name} & swapped in a card.`);
+        } else {
+          state.log.unshift(`BASRA! ${me.name} matched ${chosen.label} and dropped a card!`);
+        }
+        state.lastBasra = { playerId, ok: true, card: chosen, at: Date.now() };
+      } else {
+        reshuffleIfNeeded(state);
+        if (state.drawPile.length > 0) me.hand.push(state.drawPile.pop());
+        state.lastBasra = { playerId, ok: false, card: chosen, at: Date.now() };
+        state.log.unshift(`FALSE BASRA by ${me.name}! (+1 penalty card)`);
+      }
+      return await saveRoom();
+    }
+
+    if (state.phase !== "playing" || currentTurnPlayer?.id !== playerId) {
+      return json({ error: "Not your turn" }, 400);
+    }
+
+    if (act === "call_skru" && !state.drawn && !state.pendingAbility && !state.skruCaller) {
+      state.skruCaller = playerId;
+      state.finalTurnsLeft = state.players.length - 1;
+      state.log.unshift(`SKRU CALLED by ${me.name}! Everyone else gets 1 final turn.`);
+      state.turnIndex = (state.turnIndex + 1) % state.players.length;
+      if (state.finalTurnsLeft <= 0) scoreSkruRound(state);
+      return await saveRoom();
+    }
+
+    if (act === "draw_pile" && !state.drawn && !state.pendingAbility) {
+      reshuffleIfNeeded(state);
+      if (state.drawPile.length === 0) {
+        scoreSkruRound(state);
+        return await saveRoom();
+      }
+      const card = state.drawPile.pop();
+      state.drawn = { playerId, source: "draw", card };
+      state.privatePeek[playerId] = null;
+      return await saveRoom();
+    }
+
+    if (act === "draw_discard" && !state.drawn && !state.pendingAbility) {
+      if (state.discardPile.length === 0) return json({ error: "Discard pile empty" }, 400);
+      const card = state.discardPile.pop();
+      state.drawn = { playerId, source: "discard", card };
+      state.privatePeek[playerId] = null;
+      return await saveRoom();
+    }
+
+    if (act === "swap_drawn" && state.drawn?.playerId === playerId) {
+      const idx = Number(body.cardIndex);
+      if (idx < 0 || idx >= me.hand.length) return json({ error: "Invalid hand index" }, 400);
+      const oldCard = me.hand[idx];
+      me.hand[idx] = state.drawn.card;
+      state.discardPile.push(oldCard);
+      state.log.unshift(`${me.name} swapped a card and discarded ${oldCard.label}.`);
+      advanceSkruTurn(state);
+      return await saveRoom();
+    }
+
+    if (act === "discard_drawn" && state.drawn?.playerId === playerId && state.drawn.source === "draw") {
+      const card = state.drawn.card;
+      state.discardPile.push(card);
+      if (body.activate && card.ability) {
+        state.drawn = null;
+        state.pendingAbility = { playerId, type: card.ability, cardLabel: card.label, kabDone: [] };
+        state.log.unshift(`${me.name} activated ${card.label}!`);
+        return await saveRoom();
+      }
+      state.log.unshift(`${me.name} discarded ${card.label}.`);
+      advanceSkruTurn(state);
+      return await saveRoom();
+    }
+
+    if (act === "ability_resolve" && state.pendingAbility?.playerId === playerId) {
+      const ab = state.pendingAbility;
+      const targetId = String(body.targetPlayerId || playerId);
+      const targetPlayer = state.players.find(p => p.id === targetId);
+      const tIdx = Number(body.targetIndex);
+      const oIdx = Number(body.ownIndex);
+
+      if (ab.type === "peek_own") {
+        if (tIdx < 0 || tIdx >= me.hand.length) return json({ error: "Invalid card" }, 400);
+        state.privatePeek[playerId] = { label: `Your card #${tIdx + 1}`, card: me.hand[tIdx] };
+        advanceSkruTurn(state);
+        return await saveRoom();
+      }
+      if (ab.type === "peek_opp") {
+        if (!targetPlayer || targetId === playerId || targetId === state.skruCaller) return json({ error: "Invalid opponent" }, 400);
+        if (tIdx < 0 || tIdx >= targetPlayer.hand.length) return json({ error: "Invalid card" }, 400);
+        state.privatePeek[playerId] = { label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] };
+        advanceSkruTurn(state);
+        return await saveRoom();
+      }
+      if (ab.type === "kab_dayer") {
+        if (!targetPlayer || (targetId === state.skruCaller && targetId !== playerId)) return json({ error: "Target locked" }, 400);
+        if (tIdx < 0 || tIdx >= targetPlayer.hand.length) return json({ error: "Invalid card" }, 400);
+        state.privatePeek[playerId] = { label: `${targetPlayer.name}'s card #${tIdx + 1}`, card: targetPlayer.hand[tIdx] };
+        if (!ab.kabDone.includes(targetId)) ab.kabDone.push(targetId);
+        const eligible = state.players.filter(p => p.id !== state.skruCaller || p.id === playerId);
+        if (ab.kabDone.length >= eligible.length) {
+          advanceSkruTurn(state);
+        }
+        return await saveRoom();
+      }
+      if (ab.type === "khod_w_hat") {
+        if (!targetPlayer || targetId === playerId || targetId === state.skruCaller) return json({ error: "Invalid opponent" }, 400);
+        if (oIdx < 0 || oIdx >= me.hand.length || tIdx < 0 || tIdx >= targetPlayer.hand.length) return json({ error: "Invalid cards" }, 400);
+        const tmp = me.hand[oIdx];
+        me.hand[oIdx] = targetPlayer.hand[tIdx];
+        targetPlayer.hand[tIdx] = tmp;
+        state.log.unshift(`${me.name} blind-swapped a card with ${targetPlayer.name}.`);
+        advanceSkruTurn(state);
+        return await saveRoom();
+      }
+      if (ab.type === "khod_bas") {
+        if (!targetPlayer || targetId === playerId || targetId === state.skruCaller) return json({ error: "Invalid opponent" }, 400);
+        if (oIdx >= 0 && oIdx < me.hand.length) {
+          const given = me.hand.splice(oIdx, 1)[0];
+          targetPlayer.hand.push(given);
+          state.log.unshift(`${me.name} gave a card to ${targetPlayer.name} (Khod Bas)!`);
+        } else {
+          reshuffleIfNeeded(state);
+          if (state.drawPile.length > 0) targetPlayer.hand.push(state.drawPile.pop());
+          state.log.unshift(`${me.name} forced ${targetPlayer.name} to draw +1 card!`);
+        }
+        advanceSkruTurn(state);
+        return await saveRoom();
+      }
+      if (ab.type === "el_basra") {
+        if (oIdx < 0 || oIdx >= me.hand.length) return json({ error: "Invalid card" }, 400);
+        const burned = me.hand.splice(oIdx, 1)[0];
+        state.discardPile.push(burned);
+        state.log.unshift(`${me.name} burned ${burned.label} (El-Basra)!`);
+        advanceSkruTurn(state);
+        return await saveRoom();
+      }
+    }
+
+    return json({ error: "Invalid action" }, 400);
+  }
+
+  return json({ error: "Unknown Skru endpoint" }, 404);
 }
 
 async function runVectorSearch(query, limit, env, returnMetadata = "none") {

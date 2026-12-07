@@ -118,13 +118,14 @@ class HttpError extends Error {
 }
 
 async function fetchWorkerJson(endpoint, options = {}) {
-  const headers = { ...(options.headers || {}) };
+  const { timeoutMs = 10_000, ...fetchOpts } = options;
+  const headers = { ...(fetchOpts.headers || {}) };
   if (WORKER_API_KEY) headers["X-Worker-Key"] = WORKER_API_KEY;
 
   const res = await fetch(`${CF_WORKER_URL}${endpoint}`, {
-    ...options,
+    ...fetchOpts,
     headers,
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`Worker ${endpoint} responded with ${res.status}`);
   return res.json();
@@ -543,6 +544,7 @@ const server = http.createServer(async (req, res) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body || {}),
+        timeoutMs: 90_000,
       });
       return sendJson(res, 200, data, req);
     }
@@ -554,28 +556,45 @@ const server = http.createServer(async (req, res) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body || {}),
+        timeoutMs: 90_000,
       });
       return sendJson(res, 200, data, req);
     }
 
     if (reqPath === "/api/admin/doc-sync/step" && req.method === "POST") {
       requireAdmin(req);
-      const body = await readJsonBody(req);
+      const body = await readJsonBody(req, 2 * 1024 * 1024);
       const data = await fetchWorkerJson("/doc-sync/step", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        timeoutMs: 90_000,
       });
       return sendJson(res, 200, data, req);
     }
 
     if (reqPath === "/api/admin/doc-sync/resolve" && req.method === "POST") {
       requireAdmin(req);
-      const body = await readJsonBody(req);
+      const body = await readJsonBody(req, 2 * 1024 * 1024);
       const data = await fetchWorkerJson("/doc-sync/resolve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        timeoutMs: 90_000,
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath.startsWith("/api/skru/")) {
+      const workerPath = req.url.replace(/^\/api/, "");
+      if (req.method === "GET") {
+        return sendJson(res, 200, await fetchWorkerJson(workerPath), req);
+      }
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson(workerPath, {
+        method: req.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
       });
       return sendJson(res, 200, data, req);
     }

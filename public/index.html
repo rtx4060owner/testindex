@@ -132,6 +132,11 @@
       display: none;
     }
 
+    .dept-card-media {
+      position: relative;
+      overflow: hidden;
+    }
+
     .dept-card--active .dept-card-media {
       background: radial-gradient(circle at 20% 20%, #E0EEFD 0%, #EDF5FE 100%);
     }
@@ -142,6 +147,7 @@
 
     .dept-icon-tile {
       position: absolute;
+      z-index: 2;
       inset: 50% auto auto 50%;
       transform: translate(-50%, -50%);
       width: 74px;
@@ -237,6 +243,28 @@
       }
     }
 
+    #section-home,
+    #homeHalftoneCanvas {
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  -webkit-mask-position 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  mask-position 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-size: 100% 240%;
+      mask-size: 100% 240%;
+      -webkit-mask-position: 0% 0%;
+      mask-position: 0% 0%;
+    }
+
+    .home-exit-up {
+      opacity: 0 !important;
+      transform: translateY(-28px) scale(0.985) !important;
+      -webkit-mask-position: 0% 100% !important;
+      mask-position: 0% 100% !important;
+      pointer-events: none;
+    }
+
     .section-enter {
       animation: sectionEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
@@ -265,6 +293,9 @@
     @media (prefers-reduced-motion: reduce) {
       .section-enter, .kb-dept-switch, .jewel-pop, .cockpit-fade-up {
         animation: none !important;
+      }
+      #section-home, #homeHalftoneCanvas {
+        transition: none !important;
       }
       .dept-card, .cockpit-drawer {
         transition: none !important;
@@ -296,6 +327,7 @@
 </head>
 
 <body class="min-h-screen flex flex-col">
+  <canvas id="homeHalftoneCanvas" class="hidden fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
 
   <!-- Header -->
   <header id="appHeader" class="cloud-surface cloud-header border-b border-white/15 shadow-sm">
@@ -420,7 +452,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <main id="appMain" class="max-w-[1560px] mx-auto w-full flex-1 px-4 sm:px-6 pb-12" style="padding-top: 124px;">
+  <main id="appMain" class="relative z-10 max-w-[1560px] mx-auto w-full flex-1 px-4 sm:px-6 pb-12" style="padding-top: 124px;">
     <div id="loadingIndicator" class="flex items-center gap-3 text-sm text-slate-500 py-12">
       <span class="w-4 h-4 border-2 border-[#1565C0] border-t-transparent rounded-full animate-spin"></span>
       <span>Loading clinical guidelines across all 8 departments...</span>
@@ -428,25 +460,58 @@
 
     <!-- HOME: HERO PAGE -->
     <section id="section-home"
-      class="content-section hidden min-h-[calc(100vh-140px)] flex flex-col items-center justify-center text-center px-4 py-12">
-      <div class="max-w-4xl mx-auto space-y-6">
-        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-          <img src="/AizerLogo.avif" alt="Aizer Health" class="h-14 sm:h-20 w-auto object-contain" />
-          <h1 class="text-4xl sm:text-6xl lg:text-[76px] font-black text-[#0F2A4A] tracking-[-0.04em] leading-none">
+      class="content-section hidden min-h-screen flex flex-col items-center justify-center text-center px-4 py-12">
+      <div class="w-full max-w-4xl mx-auto space-y-6">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-3.5 sm:gap-5">
+          <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 sm:h-14 w-auto object-contain shrink-0" />
+          <span class="hidden sm:block h-10 w-[2px] rounded-full bg-[#0F2A4A]/20 shrink-0" aria-hidden="true"></span>
+          <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-black text-[#0F2A4A] tracking-[-0.035em] leading-none whitespace-nowrap">
             Knowledge Base
           </h1>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+
+        <!-- Google-style Home Search -->
+        <div class="max-w-2xl w-full mx-auto pt-1">
+          <div class="flex items-center h-13 sm:h-14 bg-white border border-slate-200/95 hover:border-slate-300 focus-within:border-[#1565C0] focus-within:ring-4 focus-within:ring-[#1565C0]/10 rounded-full pl-5 pr-1.5 gap-2.5 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.14)] transition">
+            <svg class="w-4 h-4 text-slate-400 shrink-0 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input id="homeSearchInput" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              placeholder="Search guidelines, providers, or routing..."
+              onkeydown="if (event.key === 'Enter') executeHomeSearch()"
+              class="flex-1 min-w-0 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none" />
+            <div class="hidden sm:block h-5 w-px bg-slate-200 shrink-0"></div>
+            <label for="homeSearchDept" class="sr-only">Filter department</label>
+            <select id="homeSearchDept"
+              class="hidden sm:block bg-transparent text-xs font-semibold text-slate-600 focus:outline-none cursor-pointer pr-1 max-w-[125px] truncate">
+              <option value="ALL">All Depts</option>
+              <option value="Pediatrics">Pediatrics</option>
+              <option value="Internal Medicine">Internal Medicine</option>
+              <option value="Women's Health">Women's Health</option>
+              <option value="Acute Care">Acute Care</option>
+              <option value="Dental">Dental</option>
+              <option value="Vision">Vision</option>
+              <option value="Podiatry">Podiatry</option>
+              <option value="Behavioral Health">Behavioral Health</option>
+            </select>
+            <button type="button" onclick="executeHomeSearch()"
+              class="h-10 sm:h-11 px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs sm:text-[13px] font-semibold transition shrink-0 cursor-pointer shadow-sm">
+              Search
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
           <button onclick="switchSection('assistant')"
-            class="px-6 py-3 rounded-full bg-[#0F2A4A] hover:bg-[#173B66] text-white font-semibold text-sm transition shadow-sm flex items-center gap-2">
+            class="h-10 min-w-[138px] px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white font-semibold text-[13px] transition shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
             <span>Ask Jewel</span>
           </button>
           <button onclick="switchSection('tree')"
-            class="px-6 py-3 rounded-full bg-[#1565C0] hover:bg-[#0F2A4A] text-white font-semibold text-sm transition shadow-sm">
+            class="h-10 min-w-[138px] px-5 rounded-full bg-white/95 hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-[13px] border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center justify-center cursor-pointer">
             Booking Guide
           </button>
           <button onclick="switchSection('kb'); switchKbTab('rules');"
-            class="px-6 py-3 rounded-full bg-white hover:bg-slate-50 text-[#0F2A4A] font-semibold text-sm border border-slate-200 transition shadow-sm">
+            class="h-10 min-w-[138px] px-5 rounded-full bg-white/95 hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-[13px] border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center justify-center cursor-pointer">
             Knowledge Base
           </button>
         </div>
@@ -585,9 +650,10 @@
     <!-- SECTION 4: ASK JEWEL -->
     <section id="section-assistant"
       class="content-section hidden max-w-5xl mx-auto pt-[16vh] pb-8 transition-[padding] duration-500 ease-out flex flex-col gap-5">
-      <div
-        class="cloud-surface border border-white/15 rounded-3xl p-6 sm:p-7 shadow-[0_24px_60px_-15px_rgba(15,42,74,0.35)] w-full">
-        <div class="relative z-10 space-y-5">
+      <div id="jewelHeroCard"
+        class="cloud-surface relative overflow-hidden border border-white/15 rounded-3xl px-5 sm:px-6 pt-3.5 sm:pt-4 pb-5 sm:pb-6 shadow-[0_24px_60px_-15px_rgba(15,42,74,0.35)] w-full">
+        <canvas id="jewelHalftoneCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+        <div class="relative z-10 space-y-4">
           <div id="jewelDeptSelector"
             class="flex items-center justify-between gap-2 border-b border-white/15 overflow-x-auto no-scrollbar"></div>
 
@@ -654,6 +720,7 @@
 
     <!-- SECTION: SINGLE-SCREEN BOOKING GUIDE -->
     <section id="section-tree" class="content-section hidden max-w-[1440px] mx-auto space-y-4 cockpit-fade-up">
+      <div id="treeDeptSelector" class="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-slate-200 pb-3"></div>
       <div id="treeCockpitContainer"></div>
     </section>
 
@@ -1069,6 +1136,11 @@
       </div>
 
       <div id="logsListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- HIDDEN MINIGAME: SKRU ONLINE (Triggered by searching pluto123) -->
+    <section id="section-skru" class="content-section hidden max-w-6xl mx-auto space-y-5">
+      <div id="skruRoot"></div>
     </section>
 
     <!-- SECTION 5: ADMIN PANEL -->
@@ -1845,6 +1917,7 @@
           card.classList.toggle('border-slate-200', !isSelected);
           card.classList.toggle('hover:border-slate-300', !isSelected);
         });
+        if (typeof syncActiveDeptHalftone === 'function') syncActiveDeptHalftone();
         return;
       }
 
@@ -1866,6 +1939,7 @@
             </div>
           </article>`;
       }).join('');
+      if (typeof syncActiveDeptHalftone === 'function') syncActiveDeptHalftone();
     }
 
     function renderJewelDeptSelector() {
@@ -1935,9 +2009,55 @@
       }
     }
 
+    function syncHeaderVisibility(isHome) {
+      const header = document.getElementById('appHeader');
+      const main = document.getElementById('appMain');
+      if (header) header.classList.toggle('hidden', isHome);
+      if (main) {
+        main.style.paddingTop = isHome ? '0px' : (header ? `${header.offsetHeight + 16}px` : '124px');
+      }
+    }
+
+    let isTransitioningFromHome = false;
+
+    function runAfterHomeExit(callback) {
+      const homeEl = document.getElementById('section-home');
+      const homeCanvas = document.getElementById('homeHalftoneCanvas');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!homeEl || homeEl.classList.contains('hidden') || reduced) {
+        callback();
+        return;
+      }
+      if (isTransitioningFromHome) return;
+      isTransitioningFromHome = true;
+      void homeEl.offsetWidth;
+      homeEl.classList.add('home-exit-up');
+      if (homeCanvas && !homeCanvas.classList.contains('hidden')) {
+        homeCanvas.classList.add('home-exit-up');
+      }
+      setTimeout(() => {
+        callback();
+        homeEl.classList.remove('home-exit-up');
+        if (homeCanvas) homeCanvas.classList.remove('home-exit-up');
+        isTransitioningFromHome = false;
+      }, 340);
+    }
+
     function switchSection(section) {
+      if (activeSection === 'home' && section !== 'home') {
+        const homeEl = document.getElementById('section-home');
+        if (homeEl && !homeEl.classList.contains('hidden')) {
+          runAfterHomeExit(() => performSwitchSection(section));
+          return;
+        }
+      }
+      performSwitchSection(section);
+    }
+
+    function performSwitchSection(section) {
       activeSection = section;
       clearSearch(false);
+      syncHeaderVisibility(section === 'home');
       document.querySelectorAll('.nav-item').forEach(el => {
         el.classList.remove('border-white', 'text-white', 'font-semibold');
         el.classList.add('border-transparent', 'text-white/70', 'font-medium');
@@ -1963,6 +2083,371 @@
       if (section === 'admin') renderAdminList();
       if (section === 'tree') initDecisionTree();
       if (section === 'logs') loadDocChangeLogsPage();
+      if (section === 'skru') initSkruGame();
+      else if (typeof stopSkruPolling === 'function') stopSkruPolling();
+      if (typeof syncHalftoneSurfaces === 'function') syncHalftoneSurfaces(section);
+    }
+
+    class SimplexNoise3D {
+      constructor(seed = 4281) {
+        this.grad3 = [
+          [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0],
+          [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1],
+          [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
+        ];
+        this.p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) this.p[i] = i;
+        let s = seed >>> 0;
+        const rand = () => {
+          s += 0x6D2B79F5;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          const tmp = this.p[i];
+          this.p[i] = this.p[j];
+          this.p[j] = tmp;
+        }
+        this.perm = new Uint8Array(512);
+        this.permMod12 = new Uint8Array(512);
+        for (let i = 0; i < 512; i++) {
+          this.perm[i] = this.p[i & 255];
+          this.permMod12[i] = this.perm[i] % 12;
+        }
+      }
+
+      noise3D(xin, yin, zin) {
+        const F3 = 1.0 / 3.0;
+        const G3 = 1.0 / 6.0;
+        let n0, n1, n2, n3;
+        const s = (xin + yin + zin) * F3;
+        const i = Math.floor(xin + s);
+        const j = Math.floor(yin + s);
+        const k = Math.floor(zin + s);
+        const t = (i + j + k) * G3;
+        const x0 = xin - (i - t);
+        const y0 = yin - (j - t);
+        const z0 = zin - (k - t);
+        let i1, j1, k1, i2, j2, k2;
+        if (x0 >= y0) {
+          if (y0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+          else if (x0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; }
+          else { i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; }
+        } else {
+          if (y0 < z0) { i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; }
+          else if (x0 < z0) { i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; }
+          else { i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+        }
+        const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+        const x2 = x0 - i2 + 2.0 * G3, y2 = y0 - j2 + 2.0 * G3, z2 = z0 - k2 + 2.0 * G3;
+        const x3 = x0 - 1.0 + 3.0 * G3, y3 = y0 - 1.0 + 3.0 * G3, z3 = z0 - 1.0 + 3.0 * G3;
+        const ii = i & 255, jj = j & 255, kk = k & 255;
+        const gi0 = this.permMod12[ii + this.perm[jj + this.perm[kk]]];
+        const gi1 = this.permMod12[ii + i1 + this.perm[jj + j1 + this.perm[kk + k1]]];
+        const gi2 = this.permMod12[ii + i2 + this.perm[jj + j2 + this.perm[kk + k2]]];
+        const gi3 = this.permMod12[ii + 1 + this.perm[jj + 1 + this.perm[kk + 1]]];
+        let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+        n0 = t0 < 0 ? 0 : (t0 *= t0, t0 * t0 * (this.grad3[gi0][0] * x0 + this.grad3[gi0][1] * y0 + this.grad3[gi0][2] * z0));
+        let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+        n1 = t1 < 0 ? 0 : (t1 *= t1, t1 * t1 * (this.grad3[gi1][0] * x1 + this.grad3[gi1][1] * y1 + this.grad3[gi1][2] * z1));
+        let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+        n2 = t2 < 0 ? 0 : (t2 *= t2, t2 * t2 * (this.grad3[gi2][0] * x2 + this.grad3[gi2][1] * y2 + this.grad3[gi2][2] * z2));
+        let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+        n3 = t3 < 0 ? 0 : (t3 *= t3, t3 * t3 * (this.grad3[gi3][0] * x3 + this.grad3[gi3][1] * y3 + this.grad3[gi3][2] * z3));
+        return 32.0 * (n0 + n1 + n2 + n3);
+      }
+    }
+
+    class HalftoneSurface {
+      constructor(canvas, opts = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.simplex = new SimplexNoise3D(opts.seed || 4281);
+        this.bgColor = opts.bgColor ?? null;
+        this.bgGradient = opts.bgGradient || null;
+        this.rgb = opts.rgb || { r: 21, g: 101, b: 192 };
+        this.gridDensity = opts.gridDensity || 13;
+        this.centerFade = opts.centerFade ?? 1.0;
+        this.verticalFade = opts.verticalFade || 'center';
+        this.clusterDensity = opts.clusterDensity ?? 0.72;
+        this.flowSpeed = opts.flowSpeed ?? 0.75;
+        this.minAlpha = opts.minAlpha ?? 0.02;
+        this.maxAlpha = opts.maxAlpha ?? 0.24;
+        this.hoverTarget = opts.hoverTarget || null;
+        this.pointer = { x: -9999, y: -9999, smoothX: -9999, smoothY: -9999, active: false, strength: 0 };
+        this.width = 0;
+        this.height = 0;
+        this.time = Math.random() * 10;
+        this.running = false;
+        this.rafId = null;
+        this.lastTs = performance.now();
+        this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.bindEvents();
+        this.resize();
+      }
+
+      bindEvents() {
+        const target = this.hoverTarget || this.canvas.parentElement;
+        if (target) {
+          target.addEventListener('mousemove', (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            this.pointer.x = e.clientX - rect.left;
+            this.pointer.y = e.clientY - rect.top;
+            if (!this.pointer.active) {
+              this.pointer.smoothX = this.pointer.x;
+              this.pointer.smoothY = this.pointer.y;
+            }
+            this.pointer.active = true;
+          });
+          target.addEventListener('mouseleave', () => {
+            this.pointer.active = false;
+          });
+        }
+        if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+          this.ro = new ResizeObserver(() => this.resize());
+          this.ro.observe(this.canvas.parentElement);
+        }
+      }
+
+      resize() {
+        const target = this.canvas.parentElement === document.body ? null : this.canvas.parentElement;
+        const rect = target ? target.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = rect.width;
+        this.height = rect.height;
+        this.canvas.width = Math.round(this.width * dpr);
+        this.canvas.height = Math.round(this.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!this.running) this.renderFrame();
+      }
+
+      evaluateCell(px, py) {
+        const nx = px / Math.max(this.width, 1);
+        const ny = py / Math.max(this.height, 1);
+        const sampleX = px * 0.0044;
+        const sampleY = py * 0.0044;
+        const sampleZ = this.time * 0.22;
+        const n1 = this.simplex.noise3D(sampleX, sampleY, sampleZ);
+        const n2 = this.simplex.noise3D(sampleX * 2.15 + 11.3, sampleY * 2.15 - 7.4, sampleZ * 1.35);
+        const combinedNoise = (n1 * 0.72 + n2 * 0.28 + 1.0) * 0.5;
+
+        let intensity = 0;
+        if (this.verticalFade === 'bottom') {
+          // Reference-style bottom-up gradient halftone: clean top, rich dark dither clusters at bottom
+          const bottomBias = Math.pow(Math.max(0, (ny - 0.14) / 0.86), 1.35);
+          const sideBias = Math.pow(Math.abs(nx - 0.5) * 2.0, 2.2) * 0.16;
+          const threshold = 1.0 - (this.clusterDensity * 0.68 + 0.12);
+          let raw = (combinedNoise * 0.75 + bottomBias * 0.75 + sideBias - threshold) / (1.0 - threshold * 0.65);
+          raw = Math.max(0, Math.min(1, raw));
+          intensity = raw * raw * (3.0 - 2.0 * raw);
+          // Fade out cleanly near the top tabs
+          const topClear = Math.min(1.0, Math.max(0.0, (ny - 0.12) / 0.52));
+          intensity *= topClear * topClear * (3.0 - 2.0 * topClear);
+        } else {
+          const edgeBias = Math.pow(Math.abs(ny - 0.5) * 2.0, 1.55);
+          const cornerBoost = Math.pow(Math.abs(nx - 0.5) * 2.0, 2.0) * 0.16;
+          const threshold = 1.0 - (this.clusterDensity * 0.70 + 0.12);
+          let rawCloud = (combinedNoise + edgeBias * 0.34 + cornerBoost - threshold) / (1.0 - threshold * 0.65);
+          rawCloud = Math.max(0, Math.min(1, rawCloud));
+          intensity = rawCloud * rawCloud * (3.0 - 2.0 * rawCloud);
+
+          if (this.centerFade > 0) {
+            const dx = (nx - 0.5) / 0.46;
+            const dy = (ny - 0.5) / 0.38;
+            const ellipseDist = Math.sqrt(dx * dx + dy * dy);
+            const centerMask = Math.min(1.0, Math.max(0.0, (ellipseDist - 0.25) / 0.95));
+            const smoothMask = centerMask * centerMask * (3.0 - 2.0 * centerMask);
+            intensity *= (1.0 - this.centerFade * (1.0 - smoothMask));
+          }
+        }
+
+        if (this.pointer.strength > 0.005) {
+          const dx = px - this.pointer.smoothX;
+          const dy = py - this.pointer.smoothY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const rippleRadius = Math.min(135, Math.max(70, this.width * 0.4));
+          if (dist < rippleRadius) {
+            const falloff = 1.0 - dist / rippleRadius;
+            const smoothFalloff = falloff * falloff * (3.0 - 2.0 * falloff);
+            intensity = Math.min(1.0, intensity + smoothFalloff * 0.55 * this.pointer.strength);
+          }
+        }
+        const baseline = this.verticalFade === 'bottom' ? 0.0 : 0.04 * (1.0 - this.centerFade * 0.65);
+        return Math.max(baseline, Math.min(1.0, intensity));
+      }
+
+      renderFrame() {
+        if (this.width <= 0 || this.height <= 0) return;
+        if (Array.isArray(this.bgGradient) && this.bgGradient.length >= 2) {
+          const grad = this.ctx.createLinearGradient(0, 0, 0, this.height);
+          for (const g of this.bgGradient) grad.addColorStop(g.stop, g.color);
+          this.ctx.fillStyle = grad;
+          this.ctx.fillRect(0, 0, this.width, this.height);
+        } else if (this.bgColor) {
+          this.ctx.fillStyle = this.bgColor;
+          this.ctx.fillRect(0, 0, this.width, this.height);
+        } else {
+          this.ctx.clearRect(0, 0, this.width, this.height);
+        }
+        const spacing = this.gridDensity;
+        const maxCell = Math.max(2, spacing - 2.2);
+        const minCell = Math.max(1.2, spacing * 0.14);
+        const cols = Math.ceil(this.width / spacing) + 1;
+        const rows = Math.ceil(this.height / spacing) + 1;
+        const offsetX = (this.width - (cols - 1) * spacing) * 0.5;
+        const offsetY = (this.height - (rows - 1) * spacing) * 0.5;
+        const { r, g, b } = this.rgb;
+
+        for (let row = 0; row < rows; row++) {
+          const cy = offsetY + row * spacing;
+          for (let col = 0; col < cols; col++) {
+            const cx = offsetX + col * spacing;
+            const intensity = this.evaluateCell(cx, cy);
+            if (intensity <= 0.015) continue;
+            const size = minCell + (maxCell - minCell) * Math.pow(intensity, 1.15);
+            const alpha = Math.min(this.maxAlpha, this.minAlpha + intensity * (this.maxAlpha - this.minAlpha));
+            this.ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+            this.ctx.fillRect(cx - size * 0.5, cy - size * 0.5, size, size);
+          }
+        }
+      }
+
+      start() {
+        this.resize();
+        if (this.reducedMotion) {
+          this.renderFrame();
+          return;
+        }
+        if (this.running) return;
+        this.running = true;
+        this.lastTs = performance.now();
+        const tick = (now) => {
+          if (!this.running) return;
+          const dt = Math.min(0.05, (now - this.lastTs) / 1000);
+          this.lastTs = now;
+          this.time += dt * this.flowSpeed;
+          if (this.pointer.active) {
+            this.pointer.strength += (1.0 - this.pointer.strength) * 0.18;
+            this.pointer.smoothX += (this.pointer.x - this.pointer.smoothX) * 0.22;
+            this.pointer.smoothY += (this.pointer.y - this.pointer.smoothY) * 0.22;
+          } else {
+            this.pointer.strength *= 0.90;
+          }
+          this.renderFrame();
+          this.rafId = requestAnimationFrame(tick);
+        };
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      stop() {
+        this.running = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      }
+    }
+
+    let halftoneInstances = null;
+    function ensureHalftoneInstances() {
+      if (halftoneInstances) return halftoneInstances;
+      const homeCanvas = document.getElementById('homeHalftoneCanvas');
+      const jewelCanvas = document.getElementById('jewelHalftoneCanvas');
+      const deptCanvas = document.createElement('canvas');
+      deptCanvas.id = 'deptActiveHalftoneCanvas';
+      deptCanvas.className = 'absolute inset-0 w-full h-full pointer-events-none z-0';
+      deptCanvas.setAttribute('aria-hidden', 'true');
+
+      halftoneInstances = {
+        home: homeCanvas ? new HalftoneSurface(homeCanvas, {
+          seed: 4281,
+          bgColor: '#F8FAFC',
+          rgb: { r: 21, g: 101, b: 192 },
+          gridDensity: 11,
+          centerFade: 1.0,
+          verticalFade: 'center',
+          clusterDensity: 0.54,
+          flowSpeed: 0.65,
+          minAlpha: 0.015,
+          maxAlpha: 0.20,
+          hoverTarget: document.body,
+        }) : null,
+        jewel: jewelCanvas ? new HalftoneSurface(jewelCanvas, {
+          seed: 7319,
+          bgColor: '#0F2A4A',
+          rgb: { r: 4, g: 14, b: 30 },
+          gridDensity: 11,
+          centerFade: 0.0,
+          verticalFade: 'bottom',
+          clusterDensity: 0.72,
+          flowSpeed: 0.65,
+          minAlpha: 0.0,
+          maxAlpha: 0.65,
+          hoverTarget: document.getElementById('jewelHeroCard'),
+        }) : null,
+        deptCanvas,
+        dept: null,
+      };
+      window.addEventListener('resize', () => {
+        if (halftoneInstances.home && halftoneInstances.home.running) halftoneInstances.home.resize();
+        if (halftoneInstances.jewel && halftoneInstances.jewel.running) halftoneInstances.jewel.resize();
+        if (halftoneInstances.dept && halftoneInstances.dept.running) halftoneInstances.dept.resize();
+      });
+      return halftoneInstances;
+    }
+
+    function syncActiveDeptHalftone() {
+      const inst = ensureHalftoneInstances();
+      const activeMedia = document.querySelector('#homeDepartmentsRail .dept-card--active .dept-card-media');
+      if (!activeMedia) {
+        if (inst.dept) inst.dept.stop();
+        return;
+      }
+      if (inst.deptCanvas.parentElement !== activeMedia) {
+        activeMedia.insertBefore(inst.deptCanvas, activeMedia.firstChild);
+      }
+      if (!inst.dept) {
+        inst.dept = new HalftoneSurface(inst.deptCanvas, {
+          seed: 9103,
+          bgColor: null,
+          rgb: { r: 21, g: 101, b: 192 },
+          gridDensity: 8,
+          centerFade: 0.90,
+          verticalFade: 'center',
+          clusterDensity: 0.60,
+          flowSpeed: 0.75,
+          minAlpha: 0.02,
+          maxAlpha: 0.22,
+        });
+      }
+      if (activeSection === 'kb') {
+        inst.dept.start();
+      } else {
+        inst.dept.stop();
+      }
+    }
+
+    function syncHalftoneSurfaces(section) {
+      const inst = ensureHalftoneInstances();
+      const homeCanvas = document.getElementById('homeHalftoneCanvas');
+      if (homeCanvas) homeCanvas.classList.toggle('hidden', section !== 'home');
+      if (inst.home) {
+        if (section === 'home') inst.home.start();
+        else inst.home.stop();
+      }
+      if (inst.jewel) {
+        if (section === 'assistant') inst.jewel.start();
+        else inst.jewel.stop();
+      }
+      if (inst.dept) {
+        if (section === 'kb') syncActiveDeptHalftone();
+        else inst.dept.stop();
+      } else if (section === 'kb') {
+        syncActiveDeptHalftone();
+      }
     }
 
     (function initHeaderScrollCollapse() {
@@ -1974,7 +2459,11 @@
         const header = document.getElementById('appHeader');
         const main = document.getElementById('appMain');
         if (header && main) {
-          main.style.paddingTop = `${header.offsetHeight + 16}px`;
+          if (typeof activeSection !== 'undefined' && activeSection === 'home') {
+            main.style.paddingTop = '0px';
+          } else {
+            main.style.paddingTop = `${header.offsetHeight + 16}px`;
+          }
         }
       }
 
@@ -2157,9 +2646,38 @@
       }).catch(() => { });
     }
 
+    function executeHomeSearch() {
+      const homeInp = document.getElementById('homeSearchInput');
+      const homeDept = document.getElementById('homeSearchDept');
+      const headerInp = document.getElementById('searchInput');
+      const headerDept = document.getElementById('searchDeptSelect');
+      const q = homeInp ? homeInp.value.trim() : '';
+      if (!q) {
+        if (homeInp) homeInp.focus();
+        return;
+      }
+      if (q.toLowerCase() === 'pluto123') {
+        if (homeInp) homeInp.value = '';
+        switchSection('skru');
+        return;
+      }
+      runAfterHomeExit(() => {
+        if (headerInp) headerInp.value = q;
+        if (headerDept && homeDept) headerDept.value = homeDept.value;
+        executeSearch();
+      });
+    }
+
     async function executeSearch() {
       const query = document.getElementById('searchInput').value.trim();
       if (!query) return;
+      if (query.toLowerCase() === 'pluto123') {
+        clearSearch(false);
+        switchSection('skru');
+        return;
+      }
+      syncHeaderVisibility(false);
+      if (typeof syncHalftoneSurfaces === 'function') syncHalftoneSurfaces('search');
       const deptVal = document.getElementById('searchDeptSelect')?.value || 'ALL';
       const deptParam = deptVal === 'ALL' ? null : deptVal;
 
@@ -2194,9 +2712,15 @@
 
     function clearSearch(restore = true) {
       document.getElementById('searchInput').value = '';
+      const homeInp = document.getElementById('homeSearchInput');
+      if (homeInp) homeInp.value = '';
       document.getElementById('clearSearchBtn').classList.add('hidden');
       document.getElementById('searchSection').classList.add('hidden');
-      if (restore) document.getElementById(`section-${activeSection}`).classList.remove('hidden');
+      if (restore) {
+        document.getElementById(`section-${activeSection}`).classList.remove('hidden');
+        syncHeaderVisibility(activeSection === 'home');
+        if (typeof syncHalftoneSurfaces === 'function') syncHalftoneSurfaces(activeSection);
+      }
     }
 
     let jewelRequestSeq = 0;
@@ -2719,6 +3243,11 @@
       const reqId = ++jewelRequestSeq;
       const query = document.getElementById('askInput').value.trim();
       if (!query) return;
+      if (query.toLowerCase() === 'pluto123') {
+        document.getElementById('askInput').value = '';
+        switchSection('skru');
+        return;
+      }
 
       const sec = document.getElementById('section-assistant');
       const out = document.getElementById('decisionOutputContainer');
@@ -2823,9 +3352,10 @@
     function findCockpitDoctorRecord(matchKey) {
       if (!matchKey || !Array.isArray(kbRecords)) return null;
       const needle = matchKey.toLowerCase();
+      const deptName = getDeptDbName(treeDept);
       return kbRecords.find(item =>
-        item.department === 'Pediatrics' &&
-        (item.entity || '').toLowerCase().includes(needle)
+        item.department === deptName &&
+        ((item.id || '').toLowerCase() === needle || (item.entity || '').toLowerCase().includes(needle))
       ) || kbRecords.find(item =>
         (item.entity || '').toLowerCase().includes(needle)
       ) || null;
@@ -2834,23 +3364,233 @@
     let treeDept = 'pediatrics';
     const treeConfigCache = {};
 
+    const DEPT_BOOKING_GUIDES = {
+      internal_medicine: {
+        title: 'Internal Medicine Booking Guide',
+        options: [
+          { id: 'im_std_15', label: 'Standard Office / Follow-Up (15m)', status: 'GO', badge: 'Book 15m', title: 'Standard 15-Min Office / Follow-Up', summary: 'Book 15 minutes for established uncomplicated follow-ups or single routine concerns.', cardIds: ['im_visit_types', 'im_complexity_duration_rules'] },
+          { id: 'im_complex_30', label: 'New Patient / Physical / Complex (30m)', status: 'GO', badge: 'Book 30m', title: 'Mandatory 30-Min Slot (NP / PE / Complex)', summary: 'Book 30 minutes for New Patients, Physicals, complex/multiple complaints, or hospital follow-ups.', cardIds: ['im_complexity_duration_rules', 'im_visit_types'] },
+          { id: 'im_sleep', label: 'Sleep Medicine (Dr. Neil Shinder)', status: 'GO', badge: 'PCP & Sleep', title: 'Dr. Neil Shinder — PCP & Sleep Medicine', summary: 'Verify sleep-study / CPAP follow-up vs standard PCP visit rules before booking.', cardIds: ['im_pcp_neil_shinder'], providerIds: ['im_pcp_neil_shinder'] },
+          { id: 'im_cardio', label: 'Cardiology / ECHO (Dr. David Coven)', status: 'GO', badge: 'Cardiology', title: 'Dr. David Coven — Cardiology & ECHO Protocol', summary: 'Check Cardiology and ECHO scheduling prerequisites and slot rules.', cardIds: ['im_spec_david_coven_cardiology'], providerIds: ['im_spec_david_coven_cardiology'] },
+          { id: 'im_spec', label: 'Dermatology / Pain / Nutrition', status: 'GO', badge: 'Specialists', title: 'IM Specialists (Derm / Pain / Nutrition)', summary: 'Dr. Murphy (Dermatology), Dr. Rosenberg (Pain Management), and Esther Taub (Nutrition).', cardIds: ['im_spec_murphy_rosenberg_taub'], providerIds: ['im_spec_murphy_rosenberg_taub'] },
+          { id: 'im_nurse_lab', label: 'Nurse / Lab / Blood Work / EKG', status: 'DIRECT', badge: 'Nurse / Lab', title: 'Internal Medicine Nurse & Lab Services', summary: 'Verify lab/nursing order and routing requirements before scheduling.', cardIds: ['im_nurse_and_labs'] },
+          { id: 'im_ref_uhc', label: 'UHC Referral / Prior Auth (Anisa / Jubilee)', status: 'DIRECT', badge: 'Referral', title: 'Online Insurance Referrals (UHC)', summary: 'Route UHC / specialist referral and prior authorization requests per protocol.', cardIds: ['im_referrals_uhc'] },
+          { id: 'im_te', label: 'TE Routing (AMED_Nursing vs AMED_PSS)', status: 'DIRECT', badge: 'Route TE', title: 'Internal Medicine TE Routing', summary: 'Route clinical questions to AMED_Nursing and scheduling/admin to AMED_PSS.', cardIds: ['im_te_routing'] },
+          { id: 'im_policies', label: 'Dr. Derman Transfer / 2020 Transport / HIPAA', status: 'DIRECT', badge: 'Policy', title: 'Special IM Policies & HIPAA (AF COMP)', summary: 'Follow Dr. Derman transfer, 2020 transport, and AF COMP HIPAA rules.', cardIds: ['im_special_policies', 'im_directory_and_locations'] },
+        ],
+      },
+      womens_health: {
+        title: "Women's Health Booking Guide",
+        options: [
+          { id: 'wh_ob_visit', label: 'OB Prenatal / Routine OB Visit', status: 'GO', badge: 'OB Visit', title: 'OB Prenatal & Routine OB Visits', summary: 'Schedule OB visits according to gestational milestone, provider, and lab requirements.', cardIds: ['wh_ob_visit_types_and_labs'] },
+          { id: 'wh_ob_labs', label: 'OB Labs / GCT Sugar Test / NST & BPP', status: 'GO', badge: 'OB Testing', title: 'GCT Sugar Test, NST/BPP & OB Labs', summary: 'Check timing, fasting/instructions, and paired visit rules for GCT, NST, and BPP.', cardIds: ['wh_ob_visit_types_and_labs'] },
+          { id: 'wh_gyn_ov', label: 'GYN Annual / Office Visit / Kallah', status: 'GO', badge: 'GYN Visit', title: 'GYN Visit Types & Kallah Consults', summary: 'Use the exact GYN visit code and check provider/duration rules.', cardIds: ['wh_gyn_visit_types'] },
+          { id: 'wh_gyn_proc', label: 'GYN Procedure (IUD / Nexplanon / Hysteroscopy)', status: 'GO', badge: 'Procedure', title: 'GYN Procedures (IUD, Nexplanon, Hysteroscopy)', summary: 'Verify pre-procedure prerequisites, consent, and exact ECW visit codes.', cardIds: ['wh_gyn_visit_types'] },
+          { id: 'wh_sono', label: 'Sonogram / Ultrasound', status: 'GO', badge: 'Sonogram', title: 'Sonogram Types, Durations & Late Rule', summary: 'Select the exact ultrasound type/duration and communicate the sonography late policy.', cardIds: ['wh_sonograms_reference', 'wh_late_and_transfer_policies'] },
+          { id: 'wh_urgent_ob', label: 'Urgent OB Triage (Bleeding / Fetal Movt / Contractions)', status: 'STOP', badge: 'Urgent Triage', title: 'Urgent OB Triage Protocol', summary: 'Do NOT wait for a routine slot — follow urgent OB triage/escalation immediately.', cardIds: ['wh_triage_bleeding_fetal_contractions'] },
+          { id: 'wh_triage_gyn', label: 'Breast / Cycle / UTI / Vaginitis Triage', status: 'DIRECT', badge: 'Triage', title: 'Mastitis, Engorgement, Breast Lump & UTI Triage', summary: 'Follow symptom-specific triage and nurse routing rules.', cardIds: ['wh_triage_breast_cycle_uti'] },
+          { id: 'wh_bank', label: 'Dr. Sema Bank (GYN / Fertility Waitlist)', status: 'DIRECT', badge: 'Waitlist', title: 'Dr. Sema Bank — GYN & Fertility Protocol', summary: 'Follow Dr. Bank waitlist and scheduling restrictions.', cardIds: ['wh_dr_bank_gyn_fertility'], providerIds: ['wh_dr_bank_gyn_fertility'] },
+          { id: 'wh_mfm', label: 'MFM — Dr. Victor Rosenberg', status: 'DIRECT', badge: 'MFM Protocol', title: 'MFM — Dr. Victor Rosenberg Protocol', summary: 'Check MFM referral/scheduling protocol before booking.', cardIds: ['wh_mfm_rosenberg'], providerIds: ['wh_mfm_rosenberg'] },
+          { id: 'wh_te_late', label: 'TE Queues, Late Policy & OB Transfers', status: 'DIRECT', badge: 'TE & Policy', title: "Women's Health TE Queues, Late & Transfer Rules", summary: 'Route TEs to the correct staff queue and enforce late arrival / OB transfer rules.', cardIds: ['wh_te_routing_directory', 'wh_late_and_transfer_policies'] },
+        ],
+      },
+      acute_care: {
+        title: 'Acute Care Booking Guide',
+        options: [
+          { id: 'ac_stop', label: 'STOP — Red Flags (Do NOT Book: ER / 911 / Triage)', status: 'STOP', badge: 'DO NOT BOOK', title: 'STOP — Red Flag Symptoms (Triage / ER / 911)', summary: 'Never book red-flag symptoms into Acute Care — escalate to Triage / ER / 911 immediately.', cardIds: ['ac_stop_do_not_book'] },
+          { id: 'ac_pause', label: 'PAUSE — Allergic Reaction / Headache Screening', status: 'DIRECT', badge: 'Screen First', title: 'PAUSE — Mandatory Screening Questions', summary: 'Ask the allergic reaction / headache screening questions before booking.', cardIds: ['ac_pause_screening'] },
+          { id: 'ac_go', label: 'GO — Symptoms Safe to Book Directly', status: 'GO', badge: 'Safe to Book', title: 'GO — Safe Acute Care Symptoms', summary: 'Eligible acute complaints that can be booked directly in Acute Care.', cardIds: ['ac_go_safe_to_book'] },
+          { id: 'ac_slots', label: 'Slot Lengths, Hemorrhoids & Ingrown Toenails', status: 'GO', badge: 'Slot Rules', title: 'Slot Lengths, Hemorrhoids & Ingrown Toenails', summary: 'Follow exact slot durations and procedure exclusions/rules.', cardIds: ['ac_visit_lengths_and_ingrowns'] },
+          { id: 'ac_lr_dittmeier', label: 'Left vs. Right Rule & Dr. Dittmeier Cell Rule', status: 'DIRECT', badge: 'Rule', title: 'Left/Right Clarification & Dr. Dittmeier Rule', summary: 'Document laterality (Left vs Right) and follow Dr. Dittmeier cell phone instructions.', cardIds: ['ac_left_right_and_dittmeier'] },
+          { id: 'ac_bakertown', label: 'Bakertown Clinic Capabilities & Minor Procedures', status: 'GO', badge: 'Bakertown', title: 'Bakertown Capabilities & Minor Procedures', summary: 'Check what procedures and services Bakertown can perform.', cardIds: ['ac_bakertown_capabilities'] },
+          { id: 'ac_urgency', label: 'Urgency Ranking & What Acute Care Does NOT Do', status: 'DIRECT', badge: 'Scope & Rank', title: 'Urgency Ranking & Scope Exclusions', summary: 'Prioritize by urgency ranking and verify exclusions (no routine PEs, chronic management, etc.).', cardIds: ['ac_urgency_ranking', 'ac_contact_and_golden_rule'] },
+        ],
+      },
+      dental: {
+        title: 'Dental Booking Guide',
+        options: [
+          { id: 'den_emerg', label: 'Dental Emergency (Mon–Fri Walk-In vs Sun Phone)', status: 'DIRECT', badge: 'Emergency', title: 'Dental Emergencies Protocol', summary: 'Mon–Fri walk-in vs Sunday phone-booking workflow.', cardIds: ['dental_emergencies_walkin_sunday'] },
+          { id: 'den_hygiene', label: 'Hygiene / Cleaning (1-Yr / 2-Yr / Transfer Rules)', status: 'GO', badge: 'Hygiene', title: 'Hygiene Transfers & 1-Yr / 2-Yr Rules', summary: 'Verify last cleaning interval and transfer/reschedule restrictions.', cardIds: ['dental_hygiene_cleaning_status'] },
+          { id: 'den_wisdom', label: 'Wisdom Teeth / Extractions (3rd Molars / 8s)', status: 'GO', badge: 'Extractions', title: 'Wisdom Teeth / 3rd Molars Protocol', summary: 'Check provider eligibility, X-ray/eval requirements, and slot rules.', cardIds: ['dental_visit_wisdom_teeth'] },
+          { id: 'den_rct', label: 'Root Canals (Molar, Anterior/Premolar & Baby RCTs)', status: 'GO', badge: 'Root Canal', title: 'Root Canal Scheduling Rules', summary: 'Match tooth type (molar vs anterior/premolar vs baby) to eligible dentist and duration.', cardIds: ['dental_visit_root_canals'] },
+          { id: 'den_crowns', label: 'Crowns, SS Crowns & Post-Op X-Ray Rule', status: 'GO', badge: 'Crowns', title: 'Crowns & Post-Op X-Ray Rule', summary: 'Follow crown, stainless steel crown, and post-op X-ray requirements.', cardIds: ['dental_crowns_protocol'] },
+          { id: 'den_window', label: '90-Day Booking Window, Phone Hours & Queues', status: 'DIRECT', badge: 'Window & Queues', title: '90-Day Window, Hours & Queues', summary: 'Respect the 90-day booking window and Dental queue/phone hours.', cardIds: ['dental_booking_window_hours_queues'] },
+          { id: 'den_consent', label: 'Minor Consent, Arch & Alternating/Last Slots', status: 'DIRECT', badge: 'Slot Rules', title: 'Minor Consent, Arch & Slot Rules', summary: 'Follow minor consent, arch separation, and alternating/last slot restrictions.', cardIds: ['dental_consent_arch_slot_rules'] },
+          { id: 'den_side', label: 'Side-Booking Rules by Doctor', status: 'DIRECT', badge: 'Side Booking', title: 'Side-Booking Rules by Doctor', summary: 'Verify each dentist’s side-booking permissions before double-booking.', cardIds: ['dental_side_booking_rules'] },
+          { id: 'den_ins', label: 'Confirmations, Eligibility & New Patient Insurance', status: 'DIRECT', badge: 'Eligibility', title: 'Eligibility, Confirmations & Insurance Entry', summary: 'Check automatic/manual eligibility, Medicaid straight number, and ECW icons.', cardIds: ['dental_confirmations_eligibility_ecw', 'dental_insurance_chart_entry'] },
+        ],
+      },
+      vision: {
+        title: 'Vision Booking Guide',
+        options: [
+          { id: 'vis_new_annual', label: 'New Patient, Annual & DM Annual Eye Exams', status: 'GO', badge: 'Eye Exam', title: 'New Patient, Annual & Diabetic Eye Exams', summary: 'Book standard/DM annual eye exams with eligible optometrists.', cardIds: ['vis_visit_new_and_annual'] },
+          { id: 'vis_vf_emerg', label: 'Visual Field (VF), Follow-Up & Emergency Exams', status: 'GO', badge: 'VF / Urgent', title: 'Visual Field, Follow-Up & Emergency Exams', summary: 'Check VF, follow-up, and emergency vision slot rules.', cardIds: ['vis_visit_vf_followup_emergency'] },
+          { id: 'vis_triage', label: 'Clinical Triage Matrix (Emergency vs Routine)', status: 'DIRECT', badge: 'Triage', title: 'Vision Clinical Triage Matrix', summary: 'Separate emergent eye symptoms from routine refractive/annual exams.', cardIds: ['vis_triage_matrix'] },
+          { id: 'vis_sched', label: 'Double-Booking, Templates, Cancellations & No-Shows', status: 'DIRECT', badge: 'Policy', title: 'Vision Scheduling, Cancellations & No-Shows', summary: 'Follow high-volume template, double-booking, and no-show policies.', cardIds: ['vis_scheduling_policies'] },
+          { id: 'vis_waitlist', label: 'Vision Waitlist Management', status: 'DIRECT', badge: 'Waitlist', title: 'Vision Waitlist Guidelines', summary: 'Manage Vision waitlist additions and slot backfill correctly.', cardIds: ['vis_waitlist_guidelines'] },
+          { id: 'vis_ins', label: 'Vision Insurance (Major & Conditional Plans)', status: 'DIRECT', badge: 'Insurance', title: 'Vision Insurance Coverage & Exceptions', summary: 'Verify Self-Pay, Fidelis, UHC, Medicaid, Medicare, MVP, Oxford, Healthfirst, etc.', cardIds: ['vis_insurance_major', 'vis_insurance_conditional'] },
+          { id: 'vis_forms', label: 'DMV Renewal & ABN / APN Forms', status: 'DIRECT', badge: 'Forms', title: 'DMV Renewal & ABN / APN Forms', summary: 'Follow specialized Vision form completion and routing rules.', cardIds: ['vis_forms_dmv_abn'] },
+          { id: 'vis_comm', label: 'Refills, Records, Directory & Medicaid Transport', status: 'DIRECT', badge: 'Routing', title: 'Vision Routing, Refills, Records & Directory', summary: 'Route Vision refills, records, transport, and local optical inquiries.', cardIds: ['vis_workflow_routing', 'vis_scope_and_directory'] },
+        ],
+      },
+      podiatry: {
+        title: 'Podiatry Booking Guide',
+        options: [
+          { id: 'pod_40', label: 'New Patient / Complex Evaluation (40m)', status: 'GO', badge: 'Book 40m', title: 'New Patient / Complex Podiatry (40 Minutes)', summary: 'Strict 20/40 rule — zero 30-min slots. Book 40 minutes for NP or complex visits.', cardIds: ['pod_strict_20_40_rule'] },
+          { id: 'pod_20', label: 'Follow-Up / Routine Visit (20m)', status: 'GO', badge: 'Book 20m', title: 'Follow-Up / Routine Podiatry (20 Minutes)', summary: 'Strict 20/40 rule — zero 30-min slots. Book 20 minutes for standard follow-ups.', cardIds: ['pod_strict_20_40_rule'] },
+          { id: 'pod_preflight', label: 'Pre-Flight Checklist (5 Mandatory Steps)', status: 'DIRECT', badge: 'Checklist', title: 'Podiatry Pre-Flight Checklist (5 Steps)', summary: 'Complete all 5 mandatory pre-flight checks before confirming a Podiatry slot.', cardIds: ['pod_preflight_checklist'] },
+          { id: 'pod_verify', label: '3-Point Verification, Billing Alert & No PE Rule', status: 'DIRECT', badge: 'Verification', title: '3-Point Verification & Billing Alerts', summary: 'Verify demographics, review Billing Alerts, and note No-PE rule.', cardIds: ['pod_intake_and_billing_alert', 'pod_location_and_scope'] },
+          { id: 'pod_minors', label: 'Treating Minors (<18 Guardianship Mandate)', status: 'DIRECT', badge: 'Minors <18', title: 'Minors (<18) Guardianship Mandate', summary: 'Parent/legal guardian accompaniment required for minors under 18.', cardIds: ['pod_minors_guardianship'] },
+          { id: 'pod_proc', label: 'Permanent Procedure Lifecycle & 1-Month Window', status: 'DIRECT', badge: 'Procedure', title: 'Permanent Procedure Consultation & 1-Month Window', summary: 'Follow consultation-to-procedure lifecycle and 1-month window rules.', cardIds: ['pod_permanent_procedure_lifecycle'] },
+          { id: 'pod_ins', label: 'Insurance & Self-Pay ($100 / UHC Referral)', status: 'DIRECT', badge: 'Insurance', title: 'Podiatry Insurance & Self-Pay Rules', summary: 'Check $100 self-pay rate and UHC referral requirements.', cardIds: ['pod_insurance_and_selfpay'] },
+        ],
+      },
+      behavioral_health: {
+        title: 'Behavioral Health Booking Guide',
+        options: [
+          { id: 'bh_crisis', label: 'Active Crisis Escalation / Emergency / CMT', status: 'STOP', badge: 'CRISIS / ESCALATE', title: 'Active Crisis Escalation & CMT Protocol', summary: 'Never direct-schedule an active crisis — follow emergency escalation & CMT workflow immediately.', cardIds: ['bh_crisis_and_cmt_protocol'] },
+          { id: 'bh_psych', label: 'Psychiatry Visit (PSYCH · 10-Min Grid)', status: 'DIRECT', badge: 'PSYCH', title: 'Psychiatry Visit (PSYCH · 10-Min ECW Grid)', summary: 'Follow Psychiatry scheduling rules and 10-min ECW grid.', cardIds: ['bh_visit_psychiatry', 'bh_psychiatry_providers'] },
+          { id: 'bh_couns', label: 'Counseling / Psychotherapy (COUNS PHONE → Eva → 1-Hr)', status: 'DIRECT', badge: 'COUNS Flow', title: 'Counseling / Psychotherapy Intake Workflow', summary: 'Follow COUNS PHONE → COUNS Eva → 1-Hr Therapy workflow (never skip intake steps).', cardIds: ['bh_visit_counseling_intake', 'bh_counseling_ic_clinicians'] },
+          { id: 'bh_ic', label: 'Integrative Care (IC) & Warm Hand-Off (30m)', status: 'GO', badge: 'IC · 30m', title: 'Integrative Care (IC) & Warm Hand-Off', summary: 'Schedule IC F/U 30-min or follow warm hand-off workflow.', cardIds: ['bh_visit_integrative_care'] },
+          { id: 'bh_nodirect', label: 'No Direct Scheduling & BH Branch Rules', status: 'DIRECT', badge: 'Routing Rule', title: 'No Direct Scheduling & BH Branches', summary: 'Understand Psychiatry vs Counseling vs IC branch routing and no-direct-booking restrictions.', cardIds: ['bh_no_direct_scheduling_and_branches'] },
+          { id: 'bh_refill', label: 'Psychiatric Refills (8-Item Checklist & 6-Mo Rule)', status: 'DIRECT', badge: 'Refills', title: 'Psychiatric Refills & After-Hours Escalation', summary: 'Complete the 8-item refill checklist and verify the 6-month visit rule.', cardIds: ['bh_refills_and_after_hours'] },
+          { id: 'bh_te', label: 'BH TE Routing Directory', status: 'DIRECT', badge: 'Route TE', title: 'Behavioral Health TE Routing Directory', summary: 'Route BH Telephone Encounters to the exact queue/clinician.', cardIds: ['bh_te_routing_table'] },
+          { id: 'bh_canc', label: 'Cancellations (CANC vs N/S), Waitlists & Scripts', status: 'DIRECT', badge: 'Policies', title: '2-Strike Policy, CANC vs N/S, Waitlists & Scripts', summary: 'Use approved inbound scripts and distinguish CANC vs N/S accurately.', cardIds: ['bh_cancellations_confirmations_waitlists', 'bh_approved_scripts', 'bh_language_program_meetings'] },
+        ],
+      },
+    };
+
+    function renderTreeDeptSelector() {
+      const container = document.getElementById('treeDeptSelector');
+      if (!container) return;
+      const activeDepts = getActiveDepartments();
+      if (activeDepts.length && !activeDepts.some(d => d.id === treeDept)) {
+        treeDept = activeDepts[0].id;
+      }
+      const existingBtns = Array.from(container.querySelectorAll('[data-tree-dept-id]'));
+      const sameOrder = existingBtns.length === activeDepts.length &&
+        existingBtns.every((el, idx) => el.dataset.treeDeptId === activeDepts[idx].id);
+
+      if (sameOrder) {
+        existingBtns.forEach(btn => {
+          const isSel = btn.dataset.treeDeptId === treeDept;
+          btn.className = `inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition cursor-pointer ${
+            isSel
+              ? 'bg-[#0F2A4A] text-white font-semibold shadow-sm'
+              : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium'
+          }`;
+        });
+        return;
+      }
+
+      container.innerHTML = activeDepts.map(dept => {
+        const isSel = dept.id === treeDept;
+        const cls = isSel
+          ? 'bg-[#0F2A4A] text-white font-semibold shadow-sm'
+          : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium';
+        return `
+          <button type="button" data-tree-dept-id="${dept.id}" onclick="switchTreeDept('${dept.id}')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition cursor-pointer ${cls}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_SVGS[dept.icon]}</svg>
+            <span>${escapeHtml(dept.title)}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function buildDeptTreeConfig(deptId) {
+      const spec = DEPT_BOOKING_GUIDES[deptId];
+      if (!spec) return null;
+      return {
+        department: getDeptDbName(deptId),
+        title: spec.title,
+        filters: [{
+          id: 'visit',
+          label: '1. Visit / Scenario',
+          options: spec.options.map(o => ({ id: o.id, label: o.label })),
+        }],
+        subQuestions: {},
+      };
+    }
+
+    function getDeptBookingProviders(deptId, state) {
+      const deptName = getDeptDbName(deptId);
+      const spec = DEPT_BOOKING_GUIDES[deptId];
+      const opt = spec?.options?.find(o => o.id === state.visit);
+      const allProvCards = (kbRecords || []).filter(r =>
+        r.department === deptName &&
+        (r.category === 'Primary Care Provider' || r.category === 'Specialist Provider')
+      );
+      const pool = (opt?.providerIds?.length)
+        ? allProvCards.filter(r => opt.providerIds.includes(r.id))
+        : allProvCards;
+      return pool.map(r => {
+        const clean = (r.entity || r.id).replace(/^Dr\.\s+/i, '');
+        return {
+          init: clean.charAt(0).toUpperCase() || 'P',
+          name: r.entity || r.id,
+          match: r.id,
+        };
+      });
+    }
+
+    function evaluateGenericDeptCockpit(deptId, state) {
+      const spec = DEPT_BOOKING_GUIDES[deptId];
+      const opt = spec?.options?.find(o => o.id === state.visit);
+      if (!opt) {
+        return {
+          status: 'DIRECT',
+          badge: 'Select Option',
+          title: 'Choose an option on the left',
+          summary: 'Select any visit type or workflow scenario to view exact booking instructions.',
+          details: [],
+        };
+      }
+      const deptName = getDeptDbName(deptId);
+      const cards = (opt.cardIds || [])
+        .map(id => (kbRecords || []).find(r => r.id === id) || (kbRecords || []).find(r => r.department === deptName && r.id === id))
+        .filter(Boolean);
+      const details = [];
+      for (const card of cards) {
+        const lines = String(card.content || '')
+          .split(/\n+/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        for (const l of lines) details.push(l);
+      }
+      return {
+        status: opt.status || 'GO',
+        badge: opt.badge || 'Booking Guide',
+        title: opt.title || opt.label,
+        summary: opt.summary || '',
+        details: details.length ? details : [`See ${deptName} Knowledge Base for full details.`],
+      };
+    }
+
     async function switchTreeDept(dept) {
-      if (dept !== 'pediatrics') return;
+      if (!dept || dept === treeDept) return;
       treeDept = dept;
       treeConfig = null;
       cockpitState = { ...DEFAULT_SELECTIONS };
       selectedCockpitDoctor = null;
-      const pBtn = document.getElementById('treeDeptBtn-pediatrics');
-      if (pBtn) {
-        pBtn.className = 'px-3 py-1 rounded-lg bg-[#0F2A4A] text-white text-xs font-bold transition';
-      }
+      renderTreeDeptSelector();
       const container = document.getElementById('treeCockpitContainer');
       if (container) container.innerHTML = '';
       await initDecisionTree();
     }
 
     async function initDecisionTree() {
+      renderTreeDeptSelector();
       const container = document.getElementById('treeCockpitContainer');
+      if (treeDept !== 'pediatrics') {
+        treeConfig = buildDeptTreeConfig(treeDept);
+        if (!treeConfig) {
+          container.innerHTML = `<div class="text-sm text-slate-500 py-4">Booking Guide for this department is coming soon.</div>`;
+          return;
+        }
+        renderDecisionCockpit();
+        return;
+      }
+
       const jsonPath = '/data/pediatrics_decision_tree.json';
       if (treeConfigCache[treeDept]) {
         treeConfig = treeConfigCache[treeDept];
@@ -4819,24 +5559,21 @@
         const rowsHtml = treeConfig.filters.map((group, idx) => {
           const cleanLabel = group.label.replace(/^\d+\.\s*/, '');
           const hasDrawer = group.id === 'visit';
+          const needsFiller = group.options.length % 2 === 1;
           return `
             <div id="cockpitStep-${group.id}" class="cockpit-drawer cockpit-step ${idx === 0 ? 'is-open' : ''}">
               <div class="cockpit-drawer-inner">
-                <div class="grid grid-cols-1 md:grid-cols-[210px_1fr] gap-3 py-4 border-b border-slate-100 items-start">
-                  <div class="flex items-center gap-2.5 pt-1">
-                    <span id="cockpitBadge-${group.id}" class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 transition-colors duration-200">${idx + 1}</span>
-                    <span class="text-xs font-semibold text-slate-700">${escapeHtml(cleanLabel)}</span>
+                <div class="pt-3.5 pb-1">
+                  ${group.id !== 'visit' ? `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">${escapeHtml(cleanLabel)}</div>` : ''}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200/80 border border-slate-200/90 rounded-xl overflow-hidden">
+                    ${group.options.map(opt => `
+                      <button type="button" data-cockpit-group="${group.id}" data-cockpit-opt="${opt.id}"
+                        onclick="setCockpitChoice('${group.id}', '${opt.id}')"
+                        class="w-full text-left px-3.5 py-2.5 text-xs transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2"></button>
+                    `).join('')}
+                    ${needsFiller ? `<div class="hidden sm:block bg-slate-50/60" aria-hidden="true"></div>` : ''}
                   </div>
-                  <div>
-                    <div class="flex flex-wrap gap-2">
-                      ${group.options.map(opt => `
-                        <button type="button" data-cockpit-group="${group.id}" data-cockpit-opt="${opt.id}"
-                          onclick="setCockpitChoice('${group.id}', '${opt.id}')"
-                          class="px-3.5 py-2 rounded-xl border text-xs transition-all duration-200 active:scale-95"></button>
-                      `).join('')}
-                    </div>
-                    ${hasDrawer ? `<div id="cockpitDrawer-${group.id}" class="cockpit-drawer"><div class="cockpit-drawer-inner"></div></div>` : ''}
-                  </div>
+                  ${hasDrawer ? `<div id="cockpitDrawer-${group.id}" class="cockpit-drawer"><div class="cockpit-drawer-inner"></div></div>` : ''}
                 </div>
               </div>
             </div>`;
@@ -4873,22 +5610,25 @@
         return true;
       };
 
-      const activeStepIds = getPediatricsActiveSteps(cockpitState);
+      const activeStepIds = treeDept === 'pediatrics' ? getPediatricsActiveSteps(cockpitState) : ['visit'];
       const activeGroups = activeStepIds
         .map(id => treeConfig.filters.find(g => g.id === id))
         .filter(Boolean);
 
-      const pedsNeedsPe =
+      const pedsNeedsPe = treeDept === 'pediatrics' && (
         cockpitState.visit === 'pre_op' ||
         cockpitState.visit === 'specialty' ||
         (cockpitState.visit === 'vaccines' && cockpitState.vaccines === 'routine_vax') ||
-        (cockpitState.visit === 'te_form' && ['refill', 'imaging', 'ent_nutr_ref', 'gen_ref', 'controlled_wt'].includes(cockpitState.te_form));
+        (cockpitState.visit === 'te_form' && ['refill', 'imaging', 'ent_nutr_ref', 'gen_ref', 'controlled_wt'].includes(cockpitState.te_form))
+      );
 
       let hardStopAt = -1;
-      if (cockpitState.visit === 'te_form' && cockpitState.te_form === 'stat_lab') {
-        hardStopAt = 0;
-      } else if (cockpitState.pe_status === 'past_due' && pedsNeedsPe) {
-        hardStopAt = activeStepIds.indexOf('pe_status');
+      if (treeDept === 'pediatrics') {
+        if (cockpitState.visit === 'te_form' && cockpitState.te_form === 'stat_lab') {
+          hardStopAt = 0;
+        } else if (cockpitState.pe_status === 'past_due' && pedsNeedsPe) {
+          hardStopAt = activeStepIds.indexOf('pe_status');
+        }
       }
 
       let visibleUpTo = 0;
@@ -4940,9 +5680,9 @@
           const btn = container.querySelector(`[data-cockpit-group="${group.id}"][data-cockpit-opt="${opt.id}"]`);
           if (!btn) return;
           const isSelected = opt.id === activeId;
-          btn.className = `px-3.5 py-2 rounded-xl border text-xs transition-all duration-200 active:scale-95 ${isSelected
-            ? 'bg-[#0F2A4A] text-white border-[#0F2A4A] shadow-sm font-semibold'
-            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 font-medium'
+          btn.className = `w-full text-left px-3.5 py-2.5 text-xs transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2 ${isSelected
+            ? 'bg-[#0F2A4A] text-white font-semibold'
+            : 'bg-white hover:bg-slate-50 text-slate-700 font-medium'
             }`;
         });
       });
@@ -4978,13 +5718,17 @@
         }
       };
 
-      const visitSubKey = ['vaccines', 'specialty', 'te_form', 'tongue_tie', 'lactation'].includes(cockpitState.visit) ? cockpitState.visit : null;
+      const visitSubKey = (treeDept === 'pediatrics' && ['vaccines', 'specialty', 'te_form', 'tongue_tie', 'lactation'].includes(cockpitState.visit)) ? cockpitState.visit : null;
       updateDrawer('visit', visitSubKey);
 
       // 3. Update right outcome panel in-place
       const outcomeEl = document.getElementById('cockpitOutcomePanel');
-      const evalFn = evaluatePediatricsCockpit;
-      const providers = getPediatricsProviders(cockpitState);
+      const evalFn = treeDept === 'pediatrics'
+        ? evaluatePediatricsCockpit
+        : (st) => evaluateGenericDeptCockpit(treeDept, st);
+      const providers = treeDept === 'pediatrics'
+        ? getPediatricsProviders(cockpitState)
+        : getDeptBookingProviders(treeDept, cockpitState);
 
       if (selectedCockpitDoctor && !providers.some(p => p.match === selectedCockpitDoctor)) {
         selectedCockpitDoctor = null;
@@ -5108,7 +5852,7 @@
       if (curSub?.options?.length === 2) {
         rightToggles.push(renderRightToggle(cockpitState.visit, curSub.label, curSub.options));
       }
-      if (cockpitState.visit === 'nb_pe') {
+      if (treeDept === 'pediatrics' && cockpitState.visit === 'nb_pe') {
         const childF = treeConfig.filters.find(f => f.id === 'nb_child_chart');
         if (childF) rightToggles.push(renderRightToggle('nb_child_chart', childF.label.replace(/^\d+\.\s*/, ''), childF.options));
         if (cockpitState.nb_child_chart === 'no') {
@@ -6487,6 +7231,549 @@
             ` : ''}
           </article>`;
       }).join('');
+      if (typeof syncActiveDeptHalftone === 'function') syncActiveDeptHalftone();
+    }
+  </script>
+  <script>
+    // ==========================================
+    // HIDDEN SKRU ONLINE MULTIPLAYER GAME
+    // ==========================================
+    const skruClient = {
+      playerId: localStorage.getItem('skru_player_id') || (() => {
+        const id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem('skru_player_id', id);
+        return id;
+      })(),
+      playerName: localStorage.getItem('skru_player_name') || '',
+      roomCode: localStorage.getItem('skru_room_code') || '',
+      room: null,
+      openRooms: [],
+      pollTimer: null,
+      uiMode: null, // 'basra' | 'khod_w_hat_own' | 'khod_w_hat_opp' | 'khod_bas_give'
+      tempOwnIdx: null,
+      error: '',
+      showRules: false,
+    };
+
+    function stopSkruPolling() {
+      if (skruClient.pollTimer) {
+        clearInterval(skruClient.pollTimer);
+        skruClient.pollTimer = null;
+      }
+    }
+
+    async function initSkruGame() {
+      stopSkruPolling();
+      skruClient.error = '';
+      if (skruClient.roomCode) {
+        await refreshSkruRoom();
+      } else {
+        await refreshSkruLobby();
+      }
+      skruClient.pollTimer = setInterval(() => {
+        if (activeSection !== 'skru') return stopSkruPolling();
+        if (skruClient.roomCode) refreshSkruRoom(true);
+        else refreshSkruLobby(true);
+      }, 1500);
+    }
+
+    async function refreshSkruLobby(silent = false) {
+      try {
+        const res = await fetch('/api/skru/rooms');
+        const data = await res.json();
+        skruClient.openRooms = data.rooms || [];
+      } catch (e) {
+        if (!silent) skruClient.error = 'Unable to load open rooms.';
+      }
+      renderSkruGame();
+    }
+
+    async function refreshSkruRoom(silent = false) {
+      if (!skruClient.roomCode) return;
+      try {
+        const res = await fetch(`/api/skru/room?code=${encodeURIComponent(skruClient.roomCode)}&playerId=${encodeURIComponent(skruClient.playerId)}`);
+        if (!res.ok) {
+          skruClient.room = null;
+          skruClient.roomCode = '';
+          localStorage.removeItem('skru_room_code');
+          return refreshSkruLobby(silent);
+        }
+        const data = await res.json();
+        if (data.room) skruClient.room = data.room;
+      } catch (e) {
+        if (!silent) skruClient.error = 'Connection error.';
+      }
+      renderSkruGame();
+    }
+
+    function saveSkruNameFromInput() {
+      const inp = document.getElementById('skruPlayerNameInput');
+      const name = (inp ? inp.value : skruClient.playerName).trim().slice(0, 24) || 'Player';
+      skruClient.playerName = name;
+      localStorage.setItem('skru_player_name', name);
+      return name;
+    }
+
+    async function createSkruRoom() {
+      skruClient.error = '';
+      const name = saveSkruNameFromInput();
+      const res = await fetch('/api/skru/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: skruClient.playerId, name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.room) {
+        skruClient.error = data.error || 'Failed to create room';
+        return renderSkruGame();
+      }
+      skruClient.room = data.room;
+      skruClient.roomCode = data.room.code;
+      localStorage.setItem('skru_room_code', data.room.code);
+      initSkruGame();
+    }
+
+    async function joinSkruRoom(explicitCode = null) {
+      skruClient.error = '';
+      const name = saveSkruNameFromInput();
+      const codeInp = document.getElementById('skruJoinCodeInput');
+      const code = String(explicitCode || (codeInp ? codeInp.value : '') || '').trim().toUpperCase();
+      if (!code) {
+        skruClient.error = 'Enter a Room Code to join.';
+        return renderSkruGame();
+      }
+      const res = await fetch('/api/skru/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, playerId: skruClient.playerId, name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.room) {
+        skruClient.error = data.error || 'Could not join room.';
+        return renderSkruGame();
+      }
+      skruClient.room = data.room;
+      skruClient.roomCode = data.room.code;
+      localStorage.setItem('skru_room_code', data.room.code);
+      initSkruGame();
+    }
+
+    async function startSkruRoom() {
+      if (!skruClient.roomCode) return;
+      skruClient.error = '';
+      const res = await fetch('/api/skru/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: skruClient.roomCode, playerId: skruClient.playerId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.room) {
+        skruClient.error = data.error || 'Cannot start game yet.';
+        return renderSkruGame();
+      }
+      skruClient.room = data.room;
+      skruClient.uiMode = null;
+      renderSkruGame();
+    }
+
+    async function leaveSkruRoom() {
+      const code = skruClient.roomCode;
+      skruClient.room = null;
+      skruClient.roomCode = '';
+      skruClient.uiMode = null;
+      skruClient.error = '';
+      localStorage.removeItem('skru_room_code');
+      if (code) {
+        try {
+          await fetch('/api/skru/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, playerId: skruClient.playerId }),
+          });
+        } catch {}
+      }
+      initSkruGame();
+    }
+
+    async function skruAction(payload) {
+      if (!skruClient.roomCode) return;
+      skruClient.error = '';
+      const res = await fetch('/api/skru/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: skruClient.roomCode, playerId: skruClient.playerId, ...payload }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.room) {
+        skruClient.error = data.error || 'Action failed.';
+        return renderSkruGame();
+      }
+      skruClient.room = data.room;
+      skruClient.uiMode = null;
+      skruClient.tempOwnIdx = null;
+      renderSkruGame();
+    }
+
+    function handleSkruCardClick(targetPlayerId, idx) {
+      const r = skruClient.room;
+      if (!r) return;
+      const isMe = targetPlayerId === skruClient.playerId;
+
+      if (r.phase === 'peek' && isMe) {
+        return skruAction({ action: 'peek_init', cardIndex: idx });
+      }
+      if (skruClient.uiMode === 'basra') {
+        return skruAction({ action: 'basra', targetPlayerId, cardIndex: idx, giveIndex: 0 });
+      }
+      if (r.drawn && r.drawn.playerId === skruClient.playerId && isMe) {
+        return skruAction({ action: 'swap_drawn', cardIndex: idx });
+      }
+      const ab = r.pendingAbility;
+      if (ab && ab.playerId === skruClient.playerId) {
+        if (ab.type === 'peek_own' && isMe) {
+          return skruAction({ action: 'ability_resolve', targetIndex: idx });
+        }
+        if (ab.type === 'peek_opp' && !isMe) {
+          return skruAction({ action: 'ability_resolve', targetPlayerId, targetIndex: idx });
+        }
+        if (ab.type === 'kab_dayer') {
+          return skruAction({ action: 'ability_resolve', targetPlayerId, targetIndex: idx });
+        }
+        if (ab.type === 'el_basra' && isMe) {
+          return skruAction({ action: 'ability_resolve', ownIndex: idx });
+        }
+        if (ab.type === 'khod_w_hat') {
+          if (isMe) {
+            skruClient.tempOwnIdx = idx;
+            return renderSkruGame();
+          }
+          if (skruClient.tempOwnIdx !== null && !isMe) {
+            return skruAction({ action: 'ability_resolve', ownIndex: skruClient.tempOwnIdx, targetPlayerId, targetIndex: idx });
+          }
+        }
+        if (ab.type === 'khod_bas') {
+          if (isMe) {
+            skruClient.tempOwnIdx = idx;
+            return renderSkruGame();
+          }
+          if (!isMe) {
+            return skruAction({ action: 'ability_resolve', ownIndex: skruClient.tempOwnIdx ?? -1, targetPlayerId });
+          }
+        }
+      }
+    }
+
+    function renderSkruCardTile(card, opts = {}) {
+      const { clickable = false, highlight = false, onclick = '', size = 'md' } = opts;
+      const dims = size === 'sm' ? 'w-14 h-20 text-xs' : 'w-20 h-28 text-sm';
+      if (!card || card.faceDown) {
+        return `
+          <button type="button" ${clickable ? `onclick="${onclick}"` : 'disabled'}
+            class="${dims} rounded-xl border-2 ${highlight ? 'border-amber-400 ring-2 ring-amber-400/40 animate-pulse' : 'border-white/25'} bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-md ${clickable ? 'cursor-pointer hover:-translate-y-1 transition' : 'cursor-default opacity-95'}">
+            <span class="text-[10px] tracking-widest uppercase text-sky-200">SKRU</span>
+            <span class="text-lg">✦</span>
+          </button>`;
+      }
+      const isRed = card.kind === 'red_skru';
+      const isGreen = card.kind === 'green_skru';
+      const isZero = card.kind === 'screwdriver';
+      const isAct = card.kind === 'action';
+      const bg = isRed
+        ? 'bg-rose-50 border-rose-400 text-rose-800'
+        : isGreen
+          ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+          : isZero
+            ? 'bg-sky-50 border-sky-400 text-[#0F2A4A]'
+            : isAct
+              ? 'bg-amber-50 border-amber-400 text-amber-900'
+              : 'bg-white border-slate-300 text-slate-900';
+      return `
+        <button type="button" ${clickable ? `onclick="${onclick}"` : 'disabled'}
+          class="${dims} rounded-xl border-2 ${bg} p-1.5 flex flex-col items-center justify-between shadow-md ${clickable ? 'cursor-pointer hover:-translate-y-1 transition' : 'cursor-default'}">
+          <span class="text-[9px] font-bold uppercase tracking-tight opacity-70 truncate max-w-full">${escapeHtml(card.kind === 'action' ? 'POWER' : card.kind.replace('_', ' '))}</span>
+          <span class="text-xl font-black leading-none">${escapeHtml(card.badge || String(card.value))}</span>
+          <span class="text-[9px] font-semibold leading-tight text-center line-clamp-2">${escapeHtml(card.label)}</span>
+        </button>`;
+    }
+
+    function renderSkruGame() {
+      const root = document.getElementById('skruRoot');
+      if (!root) return;
+      const r = skruClient.room;
+
+      const rulesDrawer = skruClient.showRules ? `
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-xs text-slate-700 space-y-2">
+          <div class="font-bold text-[#0F2A4A] text-sm">Skru Quick Rules (Lowest Cumulative Score Wins)</div>
+          <p><strong>Values:</strong> Screwdriver = 0, Numbers 1–6 = face value, Green Skru = -1, Red Skru = +20, Power Cards (7/8 Peek Own, 9/10 Peek Opp, Ka'b Dayer, Khod w Hat, Khod Bas, El-Basra) = 10 pts (7 &amp; 8 = 7/8).</p>
+          <p><strong>Basra:</strong> Anytime a card matches the top Discard card, tap <em>Basra!</em> and tap the matching card to drop it immediately (wrong match = +1 penalty card).</p>
+          <p><strong>Skru!:</strong> At the start of your turn, call <em>Skru!</em> to lock your hand and trigger 1 final turn for others. Lowest score = 0 pts; failed call = ×2 penalty.</p>
+        </div>` : '';
+
+      const headerBar = `
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0F2A4A] text-white rounded-2xl px-5 py-4 shadow-sm">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-400/20 text-sky-200 text-xs font-bold tracking-wider uppercase">Secret Table</span>
+            <div>
+              <h1 class="text-lg font-black tracking-tight">Skru Online</h1>
+              <p class="text-[11px] text-white/70">Memory, bluffing &amp; speed &bull; Lowest score wins (4 rounds)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="skruClient.showRules = !skruClient.showRules; renderSkruGame();"
+              class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition cursor-pointer">
+              ${skruClient.showRules ? 'Hide Rules' : 'Rules'}
+            </button>
+            ${r ? `<button type="button" onclick="leaveSkruRoom()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-xs font-semibold transition cursor-pointer">Leave Room</button>` : ''}
+            <button type="button" onclick="switchSection('home')"
+              class="px-3 py-1.5 rounded-xl bg-white text-[#0F2A4A] hover:bg-sky-50 text-xs font-bold transition cursor-pointer">
+              Exit to KB
+            </button>
+          </div>
+        </div>
+        ${skruClient.error ? `<div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-2.5 text-xs font-semibold">${escapeHtml(skruClient.error)}</div>` : ''}
+        ${rulesDrawer}`;
+
+      if (!r) {
+        root.innerHTML = `
+          ${headerBar}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+              <h2 class="text-base font-bold text-[#0F2A4A]">Join or Create an Online Table</h2>
+              <div class="space-y-1.5">
+                <label class="text-xs font-semibold text-slate-600">Your Player Name</label>
+                <input id="skruPlayerNameInput" type="text" maxlength="24" value="${escapeHtml(skruClient.playerName)}"
+                  placeholder="Enter your nickname..."
+                  class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <label class="text-xs font-semibold text-slate-600">Join with Room Code</label>
+                <div class="flex gap-2">
+                  <input id="skruJoinCodeInput" type="text" maxlength="8" placeholder="e.g. SK48A"
+                    class="flex-1 h-10 px-3 rounded-xl border border-slate-200 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#1565C0]/25" />
+                  <button type="button" onclick="joinSkruRoom()"
+                    class="px-5 h-10 rounded-xl bg-[#1565C0] hover:bg-[#0F2A4A] text-white text-xs font-bold transition cursor-pointer">
+                    Join
+                  </button>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-100">
+                <button type="button" onclick="createSkruRoom()"
+                  class="w-full h-11 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-bold transition cursor-pointer shadow-sm">
+                  + Create New Online Room
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-[#0F2A4A]">Open Tables</h2>
+                <button type="button" onclick="refreshSkruLobby()" class="text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer">Refresh</button>
+              </div>
+              ${skruClient.openRooms.length ? `
+                <div class="divide-y divide-slate-100">
+                  ${skruClient.openRooms.map(rm => `
+                    <div class="py-2.5 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="text-xs font-bold text-slate-900 font-mono">${escapeHtml(rm.code)} <span class="font-sans font-medium text-slate-500">&bull; Host: ${escapeHtml(rm.hostName)}</span></div>
+                        <div class="text-[11px] text-slate-500">${rm.playerCount}/6 players &bull; ${escapeHtml(rm.phase)}</div>
+                      </div>
+                      <button type="button" onclick="joinSkruRoom('${escapeHtml(rm.code)}')"
+                        ${rm.phase !== 'lobby' ? 'disabled' : ''}
+                        class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${rm.phase === 'lobby' ? 'bg-[#1565C0] hover:bg-[#0F2A4A] text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                        ${rm.phase === 'lobby' ? 'Join' : 'In Game'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p class="text-xs text-slate-500 py-6 text-center">No open rooms right now. Create one to invite friends!</p>`}
+            </div>
+          </div>`;
+        return;
+      }
+
+      const isHost = r.hostId === skruClient.playerId;
+      if (r.phase === 'lobby') {
+        root.innerHTML = `
+          ${headerBar}
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm max-w-2xl mx-auto space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <div class="text-xs font-semibold text-slate-500 uppercase">Room Code</div>
+                <div class="text-3xl font-black font-mono text-[#0F2A4A] tracking-widest">${escapeHtml(r.code)}</div>
+              </div>
+              ${isHost ? `
+                <button type="button" onclick="startSkruRoom()" ${r.players.length < 2 ? 'disabled' : ''}
+                  class="px-6 py-3 rounded-xl text-sm font-bold transition shadow-sm ${r.players.length >= 2 ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                  Start Game (${r.players.length}/6)
+                </button>
+              ` : `<span class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Waiting for host to press Start...</span>`}
+            </div>
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Players at Table</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${r.players.map(p => `
+                  <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs font-bold text-slate-800">${escapeHtml(p.name)} ${p.id === skruClient.playerId ? '(You)' : ''}</span>
+                    ${p.id === r.hostId ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0F2A4A] text-white">HOST</span>' : '<span class="text-[10px] font-semibold text-emerald-700">Ready</span>'}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const me = r.players.find(p => p.id === skruClient.playerId);
+      const others = r.players.filter(p => p.id !== skruClient.playerId);
+      const isMyTurn = r.phase === 'playing' && r.turnPlayerId === skruClient.playerId;
+      const myDrawn = r.drawn && r.drawn.playerId === skruClient.playerId ? r.drawn : null;
+      const myAbility = r.pendingAbility && r.pendingAbility.playerId === skruClient.playerId ? r.pendingAbility : null;
+
+      let statusBanner = '';
+      if (r.phase === 'peek') {
+        statusBanner = `Initial Peek: Click up to 2 of your face-down cards to memorize them (${me?.peekCount || 0}/2).`;
+      } else if (r.phase === 'round_end' || r.phase === 'match_end') {
+        statusBanner = r.phase === 'match_end' ? 'Match Complete! Lowest cumulative score wins.' : `Round ${r.round} Complete!`;
+      } else if (myAbility) {
+        const abHints = {
+          peek_own: 'Power (7/8): Click 1 of YOUR cards to peek.',
+          peek_opp: 'Power (9/10): Click 1 card of any OPPONENT to peek.',
+          kab_dayer: "Ka'b Dayer: Click 1 card from each player to peek.",
+          khod_w_hat: skruClient.tempOwnIdx === null ? 'Khod w Hat: First click 1 of YOUR cards, then click 1 OPPONENT card to blind-swap.' : `Selected your card #${skruClient.tempOwnIdx + 1}. Now click an OPPONENT card!`,
+          khod_bas: skruClient.tempOwnIdx === null ? 'Khod Bas: Click 1 of YOUR cards to give away, OR click an opponent directly to force them +1 draw.' : `Giving your card #${skruClient.tempOwnIdx + 1}. Click an opponent!`,
+          el_basra: 'El-Basra: Click 1 of YOUR cards to burn/discard permanently!',
+        };
+        statusBanner = abHints[myAbility.type] || 'Resolve your Power Card.';
+      } else if (myDrawn) {
+        statusBanner = myDrawn.source === 'draw'
+          ? `You drew ${myDrawn.card.label} (${myDrawn.card.value} pts): Click one of YOUR cards to Swap, or Discard it below.`
+          : `Took ${myDrawn.card.label} from Discard: Click one of YOUR cards to Swap.`;
+      } else if (skruClient.uiMode === 'basra') {
+        statusBanner = 'BASRA MODE: Click the card matching the Discard Pile (false match = +1 penalty card)!';
+      } else if (isMyTurn) {
+        statusBanner = 'Your Turn! Draw from Draw Pile, take Discard top card, or call Skru!';
+      } else {
+        const turnP = r.players.find(p => p.id === r.turnPlayerId);
+        statusBanner = `Waiting for ${turnP ? turnP.name : 'player'}'s move...`;
+      }
+
+      root.innerHTML = `
+        ${headerBar}
+        <div class="bg-[#E8F2FC] border border-[#C5DCF5] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0F2A4A]">
+          <div>Round ${r.round}/4 &bull; <span class="text-[#1565C0]">${escapeHtml(r.roundModifier)}</span> ${r.skruCaller ? '&bull; <span class="text-rose-600">SKRU CALLED!</span>' : ''}</div>
+          <div>${escapeHtml(statusBanner)}</div>
+        </div>
+
+        ${r.privatePeek ? `
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div class="text-xs font-bold text-amber-900">Secret Peek (${escapeHtml(r.privatePeek.label)}):</div>
+            ${renderSkruCardTile(r.privatePeek.card, { size: 'sm' })}
+          </div>` : ''}
+
+        <!-- Opponents -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${others.map(op => {
+            const isTurn = r.phase === 'playing' && r.turnPlayerId === op.id;
+            const oppClickable = (skruClient.uiMode === 'basra' && op.id !== r.skruCaller) ||
+              (myAbility && ['peek_opp', 'kab_dayer', 'khod_w_hat', 'khod_bas'].includes(myAbility.type) && op.id !== r.skruCaller);
+            return `
+              <div class="bg-white border ${isTurn ? 'border-[#1565C0] ring-2 ring-[#1565C0]/20' : 'border-slate-200'} rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-900">${escapeHtml(op.name)} ${op.id === r.skruCaller ? '🔒' : ''}</span>
+                  <span class="font-mono text-slate-500">Total: <strong>${op.totalScore}</strong></span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${op.hand.map((c, idx) => renderSkruCardTile(c, { size: 'sm', clickable: oppClickable, highlight: oppClickable, onclick: `handleSkruCardClick('${op.id}', ${idx})` })).join('')}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <!-- Center Table: Draw & Discard + Active Drawn Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-5">
+          <div class="flex items-center gap-4">
+            <div class="text-center space-y-1">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Draw (${r.drawCount})</div>
+              <button type="button" onclick="skruAction({ action: 'draw_pile' })" ${!(isMyTurn && !r.drawn && !r.pendingAbility) ? 'disabled' : ''}
+                class="w-20 h-28 rounded-xl border-2 border-[#0F2A4A] bg-gradient-to-br from-[#0F2A4A] to-[#1565C0] text-white font-black flex flex-col items-center justify-center shadow-md ${isMyTurn && !r.drawn && !r.pendingAbility ? 'cursor-pointer hover:-translate-y-1 transition ring-2 ring-[#1565C0]/30' : 'opacity-65 cursor-default'}">
+                <span class="text-[10px] text-sky-200">DRAW</span>
+                <span class="text-xl">${r.drawCount}</span>
+              </button>
+            </div>
+            <div class="text-center space-y-1">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Discard</div>
+              ${renderSkruCardTile(r.topDiscard, { clickable: isMyTurn && !r.drawn && !r.pendingAbility && Boolean(r.topDiscard), onclick: "skruAction({ action: 'draw_discard' })" })}
+            </div>
+            ${myDrawn ? `
+              <div class="pl-4 border-l border-slate-200 flex items-center gap-3">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-amber-700 mb-1">Drawn Card</div>
+                  ${renderSkruCardTile(myDrawn.card)}
+                </div>
+                <div class="flex flex-col gap-2">
+                  ${myDrawn.source === 'draw' ? `
+                    <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: false })"
+                      class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                      Discard
+                    </button>
+                    ${myDrawn.card.ability ? `
+                      <button type="button" onclick="skruAction({ action: 'discard_drawn', activate: true })"
+                        class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold cursor-pointer shadow-sm">
+                        Use Power
+                      </button>` : ''}
+                  ` : ''}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            ${r.phase === 'playing' && !r.drawn && !r.pendingAbility ? `
+              <button type="button" onclick="skruClient.uiMode = skruClient.uiMode === 'basra' ? null : 'basra'; renderSkruGame();"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${skruClient.uiMode === 'basra' ? 'bg-amber-500 text-white' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'}">
+                ⚡ ${skruClient.uiMode === 'basra' ? 'Cancel Basra' : 'Basra!'}
+              </button>
+            ` : ''}
+            ${isMyTurn && !r.drawn && !r.pendingAbility && !r.skruCaller ? `
+              <button type="button" onclick="skruAction({ action: 'call_skru' })"
+                class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black tracking-wide transition cursor-pointer shadow-sm">
+                CALL SKRU!
+              </button>
+            ` : ''}
+            ${(r.phase === 'round_end' || r.phase === 'match_end') && isHost ? `
+              <button type="button" onclick="startSkruRoom()"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer shadow-sm">
+                ${r.phase === 'match_end' ? 'Play New 4-Round Match' : `Start Round ${r.round + 1}`}
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- My Hand -->
+        ${me ? `
+          <div class="bg-white border-2 ${isMyTurn ? 'border-[#0F2A4A]' : 'border-slate-200'} rounded-2xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-black text-[#0F2A4A]">Your Cards (${escapeHtml(me.name)}) ${me.id === r.skruCaller ? '🔒 Locked' : ''}</div>
+              <div class="text-xs font-mono text-slate-600">Round: <strong>${me.roundScore}</strong> &bull; Total: <strong>${me.totalScore}</strong></div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              ${me.hand.map((c, idx) => {
+                const canClick = (r.phase === 'peek' && me.peekCount < 2) ||
+                  (myDrawn && myDrawn.playerId === me.id) ||
+                  (skruClient.uiMode === 'basra' && me.id !== r.skruCaller) ||
+                  (myAbility && ['peek_own', 'kab_dayer', 'khod_w_hat', 'khod_bas', 'el_basra'].includes(myAbility.type));
+                const isSel = skruClient.tempOwnIdx === idx;
+                return renderSkruCardTile(c, { clickable: canClick, highlight: canClick || isSel, onclick: `handleSkruCardClick('${me.id}', ${idx})` });
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Log -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Table Log</div>
+          ${(r.log || []).map(l => `<div>&bull; ${escapeHtml(l)}</div>`).join('')}
+        </div>`;
     }
   </script>
 </body>
