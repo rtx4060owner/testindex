@@ -3124,30 +3124,18 @@
           </div>`;
       } else if (data.mode === 'ecw_guide' && data.ecwGuide) {
         const g = data.ecwGuide;
-        const stepsPreview = Array.isArray(g.stepsSummary) && g.stepsSummary.length
-          ? `<ol class="space-y-1.5 pt-1 text-xs text-slate-700">
-               ${g.stepsSummary.map((st, idx) => `<li class="flex items-start gap-2"><span class="w-4 h-4 rounded-full bg-white border border-sky-200 text-[#1565C0] text-[10px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span><span>${escapeHtml(st)}</span></li>`).join('')}
-             </ol>`
-          : '';
-        primaryCardHtml = `
-          <div class="p-5 rounded-2xl bg-[#E8F2FC] border border-[#C5DCF5] space-y-3 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-white text-[#1565C0] text-[11px] font-bold border border-[#C5DCF5]">eCW Guide</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/80 text-slate-600 text-[11px] font-semibold">${escapeHtml(g.category || 'General')}</span>
-                <span class="text-[11px] font-mono text-slate-500">${Number(g.stepCount || 0)} steps</span>
-              </div>
-              <button type="button" onclick="openEcwGuide('${escapeHtml(g.id)}', '${escapeHtml(g.title)}')"
-                class="h-8 px-4 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold transition cursor-pointer shadow-xs">
-                Open Interactive Guide &rarr;
-              </button>
-            </div>
-            <div>
-              <div class="text-lg font-bold text-[#0F2A4A]">${escapeHtml(g.title)}</div>
-              ${g.description ? `<p class="text-xs text-slate-600 mt-1">${escapeHtml(g.description)}</p>` : ''}
-            </div>
-            ${stepsPreview}
-          </div>`;
+        inlineSimState = {
+          guide: g,
+          steps: Array.isArray(g.steps) ? g.steps : [],
+          index: 0,
+          history: [],
+          completed: false,
+          spotlight: true,
+          zoom: true,
+          missMsg: '',
+          outId: out.id,
+        };
+        primaryCardHtml = `<div id="${out.id}_inlineSimHost"></div>`;
       } else if (data.mode === 'fact_lookup' && data.direct_fact) {
         primaryCardHtml = `
           <div class="flex items-center justify-between gap-4 bg-[#E8F2FC] border border-[#C5DCF5] rounded-2xl px-5 py-4 shadow-sm">
@@ -3240,6 +3228,9 @@
           ${primaryCardHtml}
           ${sourceBlockHtml}
         </div>`;
+      if (data.mode === 'ecw_guide' && data.ecwGuide) {
+        renderInlineEcwSim();
+      }
       replayAnim(out, 'jewel-pop');
     }
 
@@ -3414,6 +3405,13 @@
 
       if (payload.ecwGuide) {
         const g = payload.ecwGuide;
+        try {
+          const gRes = await fetch(`/api/ecw-guides/get?id=${encodeURIComponent(g.id)}`);
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            if (Array.isArray(gData.steps)) g.steps = gData.steps;
+          }
+        } catch { }
         const relScore = typeof payload.relevanceScore === 'number' ? payload.relevanceScore : (payload.confidence ?? 0.9);
         return {
           query,
@@ -3960,6 +3958,196 @@
         });
       }
       return res;
+    }
+
+    let inlineSimState = null;
+
+    function renderInlineEcwSim() {
+      if (!inlineSimState) return;
+      const host = document.getElementById(`${inlineSimState.outId}_inlineSimHost`);
+      if (!host) return;
+      const { guide, steps, index, completed, spotlight, zoom, missMsg } = inlineSimState;
+
+      if (!steps.length) {
+        host.innerHTML = `
+          <div class="bg-white/95 border border-slate-200/95 rounded-3xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-base font-bold text-[#0F2A4A]">${escapeHtml(guide.title)}</div>
+              <button type="button" onclick="openEcwGuide('${escapeHtml(guide.id)}', '${escapeHtml(guide.title)}')"
+                class="h-8 px-4 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold cursor-pointer">
+                Build Steps &rarr;
+              </button>
+            </div>
+            <p class="text-xs text-slate-500">No steps added to this guide yet.</p>
+          </div>`;
+        return;
+      }
+
+      if (completed) {
+        host.innerHTML = `
+          <div class="bg-white/95 border border-slate-200/95 rounded-3xl p-6 shadow-sm text-center space-y-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center mx-auto">&#10003;</div>
+            <div class="text-base font-bold text-[#0F2A4A]">${escapeHtml(guide.title)} — Completed</div>
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" onclick="inlineSimRestart()"
+                class="h-8 px-4 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold cursor-pointer">
+                Replay
+              </button>
+              <button type="button" onclick="openEcwGuide('${escapeHtml(guide.id)}', '${escapeHtml(guide.title)}')"
+                class="h-8 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                Open in eCW Guide
+              </button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const step = steps[index] || steps[0];
+      const headerHtml = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-[#0F2A4A] truncate">${escapeHtml(guide.title)}</div>
+            <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(step.instruction || 'Click the highlighted area to continue.')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Step ${index + 1} / ${steps.length}</span>
+            <button type="button" onclick="inlineSimState.spotlight = !inlineSimState.spotlight; renderInlineEcwSim();"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${spotlight ? 'bg-[#0F2A4A] text-white' : 'bg-white border border-slate-200 text-slate-700'}">
+              Spotlight: ${spotlight ? 'On' : 'Off'}
+            </button>
+            <button type="button" onclick="inlineSimState.zoom = !inlineSimState.zoom; renderInlineEcwSim();"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${zoom ? 'bg-[#0F2A4A] text-white' : 'bg-white border border-slate-200 text-slate-700'}">
+              Zoom: ${zoom ? 'On' : 'Off'}
+            </button>
+            <button type="button" onclick="inlineSimPrev()" ${index === 0 && !inlineSimState.history.length ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer disabled:opacity-40">
+              Prev
+            </button>
+            <button type="button" onclick="inlineSimAdvance()"
+              class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              Next
+            </button>
+            <button type="button" onclick="inlineSimRestart()"
+              class="px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              Restart
+            </button>
+          </div>
+        </div>`;
+
+      if (step.type === 'question') {
+        host.innerHTML = `
+          <div class="bg-white/95 border border-slate-200/95 rounded-3xl p-5 shadow-sm space-y-4">
+            ${headerHtml}
+            <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 text-center space-y-3">
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(step.question || step.instruction || 'Select Yes or No:')}</div>
+              <div class="flex items-center justify-center gap-3">
+                <button type="button" onclick="inlineSimAnswer('yes')" class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Yes</button>
+                <button type="button" onclick="inlineSimAnswer('no')" class="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">No</button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const hs = step.hotspot;
+      host.innerHTML = `
+        <div class="bg-white/95 border border-slate-200/95 rounded-3xl p-5 shadow-sm space-y-3">
+          ${headerHtml}
+          ${missMsg ? `<div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">${escapeHtml(missMsg)}</div>` : ''}
+          <div class="flex flex-col items-center">
+            <div onclick="inlineSimMiss()" class="relative inline-block max-w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-900/5 select-none shadow-xs">
+              <div id="inlineSimZoomLayer" class="relative inline-block origin-top-left">
+                <img src="${escapeHtml(step.imageUrl || '')}" alt="eCW step" class="block max-w-full max-h-[58vh] object-contain pointer-events-none" draggable="false" />
+                ${hs ? `
+                  <div id="inlineSimHotspot" onclick="event.stopPropagation(); inlineSimAdvance();"
+                    style="left:${hs.x}%;top:${hs.y}%;width:${hs.w}%;height:${hs.h}%;${spotlight ? 'box-shadow:0 0 0 9999px rgba(15,23,42,0.65);' : ''}"
+                    class="absolute z-10 cursor-pointer border-2 border-[#38BDF8] hover:bg-white/10 transition-all duration-300">
+                    ${step.label ? `<span id="inlineSimBadge" class="absolute -top-6 left-0 px-2 py-0.5 bg-[#1565C0] text-white text-[11px] font-bold shadow-xs whitespace-nowrap pointer-events-none origin-bottom-left">${escapeHtml(step.label)}</span>` : ''}
+                  </div>` : ''}
+                <div id="inlineSimHighlights" class="absolute inset-0 z-20 pointer-events-none"></div>
+                <svg id="inlineSimArrows" class="absolute inset-0 z-20 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                <div id="inlineSimTexts" class="absolute inset-0 z-20 pointer-events-none"></div>
+              </div>
+            </div>
+          </div>
+          ${step.hint ? `<div class="px-3.5 py-2 rounded-xl bg-[#E8F2FC] text-[#0F2A4A] text-xs font-medium border border-[#1565C0]/20">${escapeHtml(step.hint)}</div>` : ''}
+        </div>`;
+
+      renderStepAnnotations(
+        document.getElementById('inlineSimHighlights'),
+        document.getElementById('inlineSimArrows'),
+        document.getElementById('inlineSimTexts'),
+        step
+      );
+      const zoomLayer = document.getElementById('inlineSimZoomLayer');
+      const badgeEl = document.getElementById('inlineSimBadge');
+      let zState = { scale: 1, tx: 0, ty: 0 };
+      if (hs && zoom) {
+        const cx = hs.x + hs.w / 2;
+        const cy = hs.y + hs.h / 2;
+        const scale = Math.max(1.4, Math.min(2.8, Math.min(48 / Math.max(hs.w, 10), 48 / Math.max(hs.h, 10))));
+        zState = clampZoomState(scale, 50 - cx * scale, 50 - cy * scale);
+      }
+      applyZoomTransform(zoomLayer, badgeEl, zState);
+    }
+
+    function inlineSimAdvance() {
+      if (!inlineSimState) return;
+      inlineSimState.missMsg = '';
+      inlineSimState.history.push(inlineSimState.index);
+      if (inlineSimState.index + 1 >= inlineSimState.steps.length) {
+        inlineSimState.completed = true;
+      } else {
+        inlineSimState.index += 1;
+      }
+      renderInlineEcwSim();
+    }
+
+    function inlineSimPrev() {
+      if (!inlineSimState) return;
+      inlineSimState.missMsg = '';
+      inlineSimState.completed = false;
+      if (inlineSimState.history.length) {
+        inlineSimState.index = inlineSimState.history.pop();
+      } else if (inlineSimState.index > 0) {
+        inlineSimState.index -= 1;
+      }
+      renderInlineEcwSim();
+    }
+
+    function inlineSimRestart() {
+      if (!inlineSimState) return;
+      inlineSimState.index = 0;
+      inlineSimState.history = [];
+      inlineSimState.completed = false;
+      inlineSimState.missMsg = '';
+      renderInlineEcwSim();
+    }
+
+    function inlineSimMiss() {
+      if (!inlineSimState) return;
+      const step = inlineSimState.steps[inlineSimState.index];
+      if (!step?.hotspot) return inlineSimAdvance();
+      inlineSimState.missMsg = step.hint || 'Click inside the highlighted box to continue.';
+      renderInlineEcwSim();
+    }
+
+    function inlineSimAnswer(ans) {
+      if (!inlineSimState) return;
+      const step = inlineSimState.steps[inlineSimState.index];
+      const targetId = ans === 'yes' ? step?.yesTarget : step?.noTarget;
+      inlineSimState.history.push(inlineSimState.index);
+      if (targetId === '__END__') {
+        inlineSimState.completed = true;
+      } else if (targetId) {
+        const tIdx = inlineSimState.steps.findIndex(s => s.id === targetId);
+        if (tIdx >= 0) inlineSimState.index = tIdx;
+        else inlineSimState.index += 1;
+      } else {
+        inlineSimState.index += 1;
+      }
+      if (inlineSimState.index >= inlineSimState.steps.length) inlineSimState.completed = true;
+      renderInlineEcwSim();
     }
 
     let ecwGuidesList = [];
