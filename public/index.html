@@ -2705,6 +2705,8 @@
       flush();
       return rows.join('');
     }
+
+    function renderKB(category) {
       currentRuleCategory = category;
       const activeDeptName = getDeptDbName(selectedKbDept);
       const kbCategories = [
