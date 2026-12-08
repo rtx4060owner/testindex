@@ -3122,6 +3122,32 @@
             <span class="w-4 h-4 border-2 border-[#1565C0] border-t-transparent rounded-full animate-spin shrink-0"></span>
             <span>Analyzing matched ${escapeHtml(deptName)} policy...</span>
           </div>`;
+      } else if (data.mode === 'ecw_guide' && data.ecwGuide) {
+        const g = data.ecwGuide;
+        const stepsPreview = Array.isArray(g.stepsSummary) && g.stepsSummary.length
+          ? `<ol class="space-y-1.5 pt-1 text-xs text-slate-700">
+               ${g.stepsSummary.map((st, idx) => `<li class="flex items-start gap-2"><span class="w-4 h-4 rounded-full bg-white border border-sky-200 text-[#1565C0] text-[10px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span><span>${escapeHtml(st)}</span></li>`).join('')}
+             </ol>`
+          : '';
+        primaryCardHtml = `
+          <div class="p-5 rounded-2xl bg-[#E8F2FC] border border-[#C5DCF5] space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-[#1565C0] text-[11px] font-bold border border-[#C5DCF5]">eCW Guide</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/80 text-slate-600 text-[11px] font-semibold">${escapeHtml(g.category || 'General')}</span>
+                <span class="text-[11px] font-mono text-slate-500">${Number(g.stepCount || 0)} steps</span>
+              </div>
+              <button type="button" onclick="openEcwGuide('${escapeHtml(g.id)}', '${escapeHtml(g.title)}')"
+                class="h-8 px-4 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold transition cursor-pointer shadow-xs">
+                Open Interactive Guide &rarr;
+              </button>
+            </div>
+            <div>
+              <div class="text-lg font-bold text-[#0F2A4A]">${escapeHtml(g.title)}</div>
+              ${g.description ? `<p class="text-xs text-slate-600 mt-1">${escapeHtml(g.description)}</p>` : ''}
+            </div>
+            ${stepsPreview}
+          </div>`;
       } else if (data.mode === 'fact_lookup' && data.direct_fact) {
         primaryCardHtml = `
           <div class="flex items-center justify-between gap-4 bg-[#E8F2FC] border border-[#C5DCF5] rounded-2xl px-5 py-4 shadow-sm">
@@ -3197,7 +3223,7 @@
         }
       }
 
-      const sourceBlockHtml = !data.isQaAnswer && data.matched_source
+      const sourceBlockHtml = !data.isQaAnswer && data.mode !== 'ecw_guide' && data.matched_source
         ? `<div class="space-y-2 pt-1">
             <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 px-1">
               <svg class="w-3.5 h-3.5 text-[#1565C0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -3383,6 +3409,19 @@
             confidence: payload.relevanceScore ?? 0,
           },
           matched_source: null,
+        };
+      }
+
+      if (payload.ecwGuide) {
+        const g = payload.ecwGuide;
+        const relScore = typeof payload.relevanceScore === 'number' ? payload.relevanceScore : (payload.confidence ?? 0.9);
+        return {
+          query,
+          engine: 'jev',
+          mode: 'ecw_guide',
+          ecwGuide: g,
+          matched_source: { id: g.id, entity: g.title, category: 'eCW Guide', department: 'eCW Guide', content: g.description || '', rules: {} },
+          answer_verification: { supported: true, verdict: 'eCW Guide Match', confidence: relScore },
         };
       }
 

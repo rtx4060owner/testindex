@@ -534,10 +534,17 @@ export default {
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
       const qaCandidates = getMatchingBackendQAs(query, department, 6);
-      const semanticCandidates = await getSemanticAtomicCandidates(query, department, env, 8).catch(() => []);
+      const [semanticCandidates, ecwGuideCandidates] = await Promise.all([
+        getSemanticAtomicCandidates(query, department, env, 8).catch(() => []),
+        getSemanticEcwGuideCandidates(query, env, 6).catch(() => []),
+      ]);
       const criteria = {};
       for (const qa of qaCandidates) {
         criteria[qa.id] = `${qa.tag} — ${qa.answer}`.slice(0, 240);
+      }
+      for (const g of ecwGuideCandidates) {
+        const gKey = `ecw_guide::${g.id}`;
+        criteria[gKey] = `eCW How-To Guide (${g.category}): ${g.title}${g.description ? ' — ' + g.description : ''}${g.stepsText ? ' | Steps: ' + g.stepsText : ''}`.slice(0, 240);
       }
       // Prioritize client lexical/entity candidates first, then merge Vectorize semantic sub-rules (max 22 KB sub-rules)
       let kbCount = 0;
@@ -577,7 +584,7 @@ export default {
         questions: {
           is_relevant: {
             type: "noul",
-            instructions: `Is this user query asking about a ${department} or Aizer Health clinic guideline, phone/fax/directory, hours, location, visit type, routing rule, referral, lab, form, or provider rule?`,
+            instructions: `Is this user query asking about a ${department} or Aizer Health clinic guideline, eCW workflow/how-to guide, phone/fax/directory, hours, location, visit type, routing rule, referral, lab, form, or provider rule?`,
           },
           is_yes_no: {
             type: "noul",
@@ -585,7 +592,7 @@ export default {
           },
           best_rule: {
             type: "choice",
-            instructions: `Which ${department} guideline best answers or routes the user query? Choose none_of_the_above if unrelated.`,
+            instructions: `Which ${department} guideline or eCW How-To Guide best answers or routes the user query? Choose none_of_the_above if unrelated.`,
             criteria,
           },
         },
@@ -662,6 +669,9 @@ export default {
       const latencyMs = Date.now() - t0;
 
       const matchedQa = isRelevant ? qaCandidates.find(q => q.id === bestChoice) || null : null;
+      const matchedGuide = isRelevant && bestChoice.startsWith("ecw_guide::")
+        ? ecwGuideCandidates.find(g => `ecw_guide::${g.id}` === bestChoice) || null
+        : null;
 
       return json({
         status: "ok",
@@ -671,6 +681,14 @@ export default {
         relevanceScore,
         matchedId: bestChoice === "none_of_the_above" ? null : bestChoice,
         qaAnswer: matchedQa ? { id: matchedQa.id, tag: matchedQa.tag, answer: matchedQa.answer } : null,
+        ecwGuide: matchedGuide ? {
+          id: matchedGuide.id,
+          title: matchedGuide.title,
+          category: matchedGuide.category,
+          description: matchedGuide.description,
+          stepCount: matchedGuide.stepCount,
+          stepsSummary: matchedGuide.stepsList,
+        } : null,
         confidence,
         yesNo,
         probabilities: jevData.answers.best_rule?.probabilities || {},
@@ -2644,6 +2662,76 @@ async function ensureEcwGuidesTable(env) {
       ).bind(s.id, s.title, s.category, s.description, now).run();
     }
   }
+}
+
+async function getSemanticEcwGuideCandidates(query, env, topK = 6) {
+  await ensureEcwGuidesTable(env);
+  const { results } = await env.DB.prepare(
+    `SELECT id, title, category, description, steps_json FROM ecw_guides`
+  ).all();
+  if (!results || results.length === 0) return [];
+
+  const expMap = {
+    pt: 'patient', pts: 'patients', ins: 'insurance', dob: 'date of birth age',
+    bday: 'birthday age', ecw: 'eclinicalworks', yr: 'year age', yrs: 'years age',
+    old: 'age', elig: 'eligibility insurance',
+  };
+  const qNorm = String(query || '').toLowerCase();
+  const qTokens = qNorm.split(/[^a-z0-9]+/).filter(Boolean).flatMap(t => expMap[t] ? [t, ...expMap[t].split(' ')] : [t]);
+
+  const parsed = results.map(r => {
+    let steps = [];
+    try { steps = JSON.parse(r.steps_json || '[]'); } catch { }
+    const stepsList = (Array.isArray(steps) ? steps : [])
+      .map(s => String(s?.instruction || s?.question || '').trim())
+      .filter(Boolean);
+    const stepsText = stepsList.join(' | ').slice(0, 300);
+    const fullText = `${r.title || ''} (${r.category || 'General'}) ${r.description || ''} ${stepsText}`.trim();
+    const lower = fullText.toLowerCase();
+    let lexScore = 0;
+    for (const tok of qTokens) {
+      if (tok.length >= 2 && lower.includes(tok)) lexScore += (r.title || '').toLowerCase().includes(tok) ? 3 : 1;
+    }
+    return {
+      id: r.id,
+      title: r.title || r.id,
+      category: r.category || 'General',
+      description: r.description || '',
+      stepCount: Array.isArray(steps) ? steps.length : 0,
+      stepsList: stepsList.slice(0, 6),
+      stepsText,
+      fullText,
+      score: lexScore,
+    };
+  });
+
+  if (env.AI && parsed.length > 0) {
+    try {
+      const expandedQuery = `${query} ${qTokens.join(' ')}`.trim().slice(0, 300);
+      const emb = await env.AI.run("@cf/baai/bge-small-en-v1.5", {
+        text: [expandedQuery, ...parsed.map(p => p.fullText.slice(0, 350))],
+      });
+      const vecs = emb?.data;
+      if (Array.isArray(vecs) && vecs.length === parsed.length + 1) {
+        const qVec = vecs[0];
+        const dot = (a, b) => {
+          let s = 0, na = 0, nb = 0;
+          for (let i = 0; i < a.length; i++) {
+            s += a[i] * b[i];
+            na += a[i] * a[i];
+            nb += b[i] * b[i];
+          }
+          return na && nb ? s / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
+        };
+        for (let i = 0; i < parsed.length; i++) {
+          const cos = dot(qVec, vecs[i + 1]);
+          parsed[i].score += cos * 12;
+        }
+      }
+    } catch { }
+  }
+
+  return parsed.sort((a, b) => b.score - a.score).slice(0, topK);
 }
 
 async function handleEcwGuidesRequest(url, request, env, json) {
