@@ -514,20 +514,5 @@ export async function onRequest({ request, env }) {
     });
   }
 
-  if (reqPath.startsWith("/api/skru/")) {
-    const authErr = await requireUserAuth(request, env);
-    if (authErr) return authErr;
-    const workerPath = reqPath.replace(/^\/api/, "") + url.search;
-    if (method === "GET") {
-      return proxyWorker(workerPath, env);
-    }
-    const body = await request.text();
-    return proxyWorker(workerPath, env, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: body || "{}",
-    });
-  }
-
   return env.ASSETS.fetch(request);
 }

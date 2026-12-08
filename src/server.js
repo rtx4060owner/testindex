@@ -585,20 +585,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
-    if (reqPath.startsWith("/api/skru/")) {
-      const workerPath = req.url.replace(/^\/api/, "");
-      if (req.method === "GET") {
-        return sendJson(res, 200, await fetchWorkerJson(workerPath), req);
-      }
-      const body = await readJsonBody(req);
-      const data = await fetchWorkerJson(workerPath, {
-        method: req.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body || {}),
-      });
-      return sendJson(res, 200, data, req);
-    }
-
     if (reqPath === "/api/logs" && req.method === "POST") {
       const user = requireUserAuth(req);
       const body = await readJsonBody(req);
