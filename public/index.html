@@ -1685,14 +1685,99 @@
       if (ta) qeContentHistory.push(ta.value);
     }
 
+    function qeNodeToMarkdown(node) {
+      if (node.nodeType === 3) return node.nodeValue || '';
+      if (node.nodeType !== 1) return '';
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'br') return '';
+      const inner = Array.from(node.childNodes).map(qeNodeToMarkdown).join('');
+      if (tag === 'b' || tag === 'strong') return inner ? `**${inner}**` : '';
+      if (tag === 'i' || tag === 'em') return inner ? `*${inner}*` : '';
+      return inner;
+    }
+
+    function syncQePreviewToContent() {
+      const ta = document.getElementById('qeContent');
+      const prev = document.getElementById('qeLivePreview');
+      if (!ta || !prev) return;
+      const rows = Array.from(prev.querySelectorAll('.qe-edit-line'));
+      const lines = rows.map(el => qeNodeToMarkdown(el).replace(/\u00a0/g, ' ').trim()).filter(Boolean);
+      ta.value = lines.join('\n');
+    }
+
+    function renumberQeRows() {
+      const prev = document.getElementById('qeLivePreview');
+      if (!prev) return;
+      prev.querySelectorAll('.qe-row-num').forEach((el, i) => {
+        el.textContent = String(i + 1);
+      });
+    }
+
+    function createQeRowElement(rawLine, idx) {
+      const row = document.createElement('div');
+      row.className = 'qe-edit-row group flex items-start gap-2.5';
+      row.innerHTML = `
+        <span class="qe-row-num w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-1 select-none">${idx + 1}</span>
+        <div class="qe-edit-line flex-1 min-w-0 px-2.5 py-1 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-transparent focus:border-[#1565C0]/40 focus:outline-none text-sm text-slate-800 leading-relaxed" contenteditable="true" spellcheck="true">${rawLine ? formatCardText(rawLine) : ''}</div>
+        <button type="button" title="Remove line" class="qe-remove-row opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-xs font-bold flex items-center justify-center transition shrink-0 mt-1 cursor-pointer">&times;</button>
+      `;
+      const editor = row.querySelector('.qe-edit-line');
+      editor.addEventListener('input', () => syncQePreviewToContent());
+      editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          pushQeHistory();
+          const newRow = addQeEditableRow('', row);
+          newRow.querySelector('.qe-edit-line')?.focus();
+        } else if (e.key === 'Backspace' && !editor.textContent.trim()) {
+          const prev = document.getElementById('qeLivePreview');
+          if (prev && prev.querySelectorAll('.qe-edit-row').length > 1) {
+            e.preventDefault();
+            pushQeHistory();
+            const prevRow = row.previousElementSibling;
+            row.remove();
+            renumberQeRows();
+            syncQePreviewToContent();
+            prevRow?.querySelector('.qe-edit-line')?.focus();
+          }
+        }
+      });
+      row.querySelector('.qe-remove-row').addEventListener('click', () => {
+        pushQeHistory();
+        row.remove();
+        renumberQeRows();
+        syncQePreviewToContent();
+      });
+      return row;
+    }
+
+    function addQeEditableRow(text = '', afterRow = null) {
+      const prev = document.getElementById('qeLivePreview');
+      if (!prev) return null;
+      const idx = prev.querySelectorAll('.qe-edit-row').length;
+      const row = createQeRowElement(text, idx);
+      if (afterRow && afterRow.parentNode === prev) {
+        prev.insertBefore(row, afterRow.nextSibling);
+      } else {
+        prev.appendChild(row);
+      }
+      renumberQeRows();
+      syncQePreviewToContent();
+      if (!afterRow) row.querySelector('.qe-edit-line')?.focus();
+      return row;
+    }
+
     function updateQeLivePreview() {
       const ta = document.getElementById('qeContent');
       const prev = document.getElementById('qeLivePreview');
       if (!ta || !prev) return;
       const bullets = extractBulletLines(ta.value);
-      prev.innerHTML = bullets.length
-        ? bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${formatCardText(b)}</span></li>`).join('')
-        : '<li class="text-xs text-slate-400 italic">Start typing above to preview card bullets...</li>';
+      prev.innerHTML = '';
+      if (!bullets.length) {
+        prev.appendChild(createQeRowElement('', 0));
+      } else {
+        bullets.forEach((b, idx) => prev.appendChild(createQeRowElement(b, idx)));
+      }
     }
 
     function qeUndoText() {
@@ -1700,64 +1785,46 @@
       if (!ta || !qeContentHistory.length) return;
       ta.value = qeContentHistory.pop();
       updateQeLivePreview();
-      ta.focus();
     }
 
     function qeClearText() {
       const ta = document.getElementById('qeContent');
-      if (!ta || !ta.value) return;
+      if (!ta) return;
       pushQeHistory();
       ta.value = '';
       updateQeLivePreview();
-      ta.focus();
     }
 
     function qeFormatText(cmd) {
-      const ta = document.getElementById('qeContent');
-      if (!ta) return;
       pushQeHistory();
-      const start = ta.selectionStart ?? 0;
-      const end = ta.selectionEnd ?? 0;
-      const val = ta.value;
-      const selected = val.slice(start, end);
-
-      let replacement = selected;
-      let nextStart = start;
-      let nextEnd = end;
+      const sel = window.getSelection();
+      const prev = document.getElementById('qeLivePreview');
+      const inEditor = sel && sel.rangeCount && prev && prev.contains(sel.anchorNode);
 
       if (cmd === 'bold') {
-        const inner = selected || 'bold text';
-        replacement = `**${inner}**`;
-        nextStart = start + 2;
-        nextEnd = start + 2 + inner.length;
-      } else if (cmd === 'italic') {
-        const inner = selected || 'italic text';
-        replacement = `*${inner}*`;
-        nextStart = start + 1;
-        nextEnd = start + 1 + inner.length;
-      } else if (cmd === 'upper') {
-        if (!selected) return;
-        replacement = selected.toUpperCase();
-        nextEnd = start + replacement.length;
-      } else if (cmd === 'title') {
-        if (!selected) return;
-        replacement = selected.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-        nextEnd = start + replacement.length;
-      } else if (cmd === 'bullet') {
-        const block = selected || 'New point';
-        replacement = block.split(/\r?\n/).map(l => l.trim() ? (l.trim().startsWith('• ') ? l.trim() : `• ${l.trim()}`) : '').join('\n');
-        nextEnd = start + replacement.length;
-      } else if (cmd === 'number') {
-        const block = selected || 'First step';
-        let n = 1;
-        replacement = block.split(/\r?\n/).map(l => l.trim() ? `${n++}. ${l.trim().replace(/^\d+\.\s*/, '')}` : '').join('\n');
-        nextEnd = start + replacement.length;
+        if (inEditor) document.execCommand('bold');
+        syncQePreviewToContent();
+        return;
       }
-
-      ta.value = val.slice(0, start) + replacement + val.slice(end);
-      updateQeLivePreview();
-      ta.focus();
-      ta.setSelectionRange(nextStart, nextEnd);
+      if (cmd === 'italic') {
+        if (inEditor) document.execCommand('italic');
+        syncQePreviewToContent();
+        return;
+      }
+      if (cmd === 'upper' && inEditor && sel.toString()) {
+        document.execCommand('insertText', false, sel.toString().toUpperCase());
+        syncQePreviewToContent();
+        return;
+      }
+      if (cmd === 'title' && inEditor && sel.toString()) {
+        const titled = sel.toString().replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+        document.execCommand('insertText', false, titled);
+        syncQePreviewToContent();
+        return;
+      }
+      if (cmd === 'bullet' || cmd === 'number') {
+        addQeEditableRow('');
+      }
     }
 
     function addQeBadgeRow(label = '', value = '') {
@@ -7329,12 +7396,16 @@
                 class="px-2 py-1 rounded-lg hover:bg-rose-50 text-[11px] font-semibold text-rose-600 transition cursor-pointer">Clear</button>
             </div>
           </div>
-          <textarea id="qeContent" rows="5" required oninput="updateQeLivePreview()"
-            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed"></textarea>
-          <div class="mt-2.5 p-3.5 rounded-xl bg-white border border-slate-200 space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Preview (How it will look)
+          <textarea id="qeContent" class="hidden"></textarea>
+          <div id="qeEditableBox" class="p-4 rounded-2xl bg-white border border-slate-200 focus-within:border-[#1565C0] focus-within:ring-3 focus-within:ring-[#1565C0]/10 space-y-2.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Edit Card Directly</div>
+              <button type="button" onclick="addQeEditableRow()"
+                class="px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-[#E8F2FC] text-[#0F2A4A] text-[11px] font-semibold transition cursor-pointer">
+                + Add Line
+              </button>
             </div>
-            <ul id="qeLivePreview" class="space-y-1.5 text-sm text-slate-700"></ul>
+            <div id="qeLivePreview" class="space-y-2 text-sm text-slate-800"></div>
           </div>
         </div>
         <div class="space-y-2">
