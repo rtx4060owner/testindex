@@ -6225,7 +6225,7 @@
       // 4. Booking outcomes synced directly to current pediatrics_kb.json cards
       const visitMap = {
         pe: { kbId: 'peds_visit_pe', title: 'Book Physical Exam (PE / PE+SHOTS)', code: 'PE / PE+SHOTS / PE+fever (10m grid)' },
-        nb_pe: { kbId: 'peds_visit_nb_pe', title: 'Book Newborn Physical (NB PE <= 6 wks)', code: 'NB PE (5m Wednesday Polinger / 20m Thu Frommer)' },
+        nb_pe: { kbId: 'peds_visit_nb_pe', title: 'Book Newborn Physical (NB PE <= 7 wks)', code: 'NB PE (5m Wednesday Polinger / 20m Thu Frommer)' },
         same_day: { kbId: 'peds_visit_same_day', title: 'Book Same-Day Sick Visit (SAME DAY)', code: 'SAME DAY (Same-Day Only · Not Pre-Bookable)' },
         ov: { kbId: 'peds_visit_ov', title: 'Book Office Visit / Follow-Up (OV)', code: 'OV (Convert same-day sick slot)' },
         pre_op: { kbId: 'peds_visit_pre_op', title: 'Book Pre-Op Visit (PRE OP)', code: 'PRE OP (PE UTD Required)' },
@@ -6481,14 +6481,9 @@
 
       for (const raw of allRawLines) {
         if (/^(destination|pe required|pe check):/i.test(raw)) continue;
-        const body = raw.replace(/^(protocol|requirements|documentation|action|reason|next step|accompaniment|observation|lactation prep|lactation policy|newborn chart|2nd pcp rule|exemptions|routing rule|30-minute monitoring window \(no pe required\)):\s*/i, '').trim();
-        const parts = body.split(/;\s+|,\s+(?:and\s+)?(?=(?:copy|tag|check|verify|include|write|send|confirm|ask|book|advise|transfer|collect|mark|do not|never)\b)/i);
-        for (const p of parts) {
-          const trimmed = p.trim().replace(/\.$/, '');
-          if (!trimmed) continue;
-          if (/^tag as high priority/i.test(trimmed)) continue;
-          pushStep(trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
-        }
+        const clean = String(raw || '').trim();
+        if (!clean || /^tag as high priority/i.test(clean)) continue;
+        pushStep(clean.charAt(0).toUpperCase() + clean.slice(1));
       }
       if (peRequiredFlag && !numberedSteps.some(s => /physical exam|\bpe\b/i.test(s))) {
         pushStep('Verify the Physical Exam is up to date');
@@ -6533,7 +6528,7 @@
               ${numberedSteps.map((step, idx) => `
                 <div class="flex items-start gap-3">
                   <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                  <span class="text-sm text-slate-800 leading-relaxed">${escapeHtml(step)}</span>
+                  <span class="text-sm text-slate-800 leading-relaxed">${formatCardText(step)}</span>
                 </div>
               `).join('')}
             </div>
