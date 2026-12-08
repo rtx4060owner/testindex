@@ -627,7 +627,7 @@
           <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Visit Types</h2>
           <p class="text-xs text-slate-500">Appointment durations, age limits, and booking prerequisites.</p>
         </div>
-        <div id="visitsGridContainer" class="columns-1 md:columns-2 gap-4"></div>
+        <div id="visitsGridContainer" class="space-y-4"></div>
       </div>
 
       <!-- KB SECTION 2: RULES & SOPS -->
@@ -659,7 +659,7 @@
             Policies</button>
         </div>
 
-        <div id="kbCardsContainer" class="columns-1 lg:columns-2 xl:columns-3 gap-4"></div>
+        <div id="kbCardsContainer" class="space-y-4"></div>
       </div>
 
       <!-- KB SECTION 3: PROVIDERS -->
@@ -688,13 +688,13 @@
         <div class="space-y-3">
           <h2 id="pcpSectionTitle" class="text-xs font-bold uppercase tracking-wider text-slate-500">Primary Care
             Providers</h2>
-          <div id="pcpCardsContainer" class="columns-1 md:columns-2 gap-4"></div>
+          <div id="pcpCardsContainer" class="space-y-4"></div>
         </div>
 
         <div id="specSectionWrapper" class="space-y-3 pt-2">
           <h2 id="specSectionTitle" class="text-xs font-bold uppercase tracking-wider text-slate-500">Specialty
             Providers</h2>
-          <div id="specCardsContainer" class="columns-1 md:columns-2 gap-4"></div>
+          <div id="specCardsContainer" class="space-y-4"></div>
         </div>
       </div>
     </section>
@@ -1976,13 +1976,13 @@
           </button>`
         : '';
 
-      const isWideCard = bullets.length >= 5 || String(item.content || '').length >= 420 || (Array.isArray(r.images) && r.images.length >= 2);
+      const isWideCard = isWideGuidelineCard(item);
       const stepsWrapCls = isWideCard && bullets.length >= 4
         ? 'border-t border-slate-100 pt-3.5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5'
         : 'border-t border-slate-100 pt-3.5 space-y-2.5';
 
       return `
-        <article style="${isWideCard ? 'column-span:all;' : ''}" class="break-inside-avoid mb-4 rounded-3xl border border-slate-200/95 bg-white/95 backdrop-blur-sm p-5 shadow-sm hover:border-slate-300 transition space-y-4">
+        <article class="h-full rounded-3xl border border-slate-200/95 bg-white/95 backdrop-blur-sm p-5 shadow-sm hover:border-slate-300 transition space-y-4">
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -2673,7 +2673,38 @@
       btnEl.classList.add('bg-[#0F2A4A]', 'text-white', 'font-semibold');
     }
 
-    function renderKB(category) {
+    function isWideGuidelineCard(item) {
+      const bullets = extractBulletLines(item?.content || '');
+      const r = item?.rules || {};
+      return bullets.length >= 5 || String(item?.content || '').length >= 420 || (Array.isArray(r.images) && r.images.length >= 2);
+    }
+
+    function renderSmartCardRows(entries, maxCols = 2) {
+      const rows = [];
+      let buf = [];
+      const flush = () => {
+        for (let i = 0; i < buf.length; i += maxCols) {
+          const chunk = buf.slice(i, i + maxCols);
+          const colsCls = chunk.length === 1
+            ? 'grid-cols-1'
+            : chunk.length === 2
+              ? 'grid-cols-1 md:grid-cols-2'
+              : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
+          rows.push(`<div class="grid ${colsCls} gap-4 items-stretch">${chunk.map(e => e.html).join('')}</div>`);
+        }
+        buf = [];
+      };
+      for (const e of entries) {
+        if (e.wide) {
+          flush();
+          rows.push(`<div class="grid grid-cols-1 gap-4">${e.html}</div>`);
+        } else {
+          buf.push(e);
+        }
+      }
+      flush();
+      return rows.join('');
+    }
       currentRuleCategory = category;
       const activeDeptName = getDeptDbName(selectedKbDept);
       const kbCategories = [
@@ -2685,8 +2716,8 @@
       );
       if (category !== 'ALL') list = list.filter(r => r.category === category);
       document.getElementById('kbCardsContainer').innerHTML = list.length
-        ? list.map(item => renderGuidelineCard(item)).join('')
-        : '<div class="col-span-full text-sm text-slate-500 py-4">No rules in this category for this department.</div>';
+        ? renderSmartCardRows(list.map(item => ({ wide: isWideGuidelineCard(item), html: renderGuidelineCard(item) })), 3)
+        : '<div class="text-sm text-slate-500 py-4">No rules in this category for this department.</div>';
     }
 
     function filterKB(category, btnEl) {
@@ -2728,7 +2759,7 @@
         activeDeptName === 'Behavioral Health' ? 'Counseling & Integrative Care Clinicians' : 'Specialty Providers';
 
       document.getElementById('pcpCardsContainer').innerHTML = pcps.length
-        ? pcps.map(p => renderGuidelineCard(p, getRole(p))).join('')
+        ? renderSmartCardRows(pcps.map(p => ({ wide: isWideGuidelineCard(p), html: renderGuidelineCard(p, getRole(p)) })), 2)
         : '<p class="text-sm text-slate-500">No providers listed for this filter.</p>';
 
       const specWrapper = document.getElementById('specSectionWrapper');
@@ -2737,7 +2768,7 @@
       } else {
         specWrapper.classList.remove('hidden');
         document.getElementById('specCardsContainer').innerHTML = specs.length
-          ? specs.map(p => renderGuidelineCard(p, getRole(p))).join('')
+          ? renderSmartCardRows(specs.map(p => ({ wide: isWideGuidelineCard(p), html: renderGuidelineCard(p, getRole(p)) })), 2)
           : '<p class="text-sm text-slate-500">No specialty providers at this location.</p>';
       }
     }
@@ -2765,23 +2796,25 @@
               const title = b.slice(0, idx).trim();
               const body = b.slice(idx + 1).trim();
               const durMatch = body.match(/\b(\d{1,2}\s*min(?:utes?)?|Same-Day Only)\b/i);
-              cards.push(renderGuidelineCard({
+              const cardItem = {
                 entity: title,
                 category: 'Visit Types',
                 content: body,
                 rules: durMatch ? { duration: durMatch[1] } : {},
-              }, durMatch ? durMatch[1] : ''));
+              };
+              cards.push({ wide: isWideGuidelineCard(cardItem), html: renderGuidelineCard(cardItem, durMatch ? durMatch[1] : '') });
             } else {
-              cards.push(renderGuidelineCard({ entity: v.entity, category: 'Visit Types', content: b, rules: {} }, ''));
+              const cardItem = { entity: v.entity, category: 'Visit Types', content: b, rules: {} };
+              cards.push({ wide: isWideGuidelineCard(cardItem), html: renderGuidelineCard(cardItem, '') });
             }
           }
         } else {
-          cards.push(renderGuidelineCard(v, v.rules?.ecw_code || ''));
+          cards.push({ wide: isWideGuidelineCard(v), html: renderGuidelineCard(v, v.rules?.ecw_code || '') });
         }
       }
 
       document.getElementById('visitsGridContainer').innerHTML = cards.length
-        ? cards.join('')
+        ? renderSmartCardRows(cards, 2)
         : '<p class="text-sm text-slate-500">Visit type rules for this department are listed under Rules &amp; SOPs.</p>';
     }
 
