@@ -1942,31 +1942,68 @@
 
     function renderGuidelineCard(item, badgeText = item.category, showDeptBadge = false) {
       const bullets = extractBulletLines(item.content);
-      const chips = renderStructuredChips(item.rules);
+      const r = item.rules || {};
+      const overline = showDeptBadge && item.department
+        ? `${item.department}${badgeText ? ` · ${badgeText}` : ''}`
+        : (badgeText || item.department || 'Guideline');
+
+      const pillTags = [];
+      if (r.visit_code) pillTags.push({ text: r.visit_code, cls: 'bg-slate-100 text-slate-700' });
+      if (r.duration) pillTags.push({ text: r.duration, cls: 'bg-slate-100 text-slate-700' });
+      if (r.queue || r.routed_to) pillTags.push({ text: `Queue: ${r.queue || r.routed_to}`, cls: 'bg-[#E8F2FC] text-[#1565C0]' });
+      if (r.locations && Array.isArray(r.locations) && r.locations.length) {
+        pillTags.push({ text: r.locations.join(', '), cls: 'bg-slate-100 text-slate-700' });
+      }
+      if (r.pe_required === true || /pe utd required|pe required/i.test(item.content || '')) {
+        pillTags.push({ text: 'PE required', cls: 'bg-teal-50 text-teal-800' });
+      } else if (r.pe_required === false || /pe exempt|no pe required/i.test(item.content || '')) {
+        pillTags.push({ text: 'PE exempt', cls: 'bg-sky-50 text-sky-800' });
+      }
+      const fullTxt = `${item.entity || ''} ${item.content || ''}`;
+      if (/never direct[- ]?book|do not directly schedule/i.test(fullTxt)) pillTags.push({ text: 'Never direct-book', cls: 'bg-amber-50 text-amber-800' });
+      if (/not pre-bookable|same-day only/i.test(fullTxt)) pillTags.push({ text: 'Same-day only', cls: 'bg-amber-50 text-amber-800' });
+      if (/do not accept uhc|does not accept uhc/i.test(fullTxt)) pillTags.push({ text: 'Does NOT accept UHC', cls: 'bg-amber-50 text-amber-800' });
+      if (/15-?min late\s*=\s*reschedule/i.test(fullTxt)) pillTags.push({ text: '15-min late = reschedule', cls: 'bg-amber-50 text-amber-800' });
+
       const editBtn = item.id && isAdminUser()
         ? `<button type="button" data-edit-id="${escapeHtml(item.id)}"
             onclick="event.stopPropagation(); editCardFromTab(this.dataset.editId)"
             title="Edit this card" aria-label="Edit ${escapeHtml(item.entity)}"
-            class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#E8F2FC] hover:border-[#1565C0] text-slate-500 hover:text-[#1565C0] flex items-center justify-center transition cursor-pointer">
+            class="w-7 h-7 rounded-full border border-slate-200 bg-slate-50 hover:bg-[#E8F2FC] hover:border-[#1565C0] text-slate-500 hover:text-[#1565C0] flex items-center justify-center transition cursor-pointer">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L7.5 18.79l-4 1 1-4L16.862 3.487z"/>
             </svg>
           </button>`
         : '';
+
       return `
-        <article class="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-slate-300 transition shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div class="flex items-start justify-between gap-3 mb-3">
-            <h3 class="text-base font-bold text-slate-900 min-w-0">${escapeHtml(item.entity)}</h3>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${showDeptBadge && item.department ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0]">${escapeHtml(item.department)}</span>` : ''}
-              ${badgeText ? `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(badgeText)}</span>` : ''}
-              ${editBtn}
+        <article class="rounded-3xl border border-slate-200/95 bg-white/95 backdrop-blur-sm p-5 shadow-sm hover:border-slate-300 transition space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-slate-500">${escapeHtml(overline)}</div>
+                <h3 class="text-lg font-extrabold text-slate-900 leading-snug mt-0.5">${escapeHtml(item.entity)}</h3>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${editBtn}
+              </div>
             </div>
+            ${pillTags.length ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${pillTags.map(p => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${p.cls} text-xs font-semibold">${escapeHtml(p.text)}</span>`).join('')}
+              </div>
+            ` : ''}
           </div>
-          ${chips}
-          <ul class="space-y-2 text-sm text-slate-700">
-            ${bullets.map(b => `<li class="flex items-start gap-2 leading-relaxed"><span class="text-slate-400 select-none mt-0.5">&bull;</span><span>${formatCardText(b)}</span></li>`).join('')}
-          </ul>
+          ${bullets.length ? `
+            <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
+              ${bullets.map((b, idx) => `
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <span class="text-sm text-slate-800 leading-relaxed">${formatCardText(b)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
           ${renderCardImages(item.rules)}
         </article>`;
     }
@@ -6183,7 +6220,7 @@
       // 4. Booking outcomes synced directly to current pediatrics_kb.json cards
       const visitMap = {
         pe: { kbId: 'peds_visit_pe', title: 'Book Physical Exam (PE / PE+SHOTS)', code: 'PE / PE+SHOTS / PE+fever (10m grid)' },
-        nb_pe: { kbId: 'peds_visit_nb_pe', title: 'Book Newborn Physical (NB PE <= 7 wks)', code: 'NB PE (5m Wed Polinger / 20m Thu Frommer)' },
+        nb_pe: { kbId: 'peds_visit_nb_pe', title: 'Book Newborn Physical (NB PE <= 6 wks)', code: 'NB PE (5m Wednesday Polinger / 20m Thu Frommer)' },
         same_day: { kbId: 'peds_visit_same_day', title: 'Book Same-Day Sick Visit (SAME DAY)', code: 'SAME DAY (Same-Day Only · Not Pre-Bookable)' },
         ov: { kbId: 'peds_visit_ov', title: 'Book Office Visit / Follow-Up (OV)', code: 'OV (Convert same-day sick slot)' },
         pre_op: { kbId: 'peds_visit_pre_op', title: 'Book Pre-Op Visit (PRE OP)', code: 'PRE OP (PE UTD Required)' },
