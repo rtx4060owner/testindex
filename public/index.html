@@ -777,48 +777,94 @@
       <div id="treeCockpitContainer"></div>
     </section>
 
-    <!-- SECTION: STEP HELP ("HOW TO GET THIS INFO") -->
-    <section id="section-step-help" class="content-section hidden max-w-5xl mx-auto space-y-5">
+    <!-- SECTION: eCW GUIDE & INTERACTIVE STEP SIM -->
+    <section id="section-step-help" class="content-section hidden max-w-[1440px] mx-auto space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
           <button type="button" onclick="switchSection('tree')"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition shadow-sm">
+            class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white/90 backdrop-blur-md hover:bg-[#F0F7FF] border border-slate-200/90 text-xs font-semibold text-[#0F2A4A] transition shadow-xs cursor-pointer">
             <span>&larr;</span>
             <span>Back to Booking Guide</span>
           </button>
-          <span id="stepHelpBadge" class="px-2.5 py-1 rounded-lg bg-[#E8F2FC] text-[#1565C0] text-xs font-bold"></span>
+          <span id="stepHelpBadge" class="px-3 py-1 rounded-full bg-[#E8F2FC] text-[#1565C0] text-xs font-bold">eCW Guide</span>
         </div>
 
         <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleNewEcwGuideForm()"
+            class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold transition shadow-xs cursor-pointer">
+            <span>+ New Guide</span>
+          </button>
           <button id="simToggleEditBtn" type="button" onclick="toggleSimEditor()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition shadow-sm">
+            class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white/90 backdrop-blur-md hover:bg-[#F0F7FF] border border-slate-200/90 text-xs font-semibold text-[#0F2A4A] transition shadow-xs cursor-pointer">
             <span>Edit Sim</span>
           </button>
         </div>
       </div>
 
+      <!-- Inline + New Guide Drawer -->
+      <div id="ecwNewGuideForm" class="hidden bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-3xl p-5 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.12)] space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#0F2A4A]">Create New eCW Guide</h3>
+          <button type="button" onclick="toggleNewEcwGuideForm(false)" class="text-xs font-semibold text-slate-400 hover:text-slate-700 cursor-pointer">&times; Close</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="ecwNewTitle" type="text" maxlength="90" placeholder="e.g. How to find insurance"
+            class="sm:col-span-2 h-10 px-4 rounded-full border border-slate-200 bg-slate-50/70 focus:bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#1565C0]" />
+          <select id="ecwNewCategory"
+            class="h-10 px-4 rounded-full border border-slate-200 bg-slate-50/70 text-xs font-semibold text-[#0F2A4A] focus:outline-none focus:border-[#1565C0]">
+            <option value="Patient Info">Patient Info</option>
+            <option value="Insurance">Insurance</option>
+            <option value="Scheduling">Scheduling</option>
+            <option value="Labs & Orders">Labs &amp; Orders</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <input id="ecwNewDesc" type="text" maxlength="160" placeholder="Short note (optional)..."
+            class="flex-1 min-w-[200px] h-10 px-4 rounded-full border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-700 focus:outline-none focus:border-[#1565C0]" />
+          <button type="button" onclick="createNewEcwGuide()"
+            class="h-10 px-5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold transition cursor-pointer shrink-0">
+            Create Guide
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Column Workspace: Left Guides List + Right Active Guide -->
+      <div class="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-5 items-start">
+        <aside class="bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-3xl p-4 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.12)] space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">eCW Guides</h2>
+            <span id="ecwGuidesCount" class="text-[11px] font-mono text-slate-400">0</span>
+          </div>
+          <input id="ecwGuideFilterInput" type="search" placeholder="Filter guides..."
+            oninput="ecwGuideFilterText = this.value; renderEcwGuidesList();"
+            class="w-full h-9 px-3.5 rounded-full border border-slate-200 bg-slate-50/80 focus:bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0]" />
+          <div id="ecwGuidesList" class="space-y-1.5 max-h-[65vh] overflow-y-auto pr-0.5"></div>
+        </aside>
+
+        <div class="min-w-0 space-y-5">
       <!-- PLAY MODE -->
-      <div id="simPlayView" class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm space-y-4">
+      <div id="simPlayView" class="bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-3xl p-6 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.12)] space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 id="stepHelpTitle" class="text-xl font-bold text-slate-900">How to Get This Info</h2>
+            <h2 id="stepHelpTitle" class="text-xl font-bold text-[#0F2A4A]">eCW Guide</h2>
             <p id="simPlayInstruction" class="text-sm text-slate-600 mt-0.5"></p>
           </div>
           <div id="simPlayControls" class="hidden flex items-center gap-2 flex-wrap">
-            <span id="simStepCounter" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Step
+            <span id="simStepCounter" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Step
               1 / 1</span>
             <button type="button" onclick="toggleSimSpotlight()" id="simSpotlightBtn"
-              class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] text-white text-xs font-semibold transition">Spotlight:
+              class="px-3 py-1.5 rounded-full bg-[#0F2A4A] text-white text-xs font-semibold transition cursor-pointer">Spotlight:
               On</button>
             <button type="button" onclick="toggleSimZoom()" id="simZoomBtn"
-              class="px-2.5 py-1.5 rounded-lg bg-[#0F2A4A] text-white text-xs font-semibold transition">Zoom:
+              class="px-3 py-1.5 rounded-full bg-[#0F2A4A] text-white text-xs font-semibold transition cursor-pointer">Zoom:
               On</button>
             <button type="button" onclick="simPrevStep()" id="simPrevBtn"
-              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition">Prev</button>
+              class="px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">Prev</button>
             <button type="button" onclick="simNextStep()" id="simNextBtn"
-              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition">Next</button>
+              class="px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">Next</button>
             <button type="button" onclick="simRestart()"
-              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Restart</button>
+              class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">Restart</button>
           </div>
         </div>
 
@@ -827,11 +873,10 @@
           <div
             class="w-11 h-11 rounded-full bg-[#E8F2FC] text-[#1565C0] font-extrabold text-lg flex items-center justify-center mx-auto">
             ?</div>
-          <p class="text-sm font-semibold text-slate-600">No interactive simulation added yet</p>
-          <p class="text-xs text-slate-400">Upload screenshots and select clickable areas to build a step-by-step
-            walkthrough.</p>
+          <p class="text-sm font-semibold text-slate-600">No steps added to this guide yet</p>
+          <p class="text-xs text-slate-400">Upload eCW screenshots and select clickable areas to build a step-by-step walkthrough.</p>
           <button type="button" onclick="toggleSimEditor(true)"
-            class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">
+            class="mt-2 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-xs font-semibold transition cursor-pointer">
             <span>Build Interactive Sim</span>
           </button>
         </div>
@@ -895,7 +940,7 @@
       </div>
 
       <!-- EDITOR MODE -->
-      <div id="simEditorView" class="hidden bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm space-y-5">
+      <div id="simEditorView" class="hidden bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-3xl p-6 shadow-[0_12px_32px_-12px_rgba(15,42,74,0.12)] space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-bold text-slate-900">Interactive Sim Editor</h2>
@@ -1109,6 +1154,8 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </section>
@@ -3876,8 +3923,158 @@
       return res;
     }
 
-    async function openEcwGuide(simId = 'ecw_guide', label = 'eCW Guide') {
-      return openOutcomeHelp(simId, label);
+    let ecwGuidesList = [];
+    let ecwGuideFilterText = '';
+
+    function toggleNewEcwGuideForm(forceState) {
+      const form = document.getElementById('ecwNewGuideForm');
+      if (!form) return;
+      const show = typeof forceState === 'boolean' ? forceState : form.classList.contains('hidden');
+      form.classList.toggle('hidden', !show);
+      if (show) {
+        const inp = document.getElementById('ecwNewTitle');
+        if (inp) inp.focus();
+      }
+    }
+
+    function renderEcwGuidesList() {
+      const listEl = document.getElementById('ecwGuidesList');
+      const countEl = document.getElementById('ecwGuidesCount');
+      if (!listEl) return;
+      const q = (ecwGuideFilterText || '').trim().toLowerCase();
+      const filtered = (ecwGuidesList || []).filter(g => {
+        if (!q) return true;
+        return (g.title || '').toLowerCase().includes(q) ||
+          (g.category || '').toLowerCase().includes(q) ||
+          (g.description || '').toLowerCase().includes(q);
+      });
+      if (countEl) countEl.textContent = String(filtered.length);
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">No matching guides.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(g => {
+        const isActive = g.id === currentSimId;
+        return `
+          <div onclick="selectEcwGuide('${escapeHtml(g.id)}')"
+            class="group flex items-start justify-between gap-2 px-3 py-2.5 rounded-2xl border transition cursor-pointer ${
+              isActive
+                ? 'bg-[#E8F2FC] border-[#1565C0]/35 text-[#0F2A4A]'
+                : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/70 text-slate-700'
+            }">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">${escapeHtml(g.title)}</div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-slate-200/80 text-[10px] font-semibold text-slate-600">${escapeHtml(g.category || 'General')}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${Number(g.stepCount || 0)} steps</span>
+              </div>
+            </div>
+            <button type="button" onclick="deleteEcwGuide('${escapeHtml(g.id)}', '${escapeHtml(g.title)}', event)" title="Delete guide"
+              class="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-xs font-bold flex items-center justify-center transition shrink-0">
+              &times;
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    async function loadEcwGuidesList() {
+      try {
+        const res = await fetch('/api/ecw-guides');
+        const data = res.ok ? await res.json() : { guides: [] };
+        ecwGuidesList = Array.isArray(data.guides) ? data.guides : [];
+      } catch {
+        ecwGuidesList = [];
+      }
+      renderEcwGuidesList();
+      return ecwGuidesList;
+    }
+
+    async function selectEcwGuide(id) {
+      const meta = ecwGuidesList.find(g => g.id === id);
+      currentSimId = id;
+      currentSimTitle = meta ? meta.title : id;
+      simPlayIndex = 0;
+      simPlayHistory = [];
+      lastRenderedPlayIndex = -1;
+      simCompleted = false;
+      simMissCount = 0;
+      simEditMode = false;
+      simEditIndex = 0;
+
+      const badgeEl = document.getElementById('stepHelpBadge');
+      const titleEl = document.getElementById('stepHelpTitle');
+      if (badgeEl) badgeEl.textContent = meta?.category || 'eCW Guide';
+      if (titleEl) titleEl.textContent = currentSimTitle;
+      renderEcwGuidesList();
+
+      try {
+        const res = await fetch(`/api/ecw-guides/get?id=${encodeURIComponent(id)}`);
+        const data = res.ok ? await res.json() : { steps: [] };
+        currentSimSteps = Array.isArray(data.steps) ? data.steps : [];
+        if (data.title && titleEl) titleEl.textContent = data.title;
+        if (data.category && badgeEl) badgeEl.textContent = data.category;
+      } catch {
+        currentSimSteps = [];
+      }
+      renderSimView();
+    }
+
+    async function createNewEcwGuide() {
+      const titleEl = document.getElementById('ecwNewTitle');
+      const catEl = document.getElementById('ecwNewCategory');
+      const descEl = document.getElementById('ecwNewDesc');
+      const title = titleEl ? titleEl.value.trim() : '';
+      if (!title) {
+        if (titleEl) titleEl.focus();
+        return;
+      }
+      const category = catEl ? catEl.value : 'General';
+      const description = descEl ? descEl.value.trim() : '';
+      try {
+        const res = await fetch('/api/ecw-guides/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, category, description, steps: [] }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.id) throw new Error(data.error || 'Failed to create guide');
+        if (titleEl) titleEl.value = '';
+        if (descEl) descEl.value = '';
+        toggleNewEcwGuideForm(false);
+        await loadEcwGuidesList();
+        await selectEcwGuide(data.id);
+      } catch (err) {
+        alert(err.message || 'Failed to create guide');
+      }
+    }
+
+    async function deleteEcwGuide(id, title, ev) {
+      if (ev) ev.stopPropagation();
+      if (!confirm(`Delete eCW Guide "${title}"?`)) return;
+      try {
+        const res = await fetch('/api/ecw-guides/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        if (!res.ok) return;
+        await loadEcwGuidesList();
+        if (currentSimId === id && ecwGuidesList.length) {
+          await selectEcwGuide(ecwGuidesList[0].id);
+        }
+      } catch { }
+    }
+
+    async function openEcwGuide(simId = null, label = 'eCW Guide') {
+      switchSection('step-help');
+      const guides = await loadEcwGuidesList();
+      if (simId && guides.some(g => g.id === simId)) {
+        return selectEcwGuide(simId);
+      }
+      if (guides.length && !simId) {
+        return selectEcwGuide(guides[0].id);
+      }
+      return openOutcomeHelp(simId || 'ecw_guide', label);
     }
 
     async function openOutcomeHelp(simId, label) {
@@ -4617,27 +4814,45 @@
       renderSimEditor();
     }
 
-    async function uploadSimImageFile(file) {
-      const dataUrl = await new Promise((resolve, reject) => {
+    async function compressSimImageToDataUrl(file) {
+      const rawUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const res = await fetchWithSimAuth('/api/step-sim/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: currentSimId,
-          filename: file.name || 'screenshot.png',
-          dataUrl,
-        }),
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => resolve(rawUrl);
+        img.src = rawUrl;
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Image upload failed');
-      }
-      return res.json();
+    }
+
+    async function uploadSimImageFile(file) {
+      const dataUrl = await compressSimImageToDataUrl(file);
+      try {
+        const res = await fetchWithSimAuth('/api/step-sim/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: currentSimId,
+            filename: file.name || 'screenshot.jpg',
+            dataUrl,
+          }),
+        });
+        if (res.ok) return res.json();
+      } catch { }
+      return { imageUrl: dataUrl };
     }
 
     async function handleSimPhotoFiles(fileList) {
@@ -4668,7 +4883,9 @@
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
-        const res = await fetchWithSimAuth('/api/step-sim', {
+        const isEcwGuide = currentSimId.startsWith('ecw_') || ecwGuidesList.some(g => g.id === currentSimId);
+        const endpoint = isEcwGuide ? '/api/ecw-guides/save' : '/api/step-sim';
+        const res = await (isEcwGuide ? fetch : fetchWithSimAuth)(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4682,8 +4899,9 @@
           throw new Error(err.error || 'Failed to save simulation');
         }
         const saved = await res.json();
-        currentSimSteps = saved.steps || [];
-        setSimEditorStatus('Simulation saved!');
+        if (Array.isArray(saved.steps)) currentSimSteps = saved.steps;
+        setSimEditorStatus('Guide saved!');
+        if (isEcwGuide) await loadEcwGuidesList();
         loadNamedStepsDropdown();
       } catch (err) {
         setSimEditorStatus(err.message || 'Save failed', true);

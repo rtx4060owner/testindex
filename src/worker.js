@@ -938,6 +938,10 @@ export default {
       return await handleSkruRequest(url, request, env, json);
     }
 
+    if (url.pathname.startsWith("/ecw-guides")) {
+      return await handleEcwGuidesRequest(url, request, env, json);
+    }
+
     return new Response("Aizer Health KB Engine Active", { headers: baseHeaders });
   },
 
@@ -2604,6 +2608,126 @@ async function handleSkruRequest(url, request, env, json) {
   }
 
   return json({ error: "Unknown Skru endpoint" }, 404);
+}
+
+async function ensureEcwGuidesTable(env) {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS ecw_guides (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      category TEXT DEFAULT 'General',
+      description TEXT DEFAULT '',
+      steps_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT NOT NULL
+    )`
+  ).run();
+  const countRow = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM ecw_guides`).first();
+  if (!countRow || Number(countRow.cnt) === 0) {
+    const now = new Date().toISOString();
+    const starters = [
+      {
+        id: 'ecw_find_insurance',
+        title: 'How to find insurance',
+        category: 'Insurance',
+        description: 'Locate active primary & secondary insurance and verify eligibility in eCW.',
+      },
+      {
+        id: 'ecw_find_patient_age',
+        title: 'How to find patient age',
+        category: 'Patient Info',
+        description: 'Check exact patient age & DOB in the eCW patient banner / demographics.',
+      },
+    ];
+    for (const s of starters) {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO ecw_guides (id, title, category, description, steps_json, updated_at) VALUES (?, ?, ?, ?, '[]', ?)`
+      ).bind(s.id, s.title, s.category, s.description, now).run();
+    }
+  }
+}
+
+async function handleEcwGuidesRequest(url, request, env, json) {
+  await ensureEcwGuidesTable(env);
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/ecw-guides" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      `SELECT id, title, category, description, steps_json, updated_at FROM ecw_guides ORDER BY updated_at DESC, title ASC`
+    ).all();
+    const guides = (results || []).map(r => {
+      let stepCount = 0;
+      try { stepCount = JSON.parse(r.steps_json || "[]").length; } catch { }
+      return {
+        id: r.id,
+        title: r.title,
+        category: r.category || "General",
+        description: r.description || "",
+        stepCount,
+        updatedAt: r.updated_at,
+      };
+    });
+    return json({ guides });
+  }
+
+  if (path === "/ecw-guides/get" && method === "GET") {
+    const id = (url.searchParams.get("id") || "").trim();
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return json({ error: "Invalid guide id" }, 400);
+    const row = await env.DB.prepare(
+      `SELECT id, title, category, description, steps_json, updated_at FROM ecw_guides WHERE id = ?`
+    ).bind(id).first();
+    if (!row) return json({ id, title: "", category: "General", description: "", steps: [] });
+    let steps = [];
+    try { steps = JSON.parse(row.steps_json || "[]"); } catch { }
+    return json({
+      id: row.id,
+      title: row.title,
+      category: row.category || "General",
+      description: row.description || "",
+      steps: Array.isArray(steps) ? steps : [],
+      updatedAt: row.updated_at,
+    });
+  }
+
+  if (path === "/ecw-guides/save" && method === "POST") {
+    const body = await request.json().catch(() => null);
+    if (!body) return json({ error: "Invalid JSON" }, 400);
+    let id = String(body.id || "").trim();
+    const title = String(body.title || "").trim();
+    if (!title && !id) return json({ error: "Title or id required" }, 400);
+    if (!id) {
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "guide";
+      id = `ecw_${slug}_${Date.now().toString(36).slice(-4)}`;
+    }
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return json({ error: "Invalid guide id" }, 400);
+    const existing = await env.DB.prepare(`SELECT title, category, description, steps_json FROM ecw_guides WHERE id = ?`).bind(id).first();
+    const finalTitle = title || existing?.title || id;
+    const category = String(body.category ?? existing?.category ?? "General").trim() || "General";
+    const description = String(body.description ?? existing?.description ?? "").trim();
+    const stepsJson = Array.isArray(body.steps) ? JSON.stringify(body.steps) : (existing?.steps_json || "[]");
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO ecw_guides (id, title, category, description, steps_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         title = excluded.title,
+         category = excluded.category,
+         description = excluded.description,
+         steps_json = excluded.steps_json,
+         updated_at = excluded.updated_at`
+    ).bind(id, finalTitle, category, description, stepsJson, now).run();
+    return json({ ok: true, id, title: finalTitle, category, description, updatedAt: now });
+  }
+
+  if (path === "/ecw-guides/delete" && method === "POST") {
+    const body = await request.json().catch(() => null);
+    const id = String(body?.id || "").trim();
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) return json({ error: "Invalid guide id" }, 400);
+    await env.DB.prepare(`DELETE FROM ecw_guides WHERE id = ?`).bind(id).run();
+    return json({ ok: true, id });
+  }
+
+  return json({ error: "Unknown eCW guides endpoint" }, 404);
 }
 
 async function runVectorSearch(query, limit, env, returnMetadata = "none") {

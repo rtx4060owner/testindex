@@ -917,6 +917,21 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, data, req);
     }
 
+    if (reqPath.startsWith("/api/ecw-guides")) {
+      const workerPath = reqPath.replace(/^\/api/, "") + parsedUrl.search;
+      if (req.method === "GET") {
+        const data = await fetchWorkerJson(workerPath);
+        return sendJson(res, 200, data, req);
+      }
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson(workerPath, {
+        method: req.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
     if (reqPath === "/admin/item" && req.method === "DELETE") {
       requireAdmin(req);
       const body = await readJsonBody(req);
