@@ -440,6 +440,10 @@
           class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
           Booking Guide
         </button>
+        <button id="nav-step-help" onclick="openEcwGuide()"
+          class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
+          eCW Guide
+        </button>
         <button id="nav-logs" onclick="switchSection('logs')"
           class="nav-item pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-[#0F2A4A] text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer">
           Change Logs
@@ -460,7 +464,7 @@
       class="content-section hidden min-h-screen flex flex-col px-2 sm:px-4 pt-3 pb-10">
       <!-- Floating Top Bar: Nav Links + Compact KB Search -->
       <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 shrink-0 pb-2">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="switchSection('tree')"
             class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
             Booking Guide
@@ -468,6 +472,10 @@
           <button type="button" onclick="switchSection('kb'); switchKbTab('rules');"
             class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
             Knowledge Base
+          </button>
+          <button type="button" onclick="openEcwGuide()"
+            class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
+            eCW Guide
           </button>
         </div>
 
@@ -3866,6 +3874,10 @@
         });
       }
       return res;
+    }
+
+    async function openEcwGuide(simId = 'ecw_guide', label = 'eCW Guide') {
+      return openOutcomeHelp(simId, label);
     }
 
     async function openOutcomeHelp(simId, label) {
