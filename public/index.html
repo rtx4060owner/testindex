@@ -477,6 +477,29 @@
             class="h-9 px-4 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center cursor-pointer">
             eCW Guide
           </button>
+          <div id="homeUpdatesWrap" class="relative">
+            <button id="homeUpdatesBellBtn" type="button" onclick="toggleHomeUpdatesPopover(event)" aria-expanded="false" aria-controls="homeUpdatesPopover"
+              class="h-9 px-3.5 rounded-full bg-white/85 backdrop-blur-md hover:bg-[#F0F7FF] text-[#0F2A4A] font-semibold text-xs border border-slate-200/90 hover:border-[#1565C0]/35 transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-[#1565C0] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+              </svg>
+              <span>Updates</span>
+              <span id="homeUpdatesBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center leading-none"></span>
+            </button>
+            <div id="homeUpdatesPopover"
+              class="hidden absolute left-0 top-11 w-80 sm:w-96 bg-white/95 backdrop-blur-md border border-slate-200/95 rounded-2xl shadow-[0_18px_44px_-12px_rgba(15,42,74,0.22)] z-40 overflow-hidden text-left">
+              <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                <span class="text-xs font-bold text-[#0F2A4A]">Recent Change Logs</span>
+                <button type="button" onclick="openChangelogFromBell()"
+                  class="text-[11px] font-semibold text-[#1565C0] hover:underline cursor-pointer">
+                  View all &rarr;
+                </button>
+              </div>
+              <div id="homeUpdatesPopoverList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                <div class="px-4 py-4 text-xs text-slate-400">Loading updates...</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="flex-1 sm:flex-initial max-w-md w-full sm:w-[390px] ml-auto">
@@ -7588,6 +7611,7 @@
       setTimeout(() => {
         refreshAdminAICacheBadge();
         refreshJewelSetupState();
+        refreshHomeUpdatesBell();
       }, 150);
       initAppAuth();
     });
@@ -8178,6 +8202,138 @@
     }
 
     let docChangeLogsCache = [];
+    const CHANGELOG_SEEN_KEY = 'aizer_changelog_seen_at';
+
+    function getChangelogSeenCutoff() {
+      const saved = Number(localStorage.getItem(CHANGELOG_SEEN_KEY) || 0);
+      if (saved > 0) return saved;
+      return Date.now() - 7 * 24 * 60 * 60 * 1000;
+    }
+
+    function getLatestChangelogTs(entries) {
+      let maxTs = 0;
+      for (const e of entries || []) {
+        const ts = e.created_at ? Date.parse(e.created_at) : 0;
+        if (ts > maxTs) maxTs = ts;
+      }
+      return maxTs;
+    }
+
+    function markHomeUpdatesSeen() {
+      const latestTs = getLatestChangelogTs(docChangeLogsCache);
+      const val = Math.max(latestTs, Date.now());
+      localStorage.setItem(CHANGELOG_SEEN_KEY, String(val));
+      const badge = document.getElementById('homeUpdatesBadge');
+      if (badge) {
+        badge.classList.add('hidden');
+        badge.textContent = '';
+      }
+    }
+
+    function updateHomeUpdatesBadge() {
+      const badge = document.getElementById('homeUpdatesBadge');
+      if (!badge) return;
+      const cutoff = getChangelogSeenCutoff();
+      const unreadCount = docChangeLogsCache.filter(e => {
+        const ts = e.created_at ? Date.parse(e.created_at) : 0;
+        return ts > cutoff;
+      }).length;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        badge.textContent = '';
+      }
+    }
+
+    function renderHomeUpdatesPopover() {
+      const list = document.getElementById('homeUpdatesPopoverList');
+      if (!list) return;
+      const entries = docChangeLogsCache.slice(0, 6);
+      if (!entries.length) {
+        list.innerHTML = '<div class="px-4 py-5 text-xs text-slate-400 text-center">No recent updates yet.</div>';
+        return;
+      }
+      const cutoff = getChangelogSeenCutoff();
+      list.innerHTML = entries.map(e => {
+        const ts = e.created_at ? Date.parse(e.created_at) : 0;
+        const isNew = ts > cutoff;
+        const actCls = e.action === 'ADD'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : (e.action === 'REMOVE' ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : (e.action === 'REVERT' ? 'bg-purple-50 text-purple-700 border-purple-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200'));
+        const dateStr = e.created_at ? new Date(e.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+        const safeEntity = escapeHtml(e.entity || e.target_id || '');
+        return `
+          <button type="button" data-entity="${safeEntity}" onclick="openChangelogFromBell(this.dataset.entity)"
+            class="w-full text-left px-4 py-2.5 hover:bg-[#F0F7FF]/75 transition flex items-start gap-2.5 cursor-pointer">
+            <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${isNew ? 'bg-rose-500' : 'bg-slate-200'}"></span>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded-full border text-[9px] font-bold ${actCls}">${escapeHtml(e.action)}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0] text-[9px] font-semibold">${escapeHtml(e.department)}</span>
+                <span class="ml-auto text-[10px] text-slate-400 shrink-0">${escapeHtml(dateStr)}</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-800 truncate">${safeEntity}</div>
+              ${e.reason ? `<div class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(e.reason)}</div>` : ''}
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    async function refreshHomeUpdatesBell() {
+      try {
+        const res = await fetch('/api/changelog');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return;
+        docChangeLogsCache = Array.isArray(data.entries) ? data.entries : [];
+        updateHomeUpdatesBadge();
+        renderHomeUpdatesPopover();
+      } catch { }
+    }
+
+    function toggleHomeUpdatesPopover(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById('homeUpdatesPopover');
+      const btn = document.getElementById('homeUpdatesBellBtn');
+      if (!pop) return;
+      const isHidden = pop.classList.contains('hidden');
+      if (isHidden) {
+        renderHomeUpdatesPopover();
+        pop.classList.remove('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        markHomeUpdatesSeen();
+      } else {
+        pop.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function openChangelogFromBell(searchEntity = '') {
+      const pop = document.getElementById('homeUpdatesPopover');
+      const btn = document.getElementById('homeUpdatesBellBtn');
+      if (pop) pop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      markHomeUpdatesSeen();
+      switchSection('logs');
+      const searchEl = document.getElementById('logsSearchInput');
+      if (searchEl) {
+        searchEl.value = searchEntity || '';
+      }
+    }
+
+    document.addEventListener('click', (ev) => {
+      const wrap = document.getElementById('homeUpdatesWrap');
+      const pop = document.getElementById('homeUpdatesPopover');
+      const btn = document.getElementById('homeUpdatesBellBtn');
+      if (!wrap || !pop || pop.classList.contains('hidden')) return;
+      if (!wrap.contains(ev.target)) {
+        pop.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    });
 
     async function loadDocChangeLogsPage() {
       const container = document.getElementById('logsListContainer');
@@ -8188,6 +8344,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Failed to load change logs');
         docChangeLogsCache = Array.isArray(data.entries) ? data.entries : [];
+        markHomeUpdatesSeen();
         renderDocChangeLogsPage();
       } catch (err) {
         container.innerHTML = `<div class="text-xs text-rose-600 py-4">${escapeHtml(err.message || 'Unable to load change logs')}</div>`;
