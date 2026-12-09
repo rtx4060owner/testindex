@@ -8194,6 +8194,153 @@
       }
     }
 
+    function diffWordsHtml(oldStr, newStr) {
+      const a = String(oldStr || '').split(/(\s+)/).filter(Boolean);
+      const b = String(newStr || '').split(/(\s+)/).filter(Boolean);
+      const m = a.length, n = b.length;
+      if (m * n > 100000) {
+        return {
+          beforeHtml: `<mark class="bg-rose-200/85 text-rose-950 rounded px-1 py-0.5 line-through decoration-rose-500 font-medium">${escapeHtml(oldStr)}</mark>`,
+          afterHtml: `<mark class="bg-emerald-200/85 text-emerald-950 rounded px-1 py-0.5 font-semibold">${escapeHtml(newStr)}</mark>`,
+          removedWords: a.filter(t => t.trim()).length,
+          addedWords: b.filter(t => t.trim()).length
+        };
+      }
+      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const beforeParts = [];
+      const afterParts = [];
+      let remBuf = [];
+      let addBuf = [];
+      let removedWords = 0;
+      let addedWords = 0;
+      const flushRem = () => {
+        if (!remBuf.length) return;
+        const txt = remBuf.join('');
+        if (txt.trim()) {
+          beforeParts.push(`<mark class="bg-rose-200/85 text-rose-950 rounded px-1 py-0.5 line-through decoration-rose-500 font-medium">${escapeHtml(txt)}</mark>`);
+        } else {
+          beforeParts.push(escapeHtml(txt));
+        }
+        remBuf = [];
+      };
+      const flushAdd = () => {
+        if (!addBuf.length) return;
+        const txt = addBuf.join('');
+        if (txt.trim()) {
+          afterParts.push(`<mark class="bg-emerald-200/85 text-emerald-950 rounded px-1 py-0.5 font-semibold">${escapeHtml(txt)}</mark>`);
+        } else {
+          afterParts.push(escapeHtml(txt));
+        }
+        addBuf = [];
+      };
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (a[i] === b[j]) {
+          flushRem();
+          flushAdd();
+          const esc = escapeHtml(a[i]);
+          beforeParts.push(esc);
+          afterParts.push(esc);
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          if (a[i].trim()) removedWords++;
+          remBuf.push(a[i++]);
+        } else {
+          if (b[j].trim()) addedWords++;
+          addBuf.push(b[j++]);
+        }
+      }
+      while (i < m) { if (a[i].trim()) removedWords++; remBuf.push(a[i++]); }
+      while (j < n) { if (b[j].trim()) addedWords++; addBuf.push(b[j++]); }
+      flushRem();
+      flushAdd();
+      return {
+        beforeHtml: beforeParts.join(''),
+        afterHtml: afterParts.join(''),
+        removedWords,
+        addedWords
+      };
+    }
+
+    function buildChangeLogDiffHtml(beforeText, afterText) {
+      const splitLines = (s) => String(s || '').replace(/\r\n/g, '\n').split('\n').map(l => l.trimEnd()).filter(l => l.trim().length > 0);
+      const oldLines = splitLines(beforeText);
+      const newLines = splitLines(afterText);
+      const m = oldLines.length, n = newLines.length;
+      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = oldLines[i] === newLines[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+
+      const ops = [];
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (oldLines[i] === newLines[j]) {
+          ops.push({ type: 'same', line: oldLines[i] });
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'del', line: oldLines[i++] });
+        } else {
+          ops.push({ type: 'add', line: newLines[j++] });
+        }
+      }
+      while (i < m) ops.push({ type: 'del', line: oldLines[i++] });
+      while (j < n) ops.push({ type: 'add', line: newLines[j++] });
+
+      const beforeRows = [];
+      const afterRows = [];
+      let totalRemoved = 0;
+      let totalAdded = 0;
+
+      let k = 0;
+      while (k < ops.length) {
+        if (ops[k].type === 'same') {
+          const esc = escapeHtml(ops[k].line);
+          beforeRows.push(`<div class="text-slate-400 pl-2.5 py-0.5 leading-relaxed">${esc}</div>`);
+          afterRows.push(`<div class="text-slate-400 pl-2.5 py-0.5 leading-relaxed">${esc}</div>`);
+          k++;
+          continue;
+        }
+        const dels = [];
+        const adds = [];
+        while (k < ops.length && ops[k].type !== 'same') {
+          if (ops[k].type === 'del') dels.push(ops[k].line);
+          else adds.push(ops[k].line);
+          k++;
+        }
+        const paired = Math.min(dels.length, adds.length);
+        for (let p = 0; p < paired; p++) {
+          const w = diffWordsHtml(dels[p], adds[p]);
+          totalRemoved += w.removedWords;
+          totalAdded += w.addedWords;
+          beforeRows.push(`<div class="border-l-2 border-rose-400 bg-rose-100/50 text-slate-800 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed">${w.beforeHtml}</div>`);
+          afterRows.push(`<div class="border-l-2 border-emerald-500 bg-emerald-100/50 text-slate-800 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed">${w.afterHtml}</div>`);
+        }
+        for (let p = paired; p < dels.length; p++) {
+          totalRemoved += dels[p].split(/\s+/).filter(Boolean).length;
+          beforeRows.push(`<div class="border-l-2 border-rose-500 bg-rose-100/80 text-rose-950 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed line-through decoration-rose-400/80">${escapeHtml(dels[p])}</div>`);
+        }
+        for (let p = paired; p < adds.length; p++) {
+          totalAdded += adds[p].split(/\s+/).filter(Boolean).length;
+          afterRows.push(`<div class="border-l-2 border-emerald-500 bg-emerald-100/80 text-emerald-950 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed font-medium">${escapeHtml(adds[p])}</div>`);
+        }
+      }
+
+      return {
+        beforeHtml: beforeRows.join(''),
+        afterHtml: afterRows.join(''),
+        totalRemoved,
+        totalAdded
+      };
+    }
+
     function renderDocChangeLogsPage() {
       const container = document.getElementById('logsListContainer');
       if (!container) return;
@@ -8227,6 +8374,35 @@
         try { beforeText = e.before_json ? (JSON.parse(e.before_json).content || '') : ''; } catch { }
         try { afterText = e.after_json ? (JSON.parse(e.after_json).content || '') : ''; } catch { }
 
+        let diffBlockHtml = '';
+        if (beforeText && afterText) {
+          const diff = buildChangeLogDiffHtml(beforeText, afterText);
+          diffBlockHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-xs">
+              <div class="p-3 rounded-xl bg-rose-50/45 border border-rose-200/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-rose-200/50">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Before</span>
+                  ${diff.totalRemoved > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-semibold">-${diff.totalRemoved} word${diff.totalRemoved === 1 ? '' : 's'}</span>` : ''}
+                </div>
+                <div class="space-y-1.5">${diff.beforeHtml}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/45 border border-emerald-200/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-emerald-200/50">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">After</span>
+                  ${diff.totalAdded > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">+${diff.totalAdded} word${diff.totalAdded === 1 ? '' : 's'}</span>` : ''}
+                </div>
+                <div class="space-y-1.5">${diff.afterHtml}</div>
+              </div>
+            </div>`;
+        } else if (beforeText || afterText) {
+          const formatSoloLines = (txt, cls) => String(txt || '').replace(/\r\n/g, '\n').split('\n').filter(l => l.trim()).map(l => `<div class="${cls}">${escapeHtml(l)}</div>`).join('');
+          diffBlockHtml = `
+            <div class="grid grid-cols-1 gap-2.5 pt-1 text-xs">
+              ${beforeText ? `<div class="p-3 rounded-xl bg-rose-50/50 border border-rose-200/70 space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-rose-700 pb-1 border-b border-rose-200/50">Removed Content</div><div class="space-y-1.5">${formatSoloLines(beforeText, 'border-l-2 border-rose-400 bg-rose-100/60 text-rose-950 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed')}</div></div>` : ''}
+              ${afterText ? `<div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/70 space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 pb-1 border-b border-emerald-200/50">Added Content</div><div class="space-y-1.5">${formatSoloLines(afterText, 'border-l-2 border-emerald-500 bg-emerald-100/60 text-emerald-950 pl-2.5 pr-2 py-1 rounded-r-lg leading-relaxed')}</div></div>` : ''}
+            </div>`;
+        }
+
         return `
           <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -8241,17 +8417,12 @@
               </div>
               ${canRevert ? `<button type="button" onclick="revertAdminChangelog('${escapeHtml(e.id)}').then(loadDocChangeLogsPage)" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-xs font-semibold text-slate-700 hover:text-rose-700 transition cursor-pointer">Revert</button>` : ''}
             </div>
-            ${(beforeText || afterText) ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-xs">
-                ${beforeText ? `<div class="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200/60 text-slate-700 whitespace-pre-wrap"><div class="text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1">Before</div>${escapeHtml(beforeText)}</div>` : ''}
-                ${afterText ? `<div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/60 text-slate-700 whitespace-pre-wrap"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">After</div>${escapeHtml(afterText)}</div>` : ''}
-              </div>
-            ` : ''}
+            ${diffBlockHtml}
           </article>`;
       }).join('');
       if (typeof syncActiveDeptHalftone === 'function') syncActiveDeptHalftone();
     }
   </script>
-  </body>
+</body>
 
 </html>
