@@ -7308,84 +7308,124 @@
   </script>
   <!-- Sign-In Gate Modal -->
   <div id="authGateModal"
-    class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white rounded-3xl border border-slate-200/80 shadow-2xl overflow-hidden">
-      <div class="bg-[#0F2A4A] px-6 py-7 flex flex-col items-center justify-center">
-        <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 w-auto object-contain brightness-0 invert" />
+    class="hidden fixed inset-0 z-50 bg-[#EEF4FB]/80 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-[410px] bg-white/95 backdrop-blur-2xl rounded-[28px] border border-white shadow-[0_24px_64px_-16px_rgba(15,42,74,0.18)] ring-1 ring-slate-200/70 overflow-hidden">
+      <div class="px-7 pt-7 pb-5 border-b border-slate-100/90 bg-gradient-to-b from-[#F5F9FF] to-white flex flex-col items-center justify-center gap-2">
+        <div class="flex items-center justify-center gap-3">
+          <img src="/AizerLogo.avif" alt="Aizer Health" class="h-9 w-auto object-contain" />
+          <span class="h-6 w-[1.5px] rounded-full bg-[#0F2A4A]/20" aria-hidden="true"></span>
+          <span class="text-xl font-black tracking-tight text-[#0F2A4A]">Knowledge Base</span>
+        </div>
       </div>
-      <form id="authMainForm" onsubmit="submitLoginForm(event)" class="px-6 py-6 space-y-4">
-        <div id="authModeToggleRow" class="flex p-1 bg-slate-100 rounded-xl gap-1">
+
+      <form id="authMainForm" onsubmit="submitLoginForm(event)" class="px-7 py-6 space-y-4">
+        <div id="authModeToggleRow" class="flex p-1 bg-slate-100/90 rounded-full gap-1">
           <button type="button" id="authModeSignInBtn" onclick="setAuthModalMode('login')"
-            class="flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition">Sign
+            class="flex-1 py-2 rounded-full bg-white text-[#0F2A4A] shadow-sm text-xs font-semibold transition cursor-pointer">Sign
             In</button>
           <button type="button" id="authModeRegisterBtn" onclick="setAuthModalMode('register')"
-            class="flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition">Create
+            class="flex-1 py-2 rounded-full text-slate-500 hover:text-slate-900 text-xs font-semibold transition cursor-pointer">Create
             Account</button>
         </div>
-        <h2 id="authModalHeading" class="text-lg font-bold text-slate-900 text-center">Sign in to Aizer Health</h2>
-        <div class="space-y-2.5">
-          <div id="loginDisplayWrap" class="hidden">
+
+        <div class="text-center space-y-0.5">
+          <h2 id="authModalHeading" class="text-lg font-extrabold text-[#0F2A4A] tracking-tight">Welcome back</h2>
+          <p id="authModalSubheading" class="text-xs text-slate-500">Sign in to access clinical guidelines &amp; Ask Jewel</p>
+        </div>
+
+        <div class="space-y-3">
+          <div id="loginDisplayWrap" class="hidden relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.118a7.5 7.5 0 0115 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.5-1.632z" />
+            </svg>
             <input id="loginDisplayInput" type="text" placeholder="Full Name (e.g. Sarah M.)"
-              class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+              class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
           </div>
-          <input id="loginUsernameInput" type="text" autocomplete="username" placeholder="Username" required
-            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
-          <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Password" required
-            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <input id="loginUsernameInput" type="text" autocomplete="username" placeholder="Username" required
+              class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Password" required
+              class="w-full h-11 pl-10 pr-11 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
+            <button type="button" onclick="toggleLoginPasswordVisibility()" title="Show or hide password"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer">
+              <svg id="loginPassEyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+          </div>
         </div>
+
         <div id="authGateError"
-          class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+          class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 text-center">
         </div>
+
         <button id="loginSubmitBtn" type="submit"
-          class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+          class="w-full h-11 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-sm font-semibold transition shadow-[0_10px_24px_-8px_rgba(15,42,74,0.45)] cursor-pointer">
           Sign In
         </button>
-        <div id="forgotPassToggleWrap" class="text-center">
+
+        <div id="forgotPassToggleWrap" class="text-center pt-0.5">
           <button type="button" onclick="openForgotPasswordMode()"
-            class="text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer">
+            class="text-xs font-semibold text-[#1565C0] hover:text-[#0F2A4A] hover:underline transition cursor-pointer">
             Forgot password?
           </button>
         </div>
       </form>
 
       <!-- Forgot Password Request Form -->
-      <form id="forgotPasswordForm" onsubmit="submitForgotPasswordForm(event)" class="hidden px-6 py-6 space-y-4">
+      <form id="forgotPasswordForm" onsubmit="submitForgotPasswordForm(event)" class="hidden px-7 py-6 space-y-4">
         <div class="space-y-1 text-center">
-          <h2 class="text-lg font-bold text-slate-900">Forgot Password</h2>
-          <p class="text-xs text-slate-500">Send a reset request to your admin. Once reset, sign in with temporary password <span class="font-mono font-bold text-slate-700">123</span>.</p>
+          <h2 class="text-lg font-extrabold text-[#0F2A4A] tracking-tight">Forgot Password</h2>
+          <p class="text-xs text-slate-500 leading-relaxed">Send a reset request to your admin. Once reset, sign in with temporary password <span class="font-mono font-bold text-slate-700">123</span>.</p>
         </div>
-        <input id="forgotUsernameInput" type="text" autocomplete="username" placeholder="Enter your username" required
-          class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <input id="forgotUsernameInput" type="text" autocomplete="username" placeholder="Enter your username" required
+            class="w-full h-11 pl-10 pr-3.5 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
+        </div>
         <div id="forgotPassStatus"
-          class="hidden text-xs font-medium rounded-xl px-3 py-2 text-center"></div>
+          class="hidden text-xs font-medium rounded-2xl px-3.5 py-2.5 text-center"></div>
         <div class="flex gap-2">
           <button type="button" onclick="backToSignInFromReset()"
-            class="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            class="h-11 px-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
             Back
           </button>
           <button id="forgotPassSubmitBtn" type="submit"
-            class="flex-1 h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+            class="flex-1 h-11 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-sm font-semibold transition shadow-[0_10px_24px_-8px_rgba(15,42,74,0.45)] cursor-pointer">
             Request Reset
           </button>
         </div>
       </form>
 
       <!-- Forced New Password Form (after Admin Reset to 123) -->
-      <form id="forceChangePasswordForm" onsubmit="submitForceChangePasswordForm(event)" class="hidden px-6 py-6 space-y-4">
+      <form id="forceChangePasswordForm" onsubmit="submitForceChangePasswordForm(event)" class="hidden px-7 py-6 space-y-4">
         <div class="space-y-1 text-center">
-          <h2 class="text-lg font-bold text-slate-900">Set New Password</h2>
-          <p class="text-xs text-slate-500">Your password was reset by an admin. Choose a new password to continue.</p>
+          <h2 class="text-lg font-extrabold text-[#0F2A4A] tracking-tight">Set New Password</h2>
+          <p class="text-xs text-slate-500 leading-relaxed">Your password was reset by an admin. Choose a new password to continue.</p>
         </div>
-        <div class="space-y-2.5">
+        <div class="space-y-3">
           <input id="newPassInput1" type="password" autocomplete="new-password" placeholder="New password (min 4 chars)" required
-            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+            class="w-full h-11 px-4 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
           <input id="newPassInput2" type="password" autocomplete="new-password" placeholder="Confirm new password" required
-            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+            class="w-full h-11 px-4 rounded-2xl bg-slate-50/80 focus:bg-white border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1565C0] focus:ring-4 focus:ring-[#1565C0]/10 transition" />
         </div>
         <div id="forcePassError"
-          class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center"></div>
+          class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 text-center"></div>
         <button id="forcePassSubmitBtn" type="submit"
-          class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+          class="w-full h-11 rounded-full bg-[#0F2A4A] hover:bg-[#1565C0] text-white text-sm font-semibold transition shadow-[0_10px_24px_-8px_rgba(15,42,74,0.45)] cursor-pointer">
           Save Password &amp; Continue
         </button>
       </form>
@@ -7773,23 +7813,31 @@
       const dispWrap = document.getElementById('loginDisplayWrap');
       const forgotWrap = document.getElementById('forgotPassToggleWrap');
       const heading = document.getElementById('authModalHeading');
+      const subheading = document.getElementById('authModalSubheading');
       const submitBtn = document.getElementById('loginSubmitBtn');
       const errEl = document.getElementById('authGateError');
       if (errEl) errEl.classList.add('hidden');
       if (signBtn) {
         signBtn.className = !isReg
-          ? 'flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition'
-          : 'flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition';
+          ? 'flex-1 py-2 rounded-full bg-white text-[#0F2A4A] shadow-sm text-xs font-semibold transition cursor-pointer'
+          : 'flex-1 py-2 rounded-full text-slate-500 hover:text-slate-900 text-xs font-semibold transition cursor-pointer';
       }
       if (regBtn) {
         regBtn.className = isReg
-          ? 'flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition'
-          : 'flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition';
+          ? 'flex-1 py-2 rounded-full bg-white text-[#0F2A4A] shadow-sm text-xs font-semibold transition cursor-pointer'
+          : 'flex-1 py-2 rounded-full text-slate-500 hover:text-slate-900 text-xs font-semibold transition cursor-pointer';
       }
       if (dispWrap) dispWrap.classList.toggle('hidden', !isReg);
       if (forgotWrap) forgotWrap.classList.toggle('hidden', isReg);
-      if (heading) heading.textContent = isReg ? 'Create Account' : 'Sign in to Aizer Health';
+      if (heading) heading.textContent = isReg ? 'Create Account' : 'Welcome back';
+      if (subheading) subheading.textContent = isReg ? 'Set up your Aizer Health agent profile' : 'Sign in to access clinical guidelines & Ask Jewel';
       if (submitBtn) submitBtn.textContent = isReg ? 'Create Account' : 'Sign In';
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('loginPasswordInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
     function openForgotPasswordMode() {
