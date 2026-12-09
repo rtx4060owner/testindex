@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#0F2A4A" />
-  <polygon points="20,16 44,16 54,28 32,50 10,28" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="20,16 44,16 39,28 25,28" fill="#BAE6FD" opacity="0.9" />
-  <polygon points="25,28 39,28 32,50" fill="#0284C7" opacity="0.85" />
-  <line x1="10" y1="28" x2="54" y2="28" stroke="#FFFFFF" stroke-width="2" />
-  <line x1="20" y1="16" x2="25" y2="28" stroke="#FFFFFF" stroke-width="1.8" />
-  <line x1="44" y1="16" x2="39" y2="28" stroke="#FFFFFF" stroke-width="1.8" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <g transform="translate(32 33)">
+    <g fill="#33A3E0">
+      <path d="M0 -8 L8.5 -27 C9.3 -28.9 7.2 -30.5 5.4 -29.1 L0 -19.5 L-5.4 -29.1 C-7.2 -30.5 -9.3 -28.9 -8.5 -27 Z" transform="rotate(0)" />
+      <path d="M0 -8 L8.5 -27 C9.3 -28.9 7.2 -30.5 5.4 -29.1 L0 -19.5 L-5.4 -29.1 C-7.2 -30.5 -9.3 -28.9 -8.5 -27 Z" transform="rotate(72)" />
+      <path d="M0 -8 L8.5 -27 C9.3 -28.9 7.2 -30.5 5.4 -29.1 L0 -19.5 L-5.4 -29.1 C-7.2 -30.5 -9.3 -28.9 -8.5 -27 Z" transform="rotate(144)" />
+      <path d="M0 -8 L8.5 -27 C9.3 -28.9 7.2 -30.5 5.4 -29.1 L0 -19.5 L-5.4 -29.1 C-7.2 -30.5 -9.3 -28.9 -8.5 -27 Z" transform="rotate(216)" />
+      <path d="M0 -8 L8.5 -27 C9.3 -28.9 7.2 -30.5 5.4 -29.1 L0 -19.5 L-5.4 -29.1 C-7.2 -30.5 -9.3 -28.9 -8.5 -27 Z" transform="rotate(288)" />
+    </g>
+  </g>
 </svg>

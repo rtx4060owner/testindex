@@ -223,6 +223,52 @@ export async function onRequest({ request, env }) {
     return proxyWorker("/auth/users", env);
   }
 
+  if (reqPath === "/api/auth/users/reset" && method === "POST") {
+    const err = checkAdmin(request, env);
+    if (err) return err;
+    const body = await request.text();
+    return proxyWorker("/auth/users/reset", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
+  if (reqPath === "/api/auth/forgot-password" && method === "POST") {
+    const body = await request.text();
+    return proxyWorker("/auth/forgot-password", env, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  }
+
+  if (reqPath === "/api/auth/change-password" && method === "POST") {
+    const body = await request.json().catch(() => null);
+    const sessionUser = await verifySessionToken(request, env);
+    const username = sessionUser?.username || (typeof body?.username === "string" ? body.username.trim().toLowerCase() : "");
+    const baseUrl = env.CF_WORKER_URL || DEFAULT_WORKER_URL;
+    const headers = { "Content-Type": "application/json" };
+    if (env.WORKER_API_KEY) headers["X-Worker-Key"] = env.WORKER_API_KEY;
+    const wRes = await fetch(`${baseUrl}/auth/change-password`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        username,
+        current_password: body?.current_password || "",
+        new_password: body?.new_password || "",
+      }),
+    });
+    const wData = await wRes.json().catch(() => ({}));
+    if (!wRes.ok || !wData.user) {
+      return jsonResponse({ error: wData.error || "Unable to update password" }, wRes.status || 400);
+    }
+    const token = await signSessionToken(wData.user, env);
+    return jsonResponse({ ok: true, user: wData.user }, 200, {
+      "Set-Cookie": buildCookieHeader(token, SESSION_TTL_SEC),
+    });
+  }
+
   if (reqPath === "/api/auth/users" && (method === "POST" || method === "DELETE")) {
     const err = checkAdmin(request, env);
     if (err) return err;

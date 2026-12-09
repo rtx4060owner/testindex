@@ -55,8 +55,14 @@ async function verifyPassword(password, stored) {
 
 async function ensureUsersTable(env) {
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'agent', password_hash TEXT NOT NULL, created_at TEXT NOT NULL)"
+    "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'agent', password_hash TEXT NOT NULL, must_change_password INTEGER NOT NULL DEFAULT 0, reset_requested_at TEXT DEFAULT NULL, created_at TEXT NOT NULL)"
   ).run();
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0").run();
+  } catch { }
+  try {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN reset_requested_at TEXT DEFAULT NULL").run();
+  } catch { }
 }
 
 async function ensureCaseLogsTable(env) {
@@ -269,6 +275,7 @@ export default {
           username: row.username,
           display_name: row.display_name,
           role: row.role,
+          must_change_password: Boolean(row.must_change_password),
         },
       });
     }
@@ -278,7 +285,7 @@ export default {
       if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
       await ensureUsersTable(env);
       const { results } = await env.DB.prepare(
-        "SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC"
+        "SELECT id, username, display_name, role, must_change_password, reset_requested_at, created_at FROM users ORDER BY CASE WHEN reset_requested_at IS NOT NULL THEN 0 ELSE 1 END, reset_requested_at DESC, created_at DESC"
       ).all();
       return json({ users: results || [] });
     }
@@ -307,10 +314,84 @@ export default {
       const createdAt = new Date().toISOString();
 
       await env.DB.prepare(
-        "INSERT INTO users (id, username, display_name, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, role=excluded.role, password_hash=excluded.password_hash"
+        "INSERT INTO users (id, username, display_name, role, password_hash, must_change_password, reset_requested_at, created_at) VALUES (?, ?, ?, ?, ?, 0, NULL, ?) ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, role=excluded.role, password_hash=excluded.password_hash, must_change_password=0, reset_requested_at=NULL"
       ).bind(id, username, displayName, role, passwordHash, createdAt).run();
 
       return json({ status: "saved", username, display_name: displayName, role });
+    }
+
+    // 8b. User Auth: Reset Password to '123' & Require Change Next Login (Admin)
+    if (url.pathname === "/auth/users/reset" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureUsersTable(env);
+      const body = await request.json().catch(() => null);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      if (!username) return json({ error: "username is required" }, 400);
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+      if (!existing) return json({ error: "User not found" }, 404);
+      const tempHash = await hashPassword("123");
+      await env.DB.prepare(
+        "UPDATE users SET password_hash = ?, must_change_password = 1, reset_requested_at = NULL WHERE username = ?"
+      ).bind(tempHash, username).run();
+      return json({ status: "reset", username });
+    }
+
+    // 8c. User Auth: Forgot Password Request (Public -> Flag for Admin)
+    if (url.pathname === "/auth/forgot-password" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureUsersTable(env);
+      const body = await request.json().catch(() => null);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      if (!username) return json({ error: "Username is required" }, 400);
+      if (username !== "admin") {
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          "UPDATE users SET reset_requested_at = ? WHERE username = ?"
+        ).bind(now, username).run();
+      }
+      return json({ ok: true, message: "If that username exists, a password reset request has been sent to the admin." });
+    }
+
+    // 8d. User Auth: Change Password (Required after Admin Reset)
+    if (url.pathname === "/auth/change-password" && request.method === "POST") {
+      if (!isAuthorized(request, env)) return new Response("Unauthorized", { status: 401, headers: baseHeaders });
+      await ensureUsersTable(env);
+      const body = await request.json().catch(() => null);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const currentPassword = typeof body?.current_password === "string" ? body.current_password : "";
+      const newPassword = typeof body?.new_password === "string" ? body.new_password : "";
+      if (!username || !newPassword) {
+        return json({ error: "Username and new password are required" }, 400);
+      }
+      if (newPassword.length < 4) {
+        return json({ error: "New password must be at least 4 characters" }, 400);
+      }
+      if (newPassword === "123") {
+        return json({ error: "Please choose a new password other than 123" }, 400);
+      }
+      const row = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first();
+      if (!row) return json({ error: "User not found" }, 404);
+      if (currentPassword) {
+        if (!(await verifyPassword(currentPassword, row.password_hash))) {
+          return json({ error: "Current password is incorrect" }, 401);
+        }
+      } else if (!row.must_change_password) {
+        return json({ error: "Current password is required" }, 401);
+      }
+      const newHash = await hashPassword(newPassword);
+      await env.DB.prepare(
+        "UPDATE users SET password_hash = ?, must_change_password = 0, reset_requested_at = NULL WHERE username = ?"
+      ).bind(newHash, username).run();
+      return json({
+        ok: true,
+        user: {
+          id: row.id,
+          username: row.username,
+          display_name: row.display_name,
+          role: row.role,
+          must_change_password: false,
+        },
+      });
     }
 
     // 9. User Auth: Delete User (Admin)
@@ -530,6 +611,8 @@ export default {
       const query = typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
       const department = typeof body?.department === "string" && body.department.trim() ? body.department.trim().slice(0, 80) : "Pediatrics";
       const candidates = Array.isArray(body?.candidates) ? body.candidates.slice(0, 35) : [];
+      const decisionModel = body?.decision_model === "clef-flash" ? "clef-flash" : "jev-latest";
+      const returnCriteria = body?.return_criteria === true;
       if (!query) return json({ error: "Query is required" }, 400);
       if (candidates.length === 0) return json({ error: "Candidates are required" }, 400);
 
@@ -578,40 +661,53 @@ export default {
       criteria["none_of_the_above"] = "Query is completely unrelated to healthcare, clinic scheduling, providers, or office policies";
 
       const t0 = Date.now();
-      const jevPayload = JSON.stringify({
-        model: "jev-latest",
-        state: `Department: ${department}\nUser query: ${query}`,
-        questions: {
-          is_relevant: {
-            type: "noul",
-            instructions: `Is this user query asking about a ${department} or Aizer Health clinic guideline, eCW workflow/how-to guide, phone/fax/directory, hours, location, visit type, routing rule, referral, lab, form, or provider rule?`,
-          },
-          is_yes_no: {
-            type: "noul",
-            instructions: "Is the user query phrased as a yes-or-no question (asking whether something is true, allowed, required, or done) rather than an open 'what/how/when/where' question?",
-          },
-          best_rule: {
-            type: "choice",
-            instructions: `Which ${department} guideline or eCW How-To Guide best answers or routes the user query? Choose none_of_the_above if unrelated.`,
-            criteria,
-          },
+      const stateStr = `Department: ${department}\nUser query: ${query}`;
+      const questionsObj = {
+        is_relevant: {
+          type: "noul",
+          instructions: `Is this user query asking about a ${department} or Aizer Health clinic guideline, eCW workflow/how-to guide, phone/fax/directory, hours, location, visit type, routing rule, referral, lab, form, or provider rule?`,
         },
-      });
-      const callJev = (bodyStr) => fetch("https://api.typesafe.ai/v1/systemone", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${env.TYPESAFE_API_KEY}`,
-          "Content-Type": "application/json",
+        is_yes_no: {
+          type: "noul",
+          instructions: "Is the user query phrased as a yes-or-no question (asking whether something is true, allowed, required, or done) rather than an open 'what/how/when/where' question?",
         },
-        body: bodyStr,
-      });
-      let jevRes = await callJev(jevPayload);
-      if (jevRes.status >= 500) {
-        jevRes = await callJev(jevPayload);
-      }
-      const jevData = await jevRes.json().catch(() => null);
-      if (!jevRes.ok || !jevData?.answers) {
-        return json({ error: jevData?.error || "Jev API request failed", status_code: jevRes.status, fallback: true }, 502);
+        best_rule: {
+          type: "choice",
+          instructions: `Which ${department} guideline or eCW How-To Guide best answers or routes the user query? Choose none_of_the_above if unrelated.`,
+          criteria,
+        },
+      };
+      const callDecision = async (stateVal, qObj) => {
+        if (decisionModel === "clef-flash") {
+          if (!env.AI) throw new Error("Workers AI binding not configured");
+          const aiRes = await env.AI.run("@cf/cloudflare/clef-flash", {
+            state: stateVal,
+            questions: qObj,
+          });
+          return { ok: true, status: 200, data: { model: "@cf/cloudflare/clef-flash", ...aiRes } };
+        }
+        const bodyStr = JSON.stringify({ model: "jev-latest", state: stateVal, questions: qObj });
+        const doFetch = () => fetch("https://api.typesafe.ai/v1/systemone", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.TYPESAFE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: bodyStr,
+        });
+        let r = await doFetch();
+        if (r.status >= 500) r = await doFetch();
+        const d = await r.json().catch(() => null);
+        return { ok: r.ok, status: r.status, data: d };
+      };
+      const jevCall = await callDecision(stateStr, questionsObj).catch(err => ({
+        ok: false,
+        status: 502,
+        data: { error: err?.message || "Decision model failed" },
+      }));
+      const jevData = jevCall.data;
+      if (!jevCall.ok || !jevData?.answers) {
+        return json({ error: jevData?.error || "Jev API request failed", status_code: jevCall.status, raw: jevData, fallback: true }, 502);
       }
 
       const relevanceScore = typeof jevData.answers.is_relevant?.noul === "number" ? jevData.answers.is_relevant.noul : 0;
@@ -639,10 +735,9 @@ export default {
       const isWhQuestion = /^\s*(how|what|when|where|which|who|whom|why)\b/i.test(query);
       let yesNo = { isYesNo: false, score: yesNoScore, verdict: null, confidence: 0 };
       if (isRelevant && !isWhQuestion && yesNoScore >= 0.6 && criteria[bestChoice]) {
-        const ynPayload = JSON.stringify({
-          model: "jev-latest",
-          state: `Guideline Rule: ${criteria[bestChoice]}\nUser Yes/No Question: ${query}`,
-          questions: {
+        const ynCall = await callDecision(
+          `Guideline Rule: ${criteria[bestChoice]}\nUser Yes/No Question: ${query}`,
+          {
             verdict: {
               type: "choice",
               instructions: "Based strictly on the Guideline Rule above, what is the answer to the User Yes/No Question?",
@@ -652,12 +747,10 @@ export default {
                 unsure: "NOT SURE — the guideline rule does not clearly confirm or deny the question, or depends on missing details.",
               },
             },
-          },
-        });
-        let ynRes = await callJev(ynPayload);
-        if (ynRes.status >= 500) ynRes = await callJev(ynPayload);
-        const ynData = await ynRes.json().catch(() => null);
-        if (ynRes.ok && ynData?.answers?.verdict) {
+          }
+        ).catch(() => null);
+        const ynData = ynCall?.data;
+        if (ynCall?.ok && ynData?.answers?.verdict) {
           yesNo = {
             isYesNo: true,
             score: yesNoScore,
@@ -691,6 +784,7 @@ export default {
         } : null,
         confidence,
         yesNo,
+        ...(returnCriteria ? { debugState: stateStr, debugCriteria: criteria } : {}),
         probabilities: jevData.answers.best_rule?.probabilities || {},
         usage: jevData.usage || null,
       });

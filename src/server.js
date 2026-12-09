@@ -454,6 +454,46 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, await fetchWorkerJson("/auth/users"), req);
     }
 
+    if (reqPath === "/api/auth/users/reset" && req.method === "POST") {
+      requireAdmin(req);
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/auth/users/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/auth/forgot-password" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const data = await fetchWorkerJson("/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return sendJson(res, 200, data, req);
+    }
+
+    if (reqPath === "/api/auth/change-password" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const sessionUser = getSessionUser(req);
+      const username = sessionUser?.username || (typeof body?.username === "string" ? body.username.trim().toLowerCase() : "");
+      const data = await fetchWorkerJson("/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username,
+          current_password: body?.current_password || "",
+          new_password: body?.new_password || "",
+        }),
+      });
+      const token = signSessionToken(data.user);
+      return sendJson(res, 200, { ok: true, user: data.user }, req, {
+        "Set-Cookie": buildSessionCookieHeader(token, req, SESSION_TTL_SEC),
+      });
+    }
+
     if (reqPath === "/api/auth/users" && (req.method === "POST" || req.method === "DELETE")) {
       requireAdmin(req);
       const body = await readJsonBody(req);

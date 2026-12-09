@@ -1491,7 +1491,7 @@
                   class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear</button>
               </div>
               <div id="adminQueryLogsList"
-                class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+                class="max-h-[460px] overflow-y-auto space-y-2 border border-slate-200/80 rounded-xl bg-slate-50/60 text-xs text-slate-600 p-3">
                 Loading...
               </div>
             </div>
@@ -7313,8 +7313,8 @@
       <div class="bg-[#0F2A4A] px-6 py-7 flex flex-col items-center justify-center">
         <img src="/AizerLogo.avif" alt="Aizer Health" class="h-11 w-auto object-contain brightness-0 invert" />
       </div>
-      <form onsubmit="submitLoginForm(event)" class="px-6 py-6 space-y-4">
-        <div class="flex p-1 bg-slate-100 rounded-xl gap-1">
+      <form id="authMainForm" onsubmit="submitLoginForm(event)" class="px-6 py-6 space-y-4">
+        <div id="authModeToggleRow" class="flex p-1 bg-slate-100 rounded-xl gap-1">
           <button type="button" id="authModeSignInBtn" onclick="setAuthModalMode('login')"
             class="flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition">Sign
             In</button>
@@ -7337,8 +7337,56 @@
           class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
         </div>
         <button id="loginSubmitBtn" type="submit"
-          class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm">
+          class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
           Sign In
+        </button>
+        <div id="forgotPassToggleWrap" class="text-center">
+          <button type="button" onclick="openForgotPasswordMode()"
+            class="text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer">
+            Forgot password?
+          </button>
+        </div>
+      </form>
+
+      <!-- Forgot Password Request Form -->
+      <form id="forgotPasswordForm" onsubmit="submitForgotPasswordForm(event)" class="hidden px-6 py-6 space-y-4">
+        <div class="space-y-1 text-center">
+          <h2 class="text-lg font-bold text-slate-900">Forgot Password</h2>
+          <p class="text-xs text-slate-500">Send a reset request to your admin. Once reset, sign in with temporary password <span class="font-mono font-bold text-slate-700">123</span>.</p>
+        </div>
+        <input id="forgotUsernameInput" type="text" autocomplete="username" placeholder="Enter your username" required
+          class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+        <div id="forgotPassStatus"
+          class="hidden text-xs font-medium rounded-xl px-3 py-2 text-center"></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="backToSignInFromReset()"
+            class="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            Back
+          </button>
+          <button id="forgotPassSubmitBtn" type="submit"
+            class="flex-1 h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+            Request Reset
+          </button>
+        </div>
+      </form>
+
+      <!-- Forced New Password Form (after Admin Reset to 123) -->
+      <form id="forceChangePasswordForm" onsubmit="submitForceChangePasswordForm(event)" class="hidden px-6 py-6 space-y-4">
+        <div class="space-y-1 text-center">
+          <h2 class="text-lg font-bold text-slate-900">Set New Password</h2>
+          <p class="text-xs text-slate-500">Your password was reset by an admin. Choose a new password to continue.</p>
+        </div>
+        <div class="space-y-2.5">
+          <input id="newPassInput1" type="password" autocomplete="new-password" placeholder="New password (min 4 chars)" required
+            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+          <input id="newPassInput2" type="password" autocomplete="new-password" placeholder="Confirm new password" required
+            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+        </div>
+        <div id="forcePassError"
+          class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center"></div>
+        <button id="forcePassSubmitBtn" type="submit"
+          class="w-full h-10 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+          Save Password &amp; Continue
         </button>
       </form>
     </div>
@@ -7697,6 +7745,10 @@
         if (!data.authEnabled) return;
 
         if (data.authenticated && data.user) {
+          if (data.user?.must_change_password) {
+            openForceChangePasswordMode(data.user.username, '');
+            return;
+          }
           if (data.user?.role === 'admin' && username === 'admin' && password) {
             sessionStorage.setItem('aizer_admin_key', password);
           }
@@ -7711,6 +7763,7 @@
     }
 
     let authModalMode = 'login';
+    let pendingPasswordResetUser = { username: '', currentPass: '' };
 
     function setAuthModalMode(mode) {
       authModalMode = mode === 'register' ? 'register' : 'login';
@@ -7718,6 +7771,7 @@
       const signBtn = document.getElementById('authModeSignInBtn');
       const regBtn = document.getElementById('authModeRegisterBtn');
       const dispWrap = document.getElementById('loginDisplayWrap');
+      const forgotWrap = document.getElementById('forgotPassToggleWrap');
       const heading = document.getElementById('authModalHeading');
       const submitBtn = document.getElementById('loginSubmitBtn');
       const errEl = document.getElementById('authGateError');
@@ -7733,8 +7787,112 @@
           : 'flex-1 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition';
       }
       if (dispWrap) dispWrap.classList.toggle('hidden', !isReg);
+      if (forgotWrap) forgotWrap.classList.toggle('hidden', isReg);
       if (heading) heading.textContent = isReg ? 'Create Account' : 'Sign in to Aizer Health';
       if (submitBtn) submitBtn.textContent = isReg ? 'Create Account' : 'Sign In';
+    }
+
+    function openForgotPasswordMode() {
+      document.getElementById('authMainForm')?.classList.add('hidden');
+      document.getElementById('forceChangePasswordForm')?.classList.add('hidden');
+      document.getElementById('forgotPasswordForm')?.classList.remove('hidden');
+      const uVal = document.getElementById('loginUsernameInput')?.value.trim() || '';
+      const fInput = document.getElementById('forgotUsernameInput');
+      if (fInput && uVal) fInput.value = uVal;
+      document.getElementById('forgotPassStatus')?.classList.add('hidden');
+      fInput?.focus();
+    }
+
+    function backToSignInFromReset() {
+      document.getElementById('forgotPasswordForm')?.classList.add('hidden');
+      document.getElementById('forceChangePasswordForm')?.classList.add('hidden');
+      document.getElementById('authMainForm')?.classList.remove('hidden');
+      setAuthModalMode('login');
+    }
+
+    function openForceChangePasswordMode(username, currentPass) {
+      pendingPasswordResetUser = { username: username || '', currentPass: currentPass || '' };
+      const modal = document.getElementById('authGateModal');
+      if (modal) modal.classList.remove('hidden');
+      document.getElementById('authMainForm')?.classList.add('hidden');
+      document.getElementById('forgotPasswordForm')?.classList.add('hidden');
+      document.getElementById('forceChangePasswordForm')?.classList.remove('hidden');
+      document.getElementById('forcePassError')?.classList.add('hidden');
+      document.getElementById('newPassInput1')?.focus();
+    }
+
+    async function submitForgotPasswordForm(event) {
+      event.preventDefault();
+      const username = document.getElementById('forgotUsernameInput')?.value.trim() || '';
+      const statusEl = document.getElementById('forgotPassStatus');
+      const btn = document.getElementById('forgotPassSubmitBtn');
+      if (!username) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to send request');
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center';
+          statusEl.textContent = data.message || 'Reset request sent to admin.';
+          statusEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center';
+          statusEl.textContent = err.message || 'Failed to send request';
+          statusEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Request Reset'; }
+      }
+    }
+
+    async function submitForceChangePasswordForm(event) {
+      event.preventDefault();
+      const p1 = document.getElementById('newPassInput1')?.value || '';
+      const p2 = document.getElementById('newPassInput2')?.value || '';
+      const errEl = document.getElementById('forcePassError');
+      const btn = document.getElementById('forcePassSubmitBtn');
+      if (errEl) errEl.classList.add('hidden');
+      if (p1.length < 4) {
+        if (errEl) { errEl.textContent = 'Password must be at least 4 characters.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (p1 === '123') {
+        if (errEl) { errEl.textContent = 'Please choose a new password other than 123.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (p1 !== p2) {
+        if (errEl) { errEl.textContent = 'Passwords do not match.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: pendingPasswordResetUser.username,
+            current_password: pendingPasswordResetUser.currentPass,
+            new_password: p1,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Unable to save new password');
+        window.location.reload();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Failed to update password';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Password & Continue'; }
+      }
     }
 
     async function submitLoginForm(event) {
@@ -7759,6 +7917,10 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.authenticated) {
           throw new Error(data.error || (isReg ? 'Unable to create account' : 'Invalid username or password'));
+        }
+        if (!isReg && data.user?.must_change_password) {
+          openForceChangePasswordMode(username, password);
+          return;
         }
         if (!isReg && data.user?.role === 'admin' && username === 'admin' && password) {
           sessionStorage.setItem('aizer_admin_key', password);
@@ -8155,23 +8317,27 @@
         const isJewel = row.query_type === 'jewel';
         const isUnknown = row.result_mode === 'unknown';
         const typeBadge = isJewel
-          ? '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-semibold">Ask Jewel</span>'
-          : '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 font-semibold">Search</span>';
-        const outcomeBadge = isUnknown
-          ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">I don\'t know</span>'
-          : (row.answer_summary ? `<span class="text-slate-600 truncate max-w-[260px]" title="${escapeHtml(row.answer_summary)}">${escapeHtml(row.answer_summary)}</span>` : '');
+          ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">Ask Jewel</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Search</span>';
+        const deptBadge = `<span class="px-2 py-0.5 rounded-full bg-[#E8F2FC] text-[#1565C0] text-[10px] font-semibold">${escapeHtml(row.department || 'All')}</span>`;
+        const outcomeHtml = isUnknown
+          ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">I don\'t know</span>'
+          : (row.answer_summary ? `<div class="text-[11px] text-slate-600 leading-relaxed">${escapeHtml(row.answer_summary)}</div>` : '');
         return `
-          <div class="py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              ${typeBadge}
-              <span class="font-semibold text-slate-900 break-words">${escapeHtml(row.query_text)}</span>
-              <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-600">${escapeHtml(row.department || 'All')}</span>
+          <div class="bg-white border border-slate-200/80 rounded-xl p-3 space-y-1.5 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${typeBadge}
+                ${deptBadge}
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                <span class="font-semibold text-slate-700">${escapeHtml(row.agent_name || row.agent_username || '')}</span>
+                <span>&middot;</span>
+                <span>${escapeHtml(when)}</span>
+              </div>
             </div>
-            <div class="flex items-center gap-2.5 text-[11px] text-slate-500">
-              ${outcomeBadge}
-              <span class="font-medium text-slate-700">${escapeHtml(row.agent_name || row.agent_username || '')}</span>
-              <span>${escapeHtml(when)}</span>
-            </div>
+            <div class="text-xs font-bold text-slate-900 leading-snug">${escapeHtml(row.query_text)}</div>
+            ${outcomeHtml}
           </div>`;
       }).join('');
     }
@@ -8201,17 +8367,30 @@
           listEl.textContent = 'No custom users yet. Add a user above.';
           return;
         }
-        listEl.innerHTML = users.map((u) => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
-            <div class="min-w-0">
+        listEl.innerHTML = users.map((u) => {
+          const resetReqBadge = u.reset_requested_at
+            ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">Reset Requested</span>'
+            : '';
+          const tempPassBadge = u.must_change_password
+            ? '<span class="ml-2 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-semibold">Temp: 123</span>'
+            : '';
+          return `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.reset_requested_at ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50'}">
+            <div class="min-w-0 flex flex-wrap items-center">
               <span class="font-bold text-slate-800">${escapeHtml(u.display_name)}</span>
               <span class="font-mono text-slate-500 ml-1">@${escapeHtml(u.username)}</span>
               <span class="ml-2 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold uppercase">${escapeHtml(u.role)}</span>
+              ${resetReqBadge}
+              ${tempPassBadge}
             </div>
-            <button type="button" onclick="deleteAdminUser('${escapeHtml(u.username)}')"
-              class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">Delete</button>
-          </div>
-        `).join('');
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-username="${escapeHtml(u.username)}" onclick="resetAdminUserPassword(this.dataset.username)"
+                class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-semibold transition cursor-pointer">Reset to 123</button>
+              <button type="button" data-username="${escapeHtml(u.username)}" onclick="deleteAdminUser(this.dataset.username)"
+                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition cursor-pointer">Delete</button>
+            </div>
+          </div>`;
+        }).join('');
       } catch (err) {
         listEl.textContent = err.message;
       }
@@ -8246,6 +8425,33 @@
       } catch (err) {
         statusEl.className = 'text-xs font-medium text-rose-700';
         statusEl.textContent = err.message;
+      }
+    }
+
+    async function resetAdminUserPassword(username) {
+      const key = sessionStorage.getItem('aizer_admin_key');
+      const statusEl = document.getElementById('adminUsersStatus');
+      if (!key || !username) return;
+      try {
+        const res = await fetch('/api/auth/users/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({ username }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to reset password');
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-emerald-700';
+          statusEl.textContent = `Password for @${username} reset to 123 (must change on next login).`;
+          statusEl.classList.remove('hidden');
+        }
+        loadAdminUsers();
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs font-medium text-rose-700';
+          statusEl.textContent = err.message;
+          statusEl.classList.remove('hidden');
+        }
       }
     }
 
