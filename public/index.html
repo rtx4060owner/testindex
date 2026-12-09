@@ -1282,152 +1282,34 @@
 
       <div id="adminWorkspace" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-2xl font-bold text-slate-900">KB Admin Editor</h1>
+          <h1 class="text-2xl font-bold text-slate-900">KB Admin</h1>
           <div class="flex items-center gap-2">
             <button onclick="openAdminEditor(null)"
-              class="px-4 py-2 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">+
+              class="px-4 py-2 rounded-full bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition shadow-sm cursor-pointer">+
               New Guideline</button>
             <button onclick="lockAdmin()"
-              class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:text-slate-900 transition">Lock</button>
+              class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Lock</button>
           </div>
         </div>
 
-        <!-- Google Doc Daily Sync -->
-        <div class="bg-white border border-slate-200 rounded-2xl px-5 py-3.5 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <h2 class="text-sm font-bold text-slate-900">Google Doc Sync</h2>
-              <span id="adminDocSyncBadge"
-                class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not checked</span>
-              <span id="adminDocSyncMeta" class="text-xs text-slate-400"></span>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="adminDocSyncDept" class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-                <option value="ALL">All Docs</option>
-                <option value="Internal Medicine">Internal Medicine</option>
-                <option value="Acute Care">Acute Care</option>
-                <option value="Behavioral Health">Behavioral Health</option>
-                <option value="Dental">Dental</option>
-                <option value="Pediatrics">Pediatrics</option>
-                <option value="Podiatry">Podiatry</option>
-                <option value="Vision">Vision</option>
-                <option value="Women's Health">Women's Health</option>
-              </select>
-              <button type="button" onclick="loadAdminDocSync()"
-                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
-              <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
-                class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Check Now</button>
-            </div>
-          </div>
-          <div id="adminDocSyncLiveWrap" class="hidden space-y-2">
-            <div class="flex items-center justify-between text-xs font-medium text-slate-600">
-              <span id="adminDocSyncProgressText">Preparing sync...</span>
-              <span id="adminDocSyncProgressPct" class="font-mono font-bold text-[#0F2A4A]">0%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-              <div id="adminDocSyncProgressBar" class="h-full bg-[#1565C0] transition-all duration-200"
-                style="width: 0%"></div>
-            </div>
-            <div id="adminDocSyncLog"
-              class="max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[11px] space-y-1">
-            </div>
-          </div>
-          <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500"></div>
+        <!-- Clean Admin Section Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-white/90 border border-slate-200 rounded-2xl p-1.5 shadow-sm">
+          <button type="button" data-admin-tab="guidelines" onclick="switchAdminTab('guidelines')"
+            class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-[#0F2A4A] text-white shadow-xs">
+            Departments &amp; Guidelines
+          </button>
+          <button type="button" data-admin-tab="sync" onclick="switchAdminTab('sync')"
+            class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-slate-600 hover:bg-slate-100">
+            Google Doc Sync
+          </button>
+          <button type="button" data-admin-tab="users" onclick="switchAdminTab('users')"
+            class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-slate-600 hover:bg-slate-100">
+            Users &amp; Logs
+          </button>
         </div>
 
-        <!-- User Accounts Management Card -->
-        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
-          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-              <h2 class="text-sm font-bold text-slate-900">User Accounts</h2>
-            </div>
-          </summary>
-          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <input id="newUserUsername" type="text" placeholder="Username"
-                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-              <input id="newUserDisplay" type="text" placeholder="Display Name"
-                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-              <input id="newUserPassword" type="password" placeholder="Password (min 4 chars)"
-                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
-              <div class="flex gap-2">
-                <select id="newUserRole" class="h-9 px-2.5 rounded-xl border border-slate-200 text-xs bg-white">
-                  <option value="agent">Agent</option>
-                  <option value="admin">Admin</option>
-                </select>
-                <button type="button" onclick="saveAdminUser()"
-                  class="flex-1 h-9 px-3 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition">Add User</button>
-                <button type="button" onclick="loadAdminUsers()"
-                  class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
-              </div>
-            </div>
-            <div id="adminUsersStatus" class="hidden text-xs font-medium"></div>
-            <div id="adminUsersList" class="space-y-1.5 text-xs text-slate-500"></div>
-          </div>
-        </details>
-
-        <!-- Activity Log Card -->
-        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
-          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-              <h2 class="text-sm font-bold text-slate-900">Activity Log</h2>
-            </div>
-          </summary>
-          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
-            <div class="flex flex-wrap items-center justify-end gap-2">
-              <select id="adminQueryLogFilter" onchange="renderAdminQueryLogs()"
-                class="h-8 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
-                <option value="all">All Activity</option>
-                <option value="jewel">Ask Jewel</option>
-                <option value="search">Search</option>
-                <option value="unknown">Unanswered</option>
-              </select>
-              <button type="button" onclick="loadAdminQueryLogs()"
-                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
-              <button type="button" onclick="clearAdminQueryLogs()"
-                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear</button>
-            </div>
-            <div id="adminQueryLogsList"
-              class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
-              Loading...
-            </div>
-          </div>
-        </details>
-
-        <!-- KB Change Log & Revert Card -->
-        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
-          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-              <h2 class="text-sm font-bold text-slate-900">KB Change Log &amp; Revert</h2>
-            </div>
-          </summary>
-          <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
-            <div class="flex justify-end">
-              <button type="button" onclick="loadAdminChangelog()"
-                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
-            </div>
-            <div id="adminChangelogList"
-              class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
-              Loading...
-            </div>
-          </div>
-        </details>
-
-        <!-- Department Visibility Card -->
-        <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
-          <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-              <h2 class="text-sm font-bold text-slate-900">Departments</h2>
-              <span id="adminDeptStatus" class="text-xs font-medium text-slate-400"></span>
-            </div>
-          </summary>
-          <div id="adminDeptToggles" class="pt-3 mt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-          </div>
-        </details>
+        <!-- Tab 1: Guidelines -->
+        <div id="adminTab-guidelines" class="admin-tab-panel space-y-4">
 
         <!-- Inline Editor Form -->
         <div id="adminEditorForm" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
@@ -1507,11 +1389,134 @@
             <option>Women's Health</option>
           </select>
           <input id="adminSearchInput" type="search" name="aizer_admin_filter" autocomplete="off" readonly
-            onfocus="this.removeAttribute('readonly')" oninput="renderAdminList()" placeholder="Filter guidelines..."
+            onfocus="this.removeAttribute('readonly')" oninput="renderAdminList()" placeholder="Search guidelines..."
             class="flex-1 min-w-[200px] h-10 px-3.5 bg-white border border-slate-200 rounded-xl text-sm" />
         </div>
 
         <div id="adminListContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Tab 2: Google Doc Sync -->
+        <div id="adminTab-sync" class="admin-tab-panel hidden space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl px-5 py-4 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-sm font-bold text-slate-900">Google Doc Sync</h2>
+                <span id="adminDocSyncBadge"
+                  class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Not checked</span>
+                <span id="adminDocSyncMeta" class="text-xs text-slate-400"></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="adminDocSyncDept" class="h-8 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+                  <option value="ALL">All Docs</option>
+                  <option value="Internal Medicine">Internal Medicine</option>
+                  <option value="Acute Care">Acute Care</option>
+                  <option value="Behavioral Health">Behavioral Health</option>
+                  <option value="Dental">Dental</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                  <option value="Podiatry">Podiatry</option>
+                  <option value="Vision">Vision</option>
+                  <option value="Women's Health">Women's Health</option>
+                </select>
+                <button type="button" onclick="loadAdminDocSync()"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">Refresh</button>
+                <button id="adminDocSyncCheckBtn" type="button" onclick="runAdminDocSyncCheck()"
+                  class="px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition cursor-pointer">Check Now</button>
+              </div>
+            </div>
+            <div id="adminDocSyncLiveWrap" class="hidden space-y-2">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+                <span id="adminDocSyncProgressText">Preparing sync...</span>
+                <span id="adminDocSyncProgressPct" class="font-mono font-bold text-[#0F2A4A]">0%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div id="adminDocSyncProgressBar" class="h-full bg-[#1565C0] transition-all duration-200"
+                  style="width: 0%"></div>
+              </div>
+              <div id="adminDocSyncLog"
+                class="max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[11px] space-y-1">
+              </div>
+            </div>
+            <div id="adminDocSyncList" class="space-y-2.5 text-xs text-slate-500"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Users & Logs -->
+        <div id="adminTab-users" class="admin-tab-panel hidden space-y-4">
+          <!-- User Accounts Management Card -->
+          <div class="bg-white border border-slate-200 rounded-2xl px-5 py-4 space-y-3 shadow-sm">
+            <h2 class="text-sm font-bold text-slate-900">User Accounts</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input id="newUserUsername" type="text" placeholder="Username"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <input id="newUserDisplay" type="text" placeholder="Display Name"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <input id="newUserPassword" type="password" placeholder="Password (min 4 chars)"
+                class="h-9 px-3 rounded-xl border border-slate-200 text-xs" />
+              <div class="flex gap-2">
+                <select id="newUserRole" class="h-9 px-2.5 rounded-xl border border-slate-200 text-xs bg-white">
+                  <option value="agent">Agent</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button type="button" onclick="saveAdminUser()"
+                  class="flex-1 h-9 px-3 rounded-xl bg-[#0F2A4A] hover:bg-[#173B66] text-white text-xs font-semibold transition cursor-pointer">Add User</button>
+                <button type="button" onclick="loadAdminUsers()"
+                  class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">Refresh</button>
+              </div>
+            </div>
+            <div id="adminUsersStatus" class="hidden text-xs font-medium"></div>
+            <div id="adminUsersList" class="space-y-1.5 text-xs text-slate-500"></div>
+          </div>
+
+          <!-- Activity Log Card -->
+          <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+            <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                <h2 class="text-sm font-bold text-slate-900">Activity Log</h2>
+              </div>
+            </summary>
+            <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <select id="adminQueryLogFilter" onchange="renderAdminQueryLogs()"
+                  class="h-8 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+                  <option value="all">All Activity</option>
+                  <option value="jewel">Ask Jewel</option>
+                  <option value="search">Search</option>
+                  <option value="unknown">Unanswered</option>
+                </select>
+                <button type="button" onclick="loadAdminQueryLogs()"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
+                <button type="button" onclick="clearAdminQueryLogs()"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition">Clear</button>
+              </div>
+              <div id="adminQueryLogsList"
+                class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+                Loading...
+              </div>
+            </div>
+          </details>
+
+          <!-- KB Change Log & Revert Card -->
+          <details class="group bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
+            <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                <h2 class="text-sm font-bold text-slate-900">KB Change Log &amp; Revert</h2>
+              </div>
+            </summary>
+            <div class="pt-3 mt-3 border-t border-slate-100 space-y-3">
+              <div class="flex justify-end">
+                <button type="button" onclick="loadAdminChangelog()"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Refresh</button>
+              </div>
+              <div id="adminChangelogList"
+                class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/50 text-xs text-slate-500 p-3">
+                Loading...
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
     </section>
   </main>
@@ -6991,17 +6996,7 @@
     }
 
     function renderAdminDepartmentToggles() {
-      const container = document.getElementById('adminDeptToggles');
-      if (!container) return;
-      container.innerHTML = DEPARTMENTS.map(dept => {
-        const isDisabled = disabledDepartments.has(dept.id);
-        return `
-          <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${isDisabled ? 'bg-rose-50/60 border-rose-200 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-800'} cursor-pointer text-xs font-semibold transition">
-            <span>${escapeHtml(dept.title)}</span>
-            <input type="checkbox" ${!isDisabled ? 'checked' : ''} onchange="toggleDepartmentDisabled('${dept.id}', !this.checked)"
-              class="w-4 h-4 accent-[#0F2A4A] rounded cursor-pointer" />
-          </label>`;
-      }).join('');
+      // Department visibility toggles are rendered inside renderAdminList()
     }
 
     async function toggleDepartmentDisabled(deptId, shouldDisable) {
@@ -7012,7 +7007,7 @@
       if (shouldDisable) next.add(deptId);
       else next.delete(deptId);
       disabledDepartments = next;
-      renderAdminDepartmentToggles();
+      if (typeof renderAdminList === 'function') renderAdminList();
       renderHomeDepartments();
       renderJewelDeptSelector();
       renderKB(currentRuleCategory);
@@ -7035,21 +7030,98 @@
       }
     }
 
+    let activeAdminTab = 'guidelines';
+
+    function switchAdminTab(tab) {
+      activeAdminTab = tab || 'guidelines';
+      document.querySelectorAll('.admin-tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `adminTab-${activeAdminTab}`);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.adminTab === activeAdminTab;
+        btn.className = isActive
+          ? 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-[#0F2A4A] text-white shadow-xs'
+          : 'admin-tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-slate-600 hover:bg-slate-100';
+      });
+      if (activeAdminTab === 'sync' && typeof loadAdminDocSync === 'function') loadAdminDocSync();
+      if (activeAdminTab === 'users') {
+        if (typeof loadAdminUsers === 'function') loadAdminUsers();
+        if (typeof loadAdminQueryLogs === 'function') loadAdminQueryLogs();
+        if (typeof loadAdminChangelog === 'function') loadAdminChangelog();
+      }
+    }
+
+    function selectAdminDept(deptName) {
+      const sel = document.getElementById('adminDeptFilter');
+      if (sel) sel.value = deptName || 'ALL';
+      renderAdminList();
+    }
+
     function renderAdminList() {
       if (!getAdminToken()) return;
       document.getElementById('adminLockScreen').classList.add('hidden');
       document.getElementById('adminWorkspace').classList.remove('hidden');
-      renderAdminDepartmentToggles();
 
       const dept = document.getElementById('adminDeptFilter').value;
       const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
+      const container = document.getElementById('adminListContainer');
+
+      // Show clean Department Overview cards (with visibility toggle + rule count) instead of dumping all 146 rules at once
+      if (dept === 'ALL' && !q) {
+        const counts = {};
+        for (const r of kbRecords) {
+          const d = r.department || 'Internal Medicine';
+          counts[d] = (counts[d] || 0) + 1;
+        }
+        container.innerHTML = `
+          <div class="bg-white/90 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#0F2A4A]">Departments</span>
+              <div class="flex items-center gap-2">
+                <span id="adminDeptStatus" class="text-[11px] font-medium text-slate-400"></span>
+                <span class="text-[11px] text-slate-400 font-medium">${kbRecords.length} rules</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+              ${DEPARTMENTS.map(d => {
+                const dbName = d.dbName || d.title;
+                const count = counts[dbName] || 0;
+                const isDisabled = disabledDepartments.has(d.id);
+                return `
+                  <div data-dept="${escapeHtml(dbName)}" onclick="selectAdminDept(this.dataset.dept)"
+                    class="p-3.5 rounded-xl border ${isDisabled ? 'bg-rose-50/45 border-rose-200/80' : 'bg-slate-50/80 hover:bg-[#F0F7FF] border-slate-200 hover:border-[#1565C0]/40'} transition cursor-pointer group flex flex-col justify-between gap-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="text-xs font-bold ${isDisabled ? 'text-rose-900' : 'text-[#0F2A4A] group-hover:text-[#1565C0]'} leading-snug">${escapeHtml(d.title)}</span>
+                      <label onclick="event.stopPropagation()" title="${isDisabled ? 'Hidden from users — click to enable' : 'Visible to users — click to hide'}"
+                        class="inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        <span class="text-[10px] font-semibold ${isDisabled ? 'text-rose-600' : 'text-emerald-700'}">${isDisabled ? 'Hidden' : 'Visible'}</span>
+                        <input type="checkbox" ${!isDisabled ? 'checked' : ''} onchange="toggleDepartmentDisabled('${d.id}', !this.checked)"
+                          class="w-4 h-4 accent-[#0F2A4A] rounded cursor-pointer" />
+                      </label>
+                    </div>
+                    <div class="text-[11px] text-slate-500">${count} guideline${count === 1 ? '' : 's'} &rarr;</div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+        return;
+      }
+
       const items = kbRecords.filter(r => {
         if (dept !== 'ALL' && (r.department || 'Internal Medicine') !== dept) return false;
         if (q && !(`${r.entity} ${r.category} ${r.content} ${r.id}`).toLowerCase().includes(q)) return false;
         return true;
       });
 
-      document.getElementById('adminListContainer').innerHTML = items.map(item => `
+      const headerBar = `
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            ${dept !== 'ALL' ? `<button type="button" onclick="selectAdminDept('ALL')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-[#0F2A4A] cursor-pointer">&larr; All Departments</button>` : ''}
+            <span class="text-xs font-semibold text-slate-500">${items.length} guideline${items.length === 1 ? '' : 's'} shown</span>
+          </div>
+        </div>`;
+
+      container.innerHTML = headerBar + (items.length ? items.map(item => `
         <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -7060,14 +7132,15 @@
             <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(item.content)}</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button data-id="${escapeHtml(item.id)}" onclick="openAdminEditor(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Edit</button>
-            <button data-id="${escapeHtml(item.id)}" onclick="deleteAdminItem(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
+            <button data-id="${escapeHtml(item.id)}" onclick="openAdminEditor(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">Edit</button>
+            <button data-id="${escapeHtml(item.id)}" onclick="deleteAdminItem(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">Delete</button>
           </div>
         </div>
-      `).join('');
+      `).join('') : '<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">No guidelines match your filter.</div>');
     }
 
     function openAdminEditor(id) {
+      switchAdminTab('guidelines');
       const form = document.getElementById('adminEditorForm');
       const status = document.getElementById('adminFormStatus');
       status.innerText = '';
@@ -7721,6 +7794,10 @@
         initEl.classList.remove('hidden');
       }
       bar.classList.remove('hidden');
+      const navAdminBtn = document.getElementById('nav-admin');
+      if (navAdminBtn) {
+        navAdminBtn.classList.toggle('hidden', !isAdminUser());
+      }
       if (Array.isArray(kbRecords) && kbRecords.length) {
         renderKB(currentRuleCategory);
         renderProviders(currentProviderLocation);
