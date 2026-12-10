@@ -7328,9 +7328,8 @@
             Account</button>
         </div>
 
-        <div class="text-center space-y-0.5">
+        <div class="text-center">
           <h2 id="authModalHeading" class="text-lg font-extrabold text-[#0F2A4A] tracking-tight">Welcome back</h2>
-          <p id="authModalSubheading" class="text-xs text-slate-500">Sign in to access clinical guidelines &amp; Ask Jewel</p>
         </div>
 
         <div class="space-y-3">
@@ -7813,7 +7812,6 @@
       const dispWrap = document.getElementById('loginDisplayWrap');
       const forgotWrap = document.getElementById('forgotPassToggleWrap');
       const heading = document.getElementById('authModalHeading');
-      const subheading = document.getElementById('authModalSubheading');
       const submitBtn = document.getElementById('loginSubmitBtn');
       const errEl = document.getElementById('authGateError');
       if (errEl) errEl.classList.add('hidden');
@@ -7830,7 +7828,6 @@
       if (dispWrap) dispWrap.classList.toggle('hidden', !isReg);
       if (forgotWrap) forgotWrap.classList.toggle('hidden', isReg);
       if (heading) heading.textContent = isReg ? 'Create Account' : 'Welcome back';
-      if (subheading) subheading.textContent = isReg ? 'Set up your Aizer Health agent profile' : 'Sign in to access clinical guidelines & Ask Jewel';
       if (submitBtn) submitBtn.textContent = isReg ? 'Create Account' : 'Sign In';
     }
 
